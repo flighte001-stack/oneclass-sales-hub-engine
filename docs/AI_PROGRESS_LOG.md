@@ -53,7 +53,7 @@
 - 角色僅 director／manager／business／sdr，不設 system_admin；本人 eason 為 dept_1 manager；處長 department_id=NULL 並管理三部門。
 - Supabase public.user_profiles 目前 0 rows；現有 001–006 migrations 已套用，不回改既有 migration。
 - 現有前端 App.tsx、manage-users 仍依賴 email；bootstrap-first-director 會錯誤建立 owner 為 director，必須改為一次性 bootstrap-first-manager。
-- 新增 docs/ACCOUNT_AUTH_REDESIGN_2026-12-22.md。僅完成設計與現況盤點；尚未套用 schema、部署 functions、修改前端或建立 eason 帳號。
+- 新增 docs/ACCOUNT_AUTH_REDESIGN_2026-12-22.md 與 SPEC 更新。已建立並套用 Migration 007_username_identity：user_profiles 新增 username 欄位、英數小寫格式檢查、唯一索引；email 改為 nullable 相容欄位。Migration 001–006 未修改。GitHub migration file commit 9d9207a8f8fa08e8ff5d25b994f43ad533690d8f。尚未部署新版 Edge Functions、修改前端或建立 eason 帳號。
 
 ## 最近完成工作
 ### 2026-12-21｜圖片預覽與 Cloudflare 安全設定
