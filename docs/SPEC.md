@@ -57,4 +57,4 @@
 
 ## 8. 初始資料模型決議
 - `user_profiles.department_id` 對 `director` 允許 `NULL`；`manager`、`business`、`sdr` 必須指定 `dept_1`、`dept_2`、`dept_6` 之一。
-- 此規則已由使用者於 2026-12-21 明確確認；初始 Migration 尚待依此修訂與驗收。
+- 此規則已由使用者於 2026-12-21 明確確認，並已納入 Migration `001_init` 的 `user_profiles_department_role_check` constraint，Migration 已套用。
