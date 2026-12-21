@@ -174,7 +174,7 @@ export default function App(){
     if(result.error){setNotice(result.error.message);return;}
     setNotice("資料已回復，新的異動已寫入操作紀錄。");
     await loadAuditLogs();
-    if(tab==="supervisor"||activeModule)await loadContent();
+    if(tab==="supervisor"||tab==="dashboard"||tab==="favorites"||activeModule)await loadContent();
   }
 
   async function deleteContent(item:Content){
