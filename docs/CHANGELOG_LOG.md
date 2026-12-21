@@ -31,3 +31,5 @@
 | 2026-12-21 | GPT | 登入與帳號狀態修正 | 首次登入時保留已驗證 flighte001@gmail.com session 以完成首位 director bootstrap；其他無 profile 帳號登出；自我停用登出、自我職務變更重新載入 profile。 | Commits 2dc6f59、cd62c6c、cdbf265、12d662b；尚未端到端測試 |
 | 2026-12-21 | GPT | 新人教學導覽／公告內容 | 新人教學左側步驟導覽與右側內容閱讀；公告卡片顯示會議日期、期間、決議摘要及外部連結。 | Commits fdba32c、b9b9284、6e9eb13、48755da；尚未 build 驗收 |
 | 2026-12-21 | GPT | 前端互動功能 | 新增內容積木編輯器、收藏、篩選、附件上傳／簽名下載、卡片密度、全域字級與稽核回溯。 | Commits 2742e3d、56bb1c2、58dcc39、d677ac0、586a210、93ec54c、7a190c7；尚未 build 驗收 |
+
+| 2026-12-21 | GPT | Build 驗收 | 修正 ContentList TypeScript props 型別並新增 src/vite-env.d.ts；GitHub Actions 執行 npm install、tsc --noEmit、vite build 全數成功。 | Commit 48348f6；Actions run 50812917825 SUCCESS |
