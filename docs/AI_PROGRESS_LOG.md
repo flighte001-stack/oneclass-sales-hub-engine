@@ -125,3 +125,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] GitHub main commit `7924abbdb9f65863bb892dd8c395e475ae6ac116`。
 - [ ] GitHub Actions run `50846994313` queued，等待 Build 成功及 Cloudflare Pages 部署完成後，通知使用者重新整理頁面重試。
 - [ ] 尚未建立 eason 帳號；user_profiles 仍為空表。
+
+
+## 2026-12-22｜首位經理初始化 API 400 追查
+- [x] 使用者提交初始化表單後，Supabase Edge Logs 確認 POST 已抵達 bootstrap-first-manager，回應 HTTP 400；owner JWT 有效且身分為已驗證 flighte001@gmail.com。
+- [x] 檢查資料庫：user_profiles 仍為 0 rows；auth.users 仍只有專案 owner，代表失敗流程沒有留下半套公司帳號。
+- [x] 檢查 user_profiles constraints：角色／部門條件允許 eason 的 manager + dept_1；auth.users 無自訂 insert trigger。尚未從 gateway access log 取得 function JSON response body，根因仍待精確確認。
+- [x] 前端錯誤處理已修改：若 Supabase FunctionsHttpError 帶有 Response context，解析 JSON 的 error 欄位並顯示實際 Edge Function 錯誤，不再只顯示通用 non-2xx。Commit e0371cd。
+- [ ] GitHub Actions run 50849725210 queued；部署成功後請使用者再送一次初始化表單，畫面將顯示真正錯誤原因。此時不要清除 owner session 或變更資料庫。
