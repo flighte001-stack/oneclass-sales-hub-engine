@@ -42,3 +42,6 @@
 
 
 | 2026-12-21 | GPT | 首次部署與 Auth 帳號建立 | Cloudflare Pages 已成功部署 `oneclass-sales-hub-engine`（main；`npm run build`；`dist`；網址 https://oneclass-sales-hub-engine.pages.dev）。Supabase Auth 已建立並確認 `flighte001@gmail.com`，Auth user ID `8d4724b2-1dbc-4189-a1c8-22cb8e35f959`；`last_sign_in_at` 尚為 NULL，故首次登入及 director bootstrap 尚待驗收。 | Cloudflare 首次部署成功；Auth email confirmed；待首次登入、bootstrap、Storage 初始化及 E2E 測試 |
+
+
+| 2026-12-22 | GPT-6 | 帳號與身份架構改版設計啟動 | 決議公司使用帳號＋密碼、無公司 Email、主管建立時直接設定密碼；eason=業務一部經理；不設 system_admin；處長跨三部門且 department_id=NULL。新增帳號改版設計文件並更新 SPEC。 | 僅完成設計與現況盤點；migration、functions、前端與端到端測試尚未開始 |
