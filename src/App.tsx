@@ -24,7 +24,8 @@ export default function App(){
   const [grid,setGrid]=useState("3x3");
   const [rows,setRows]=useState<Content[]>([]);
   const [accounts,setAccounts]=useState<Profile[]>([]);
-  const [auditLogs,setAuditLogs]=useState<any[]>([]);\n  const [bookmarkedIds,setBookmarkedIds]=useState<string[]>([]);
+  const [auditLogs,setAuditLogs]=useState<any[]>([]);
+  const [bookmarkedIds,setBookmarkedIds]=useState<string[]>([]);
   const [query,setQuery]=useState("");
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
@@ -66,7 +67,11 @@ export default function App(){
     if(error)throw error;setRows((data??[]) as Content[]);
   },[profile,tab,activeModule,query]);
 
-  const loadBookmarks=useCallback(async()=>{\n    if(!profile)return;const {data,error}=await supabase.from("user_bookmarks").select("content_id").eq("user_id",profile.id);if(error)throw error;setBookmarkedIds((data??[]).map(x=>x.content_id));\n  },[profile]);\n\n  const loadAuditLogs=useCallback(async()=>{
+  const loadBookmarks=useCallback(async()=>{
+    if(!profile)return;const {data,error}=await supabase.from("user_bookmarks").select("content_id").eq("user_id",profile.id);if(error)throw error;setBookmarkedIds((data??[]).map(x=>x.content_id));
+  },[profile]);
+
+  const loadAuditLogs=useCallback(async()=>{
     if(!isManager)return;const {data,error}=await supabase.from("audit_logs").select("*").order("changed_at",{ascending:false}).limit(100);if(error)throw error;setAuditLogs(data??[]);
   },[isManager]);
 
@@ -78,14 +83,17 @@ export default function App(){
 
   useEffect(()=>{if(profile&&(activeModule||tab==="dashboard"||tab==="supervisor"))loadContent().catch(e=>setNotice(errorText(e)));},[profile,tab,activeModule,loadContent]);
   useEffect(()=>{if(profile&&tab==="accounts")loadAccounts().catch(e=>setNotice(errorText(e)));},[profile,tab,loadAccounts]);
-  useEffect(()=>{if(profile&&tab==="audit")loadAuditLogs().catch(e=>setNotice(errorText(e)));},[profile,tab,loadAuditLogs]);\n  useEffect(()=>{if(profile)loadBookmarks().catch(e=>setNotice(errorText(e)));},[profile,loadBookmarks]);
+  useEffect(()=>{if(profile&&tab==="audit")loadAuditLogs().catch(e=>setNotice(errorText(e)));},[profile,tab,loadAuditLogs]);
+  useEffect(()=>{if(profile)loadBookmarks().catch(e=>setNotice(errorText(e)));},[profile,loadBookmarks]);
 
   const visibleRows=useMemo(()=>rows.filter(r=>!query||[r.title,r.summary??"",r.content,r.stage??"",r.version??"",r.resolution_summary??"",r.reference_note??"",r.reference_url??"",(r.tags??[]).join(" ")].join(" ").toLowerCase().includes(query.toLowerCase())),[rows,query]);
 
   async function signIn(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setNotice("");const fd=new FormData(e.currentTarget);const {error}=await supabase.auth.signInWithPassword({email:String(fd.get("email")).trim(),password:String(fd.get("password"))});if(error)setNotice(error.message);setBusy(false);}
   async function bootstrap(){setBusy(true);const {data,error}=await supabase.functions.invoke("bootstrap-first-director",{body:{}});setNotice(error?.message??(data?.error??"首位處長帳號初始化完成，請重新登入。"));if(!error&&!data?.error){await loadProfile(user);setTab("settings");}setBusy(false);}
   async function signOut(){await supabase.auth.signOut();setSession(null);setProfile(null);}
-  async function toggleBookmark(item:Content){if(!profile||item.module==="supervisor")return;const exists=bookmarkedIds.includes(item.id);const result=exists?await supabase.from("user_bookmarks").delete().eq("user_id",profile.id).eq("content_id",item.id):await supabase.from("user_bookmarks").insert({user_id:profile.id,content_id:item.id});if(result.error)setNotice(result.error.message);else setBookmarkedIds(prev=>exists?prev.filter(id=>id!==item.id):[...prev,item.id]);}\n\n  async function savePreferences(next:Partial<{theme:string;font_scale:number;card_grid:string}>){if(!profile)return;const value={user_id:profile.id,theme:next.theme??(dark?"dark":"light"),font_scale:next.font_scale??fontScale,card_grid:next.card_grid??grid};const {error}=await supabase.from("user_preferences").upsert(value);if(error)setNotice(error.message);}
+  async function toggleBookmark(item:Content){if(!profile||item.module==="supervisor")return;const exists=bookmarkedIds.includes(item.id);const result=exists?await supabase.from("user_bookmarks").delete().eq("user_id",profile.id).eq("content_id",item.id):await supabase.from("user_bookmarks").insert({user_id:profile.id,content_id:item.id});if(result.error)setNotice(result.error.message);else setBookmarkedIds(prev=>exists?prev.filter(id=>id!==item.id):[...prev,item.id]);}
+
+  async function savePreferences(next:Partial<{theme:string;font_scale:number;card_grid:string}>){if(!profile)return;const value={user_id:profile.id,theme:next.theme??(dark?"dark":"light"),font_scale:next.font_scale??fontScale,card_grid:next.card_grid??grid};const {error}=await supabase.from("user_preferences").upsert(value);if(error)setNotice(error.message);}
 
   async function saveSupervisor(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!profile)return;setBusy(true);const fd=new FormData(e.currentTarget);const payload={department_id:String(fd.get("department_id")),title:String(fd.get("title")).trim(),content:String(fd.get("content")??""),start_date:String(fd.get("start_date")??"")||null,end_date:String(fd.get("end_date")??"")||null,tags:String(fd.get("tags")??"").split(",").map(x=>x.trim()).filter(Boolean),created_by:editing?.id?undefined:profile.id,updated_by:profile.id};
