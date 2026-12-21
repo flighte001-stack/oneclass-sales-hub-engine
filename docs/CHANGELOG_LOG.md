@@ -21,3 +21,5 @@
 | 2026-12-21 | GPT | 附件儲存 | 套用 Migration 005 Storage RLS；部署 manager-only setup-attachment-storage；前端支援多附件上傳、signed URL 下載、刪除時清理附件；限制 10 MB 與圖片／文件格式，不允許音訊／影片。 | Migration 005 成功；Function ACTIVE；Security Advisor 無 security issue；bucket 尚待首位主管登入後初始化，未做實際上傳測試 |
 
 | 2026-12-21 | GPT | 附件空間安全修正 | setup-attachment-storage v2：若 bucket 已存在，先以 updateBucket 強制設為 private，並重新套用 10 MB 與允許 MIME 類型，避免誤用既有 public bucket。 | GitHub commit 2ba1b20；Supabase Function ACTIVE v2；尚未實際呼叫 |
+
+| 2026-12-21 | GPT | 操作紀錄回溯 | Migration 006 將 user_preferences target_id 改為 user_id、role_permissions 改為 role:module；前端新增 content_items／主管公告回溯及本人偏好回溯，回復操作會留下新的 audit log。 | Commit 58b1f0b、586a210；Migration 006 成功；尚未端到端測試 |
