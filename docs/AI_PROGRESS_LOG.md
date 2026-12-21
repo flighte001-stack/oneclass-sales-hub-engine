@@ -183,3 +183,14 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [ ] 仍需完成 build、RLS 與瀏覽器端驗收。
 - [ ] 登入問題尚未完成修復：目前首次帳號 bootstrap 仍依賴 Owner 身分，尚未提供委託人可控的免 Owner 首次初始化路徑；不得將其宣稱已解決。
 - [ ] 下一步：修正 dynamic module create / permission / generic content rendering；再重新設計首位經理初始化並以真實 Auth 驗證。
+
+
+## 2026-12-22｜重整續作：修正 CI 阻斷與動態權限管理
+- [x] 檢查最新 GitHub Actions run 50859072924，確認 Build 失敗根因為 `src/App.tsx` 仍保留 `<DemoWorkspace />` 引用，但元件已不存在（TS2304）；不是先前的換行字元問題。
+- [x] 移除正式 App 中殘留的 `?preview=1` 分流，確保網址 query 不會繞過正式登入流程。Commit `822793a`。
+- [x] 檢查 Supabase RLS，確認 `role_permissions` 原本只有 active user SELECT policy，沒有 director／manager 寫入政策；因此前端建立模組時插入權限列會被 RLS 拒絕。
+- [x] 套用 migration `manager_manage_dynamic_role_permissions`，允許 active director／manager 管理動態模組權限列，保留原 SELECT policy。GitHub migration commit `c2bfd6c`。
+- [ ] 最新 GitHub Actions run `50859765953`（commit c2bfd6c）仍 queued，Build 尚未驗證；Cloudflare Pages 部署亦未確認。
+- [ ] 動態模組仍未達完整規格：目前左側 nav 仍由 system_modules 產生，尚未由 system_menu_items 驅動；階層選單編輯、自訂欄位 UI／寫入渲染、page_config 頁面設計器、權限矩陣 UI、通用內容 CRUD/RLS 均待完成。
+- [ ] 登入仍未解決：bootstrap-first-manager 目前仍要求已登入的專案 owner JWT。不得要求使用者把 Owner 密碼交給 GPT，也不得提供公開無驗證 bootstrap。需完成可信的一次性初始化授權設計，並先確認實際 Supabase Auth / Edge Function 設定。
+- 下一步：確認最新 CI；盤點正式登入初始化的安全替代方案及目前部署 function；修復通用模組資料模型與 UI，再做真實登入驗收。
