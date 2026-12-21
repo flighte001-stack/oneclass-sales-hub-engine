@@ -171,3 +171,15 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] GitHub main commit `fa014ef`；GitHub Actions build run `50857866055` 已觸發，目前 queued，待完成後確認部署。
 - [ ] Cloudflare Pages production deployment 與線上 URL 驗收待完成。
 - [ ] 正式 Supabase Auth 帳號建立仍是獨立待辦；展示入口不代表正式帳號已建立。
+
+
+## 2026-12-22｜重整方向：設定驅動模組基礎（實作中）
+- [x] 核對原始 SPEC：核心控制台、三大模組、角色權限、個人偏好、audit 回溯；原有需求明確要求管理系統設定，而非固定選單網站。
+- [x] Supabase migration 009 已套用：新增 system_modules、system_menu_items、system_custom_fields；content_items 新增 custom_data；RLS 開啟並授予僅 director/manager 管理設定；初始化既有三個模組與選單。
+- [x] Supabase migration 010 已套用：移除 role_permissions.module 的固定三模組 CHECK，允許動態模組建立權限列。
+- [x] GitHub main 加入 migration 009（commit da705b9）及 010（commit 39eab69）。
+- [x] App.tsx 移除先前錯誤的假資料 DemoWorkspace 與 ?preview=1 分流；改回正式 Auth 應用，加入「系統控制台」及動態模組選單、建立模組表單、模組名稱／說明／排序／啟用管理（commit 93c1729、6a50c96）。
+- [ ] 仍需修正通用頁面顯示、模組自訂欄位編輯器、選單階層編輯、權限矩陣 UI、設定變更 audit。
+- [ ] 仍需完成 build、RLS 與瀏覽器端驗收。
+- [ ] 登入問題尚未完成修復：目前首次帳號 bootstrap 仍依賴 Owner 身分，尚未提供委託人可控的免 Owner 首次初始化路徑；不得將其宣稱已解決。
+- [ ] 下一步：修正 dynamic module create / permission / generic content rendering；再重新設計首位經理初始化並以真實 Auth 驗證。
