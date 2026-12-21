@@ -17,3 +17,5 @@
 | 2026-12-21 | GPT | 前端修正 | 修復 App.tsx 字面換行及設定頁 JSX；修正主管公告列表資料形狀；加入新人教學步驟排序及 SOP 版本／生效日／適用階段欄位；build script 改用 tsc --noEmit；CI 加入手動執行。 | Commits 22b6202、99b1ac7、27871f0、822b25e、6c98b77；GitHub 寫入成功，Build 尚未驗收 |
 
 | 2026-12-21 | GPT | 前端收藏與篩選 | 串接 user_bookmarks 新增／取消收藏及我的收藏頁；加入部門、狀態、類型、日期篩選，擴充全域搜尋欄位；新增響應式樣式。 | Commits 56bb1c2、bc88c4b、3cb68ab、9c643b4、da81156、58dcc39、91945e2；Build 尚未驗收 |
+
+| 2026-12-21 | GPT | 附件儲存 | 套用 Migration 005 Storage RLS；部署 manager-only setup-attachment-storage；前端支援多附件上傳、signed URL 下載、刪除時清理附件；限制 10 MB 與圖片／文件格式，不允許音訊／影片。 | Migration 005 成功；Function ACTIVE；Security Advisor 無 security issue；bucket 尚待首位主管登入後初始化，未做實際上傳測試 |
