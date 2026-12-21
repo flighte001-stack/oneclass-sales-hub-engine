@@ -54,7 +54,7 @@
 - 新增並部署 `setup-attachment-storage` Edge Function（ACTIVE，verify_jwt=true），使用 service-role 僅在已登入 active director／manager 呼叫時建立 private bucket；允許圖片、PDF、Office、TXT、CSV，單檔 10 MB，拒絕 MP3／MP4。
 - 前端新增主管設定頁的一次性初始化按鈕；新增／編輯內容與主管公告可多檔上傳，卡片以 5 分鐘 signed URL 開啟附件，刪除內容後清除附件物件。
 - GitHub commits：`778c871`、`cb33f1a`、`2298146`、`d677ac0`、`bdb5fad`、`c585342`、`77ebf16`、`615e99d`、`609546f`。
-- 驗收：Migration 005 成功；Edge Function ACTIVE 且 JWT required；Security Advisor 無 security issue。尚未建立 bucket（需首位 director 登入後按設定頁初始化），尚未實際上傳／下載測試。
+- 驗收：Migration 005 成功；Edge Function ACTIVE 且 JWT required；Security Advisor 無 security issue。尚未建立 bucket（需首位 director／manager 登入後按設定頁初始化），尚未實際上傳／下載測試。Function v2 亦會在 bucket 已存在時重新套用 private、MIME 與大小限制，避免沿用不安全設定。
 
 ### 2026-12-21｜收藏與全域篩選
 - 修改 `src/App.tsx`：串接 `user_bookmarks`，新增個人收藏、取消收藏與我的收藏頁；新增部門／狀態／類型／日期篩選及擴充搜尋欄位。
