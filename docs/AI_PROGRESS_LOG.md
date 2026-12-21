@@ -47,7 +47,7 @@
 - [x] Build script 改用 `tsc --noEmit`，避免使用未配置 project references 的 `tsc -b`。
 
 ### 尚未驗收／未完成
-- [ ] 前端 production build 尚未取得成功結果。先前 CI 首次在 setup-node 階段因 npm cache 找不到 lockfile 失敗；修正 workflow 後，GitHub connector 寫入的 commit 沒有產生新的 workflow run。最新 workflow 可由 GitHub Actions 手動執行。
+- [x] 前端 production build 已通過：GitHub Actions run 50812917825，commit 48348f6ca86093dbfd6c1438de2213bc86a77a4d，npm install、tsc --noEmit、vite build 全部成功。
 - [ ] 尚未建立並驗證 Auth 首位使用者 `flighte001@gmail.com)，因此 bootstrap 與登入流程尚未端到端測試。
 - [ ] 尚未用四種真實角色測試 RLS、主管區隔離、帳號停用／恢復及舊 Session 存取阻擋。
 - [ ] 前端尚未完成：圖片縮圖預覽、內容積木實際驗收、系統層級設定／權限回溯、更多 UI 細節。
@@ -88,7 +88,17 @@
 - Commits：`56bb1c2`、`bc88c4b`、`3cb68ab`、`9c643b4`、`da81156`、`58dcc39`、`91945e2`。
 - 驗收：GitHub 寫入成功；尚未執行 production build，需待 CI workflow_dispatch。
 
-### 2026-12-21｜登入初始化與帳號狀態修正\n- 修正首次登入流程：沒有 profile 的已驗證 `flighte001@gmail.com` 保留 Auth session 並顯示一次性 bootstrap；其他無 profile 帳號登出；disabled profile 登出。\n- 修正管理者修改／停用自己的帳號後的前端狀態：自我停用登出，自我職務修改重新載入 profile 並返回總覽，避免以舊角色繼續顯示管理功能。\n- Commits：`2dc6f59`、`cd62c6c`、`cdbf265`、`12d662b`。\n\n### 2026-12-21｜前端程式修正與欄位補強
+### 2026-12-21｜前端 Build 首次通過
+- CI 第一輪修正 ContentList props type signature；第二輪補上 src/vite-env.d.ts（Vite client types）。
+- GitHub Actions run 50812917825 對 commit 48348f6ca86093dbfd6c1438de2213bc86a77a4d 執行成功：npm install、tsc --noEmit、vite build 均成功。
+- 這是程式編譯／打包驗收，不代表 Auth、RLS、Storage 或瀏覽器端端到端測試已完成。
+
+### 2026-12-21｜登入初始化與帳號狀態修正
+- 修正首次登入流程：沒有 profile 的已驗證 `flighte001@gmail.com` 保留 Auth session 並顯示一次性 bootstrap；其他無 profile 帳號登出；disabled profile 登出。
+- 修正管理者修改／停用自己的帳號後的前端狀態：自我停用登出，自我職務修改重新載入 profile 並返回總覽，避免以舊角色繼續顯示管理功能。
+- Commits：`2dc6f59`、`cd62c6c`、`cdbf265`、`12d662b`。
+
+### 2026-12-21｜前端程式修正與欄位補強
 - 修改 `src/App.tsx`：修復字面換行、修正設定頁 JSX、統一主管公告列表資料形狀、加入新人教學步驟代碼／排序及 SOP version/effective_date/stage 欄位，並擴充搜尋欄位。
 - 修改 `package.json`：build script 改為 `tsc --noEmit && vite build`。
 - 修改 `.github/workflows/ci.yml`：加入手動 workflow_dispatch。
@@ -106,7 +116,7 @@
 - 目前已建立 schema 與後端流程，但尚未有 Auth 測試使用者及端到端權限測試。
 
 ## 下一步（直接執行順序）
-0. 先在 GitHub Actions 手動執行 `Build and typecheck` workflow_dispatch，確認 `npm run build` 成功；目前 connector 寫入 commit 未觸發 push workflow，且本執行環境無法連線 clone GitHub，不能假稱 build 通過。
+
 1. 繼續檢查並修正前端完整程式碼，確保所有 JSX／TypeScript 與 Supabase table 欄位一致。
 2. 取得可重現的 production build 成功結果；若 GitHub Actions 未自動觸發，需由使用者在 Actions 執行 workflow_dispatch，或改用可執行 CI 的部署方式。
 3. 完成積木式內容編輯器與附件端到端測試（附件上傳程式已接入；bucket 需首位主管登入後初始化並測試；維持不支援 MP3／MP4 上傳）。
