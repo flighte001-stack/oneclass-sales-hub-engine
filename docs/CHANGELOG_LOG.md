@@ -10,3 +10,6 @@
 | 2026-12-21 | GPT | 資料庫實作 | 修正並套用 001_init（7 表、角色／部門約束、RLS 啟用、索引與更新時間 triggers）；套用 002_policies（20 條 RLS policies、private role helpers、audit triggers）；套用 003_foreign_key_indexes（補齊外鍵索引）。 | Commits: 8c08862 / 014d3ec / 2d988e4；DB migrations 001/002/003 成功；真實 JWT 角色測試待完成 |
 
 | 2026-12-21 | GPT | Auth 後端 | 新增並部署 `manage-users` 與 `bootstrap-first-director` Edge Functions；JWT 驗證開啟；帳號管理僅允許 active director/manager，首位 director bootstrap 僅允許已驗證工作 Email 且僅在空資料庫使用一次。 | GitHub commits 554f77b / 40c90f8；Functions ACTIVE；真實登入呼叫待首位帳號建立後測試 |
+
+| 2026-12-21 | GPT | 前端第一版 | 建立 React 19 + TypeScript + Vite 骨架、登入／首次初始化、總覽、三大模組、主管公告、帳號管理、操作紀錄、個人偏好與搜尋；補充 README 與 CI workflow。 | commits fa7c990–d808df8；build 尚未驗收；CI 首次在 setup-node 因 npm cache/lockfile 失敗，已修正 workflow 但尚未取得重跑結果 |
+| 2026-12-21 | GPT | 資料庫修正 | 新增 004 migration 移除 user_profiles audit trigger，避免 service-role Edge Function 寫入帳號操作時產生重複且 actor_id 為 NULL 的稽核資料；帳號管理函式自行寫入具 actor ID 的 audit log。 | Commit c6999c7；Migration 004 成功 |
