@@ -22,13 +22,22 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const password = String(body?.password ?? "");
     if (password.length < 6) return json({ error: "請設定至少 6 個字元的 eason 登入密碼。" }, 400);
+    stage = "check_existing_profiles";
     const { count, error: countError } = await admin.from("user_profiles").select("id", { count: "exact", head: true });
-    if (countError) throw countError;
+    if (countError) {
+      console.error("bootstrap profile count query failed", JSON.stringify({
+        code: countError.code ?? null,
+        details: countError.details ?? null,
+        hint: countError.hint ?? null,
+        message: countError.message ?? null,
+      }));
+      return json({ error: countError.message || "無法查詢公司帳號資料表", stage, code: countError.code ?? null, details: countError.details ?? null, hint: countError.hint ?? null }, 500);
+    }
     if ((count ?? 0) !== 0) return json({ error: "初始化已關閉：系統已有公司帳號。" }, 409);
     stage = "create_auth_user";
     const syntheticEmail = "eason@accounts.oneclass.invalid";
     const { data: created, error: createError } = await admin.auth.admin.createUser({ email: syntheticEmail, password, email_confirm: true });
-    if (createError || !created.user) return json({ error: createError?.message ?? "建立登入帳號失敗" }, 400);
+    if (createError || !created.user) return json({ error: createError?.message ?? "建立登入帳號失敗", stage, code: createError?.code ?? null }, 400);
     createdUserId = created.user.id;
     stage = "insert_user_profile";
     const { data: profile, error: profileError } = await admin.from("user_profiles").insert({
