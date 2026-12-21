@@ -53,7 +53,7 @@
 - 新增 AttachmentItem：圖片附件透過 private signed URL 顯示縮圖；其他檔案維持安全連結開啟。
 - 新增 `public/_headers`：CSP、X-Content-Type-Options、Referrer-Policy、X-Frame-Options、Permissions-Policy。
 - 新增 `public/_redirects`：Cloudflare Pages SPA fallback。
-- 最新 GitHub Actions run 50813354177，commit 6026e24c918115ee4495aaed0707b0d4cf6a728f，npm install、tsc、vite build 成功。
+- 最新 GitHub Actions run 50813640222，commit c8eab45f1b2331620483671bc08c715c54d78f77，npm install、tsc、vite build 成功。
 
 ### 2026-12-21｜Build 修正與首次通過
 - CI 發現並修正 ContentList props TypeScript signature。
