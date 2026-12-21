@@ -33,7 +33,9 @@
 - [x] 個人收藏：新增／取消收藏、我的收藏頁。
 - [x] 全域搜尋及部門／類型／狀態／日期篩選。
 - [x] 個人偏好：白底／黑底、全域字級縮放、2x2／3x3／4x4／5x5 卡片密度。
-- [x] 操作紀錄：內容／主管公告回溯；本人 user_preferences 異動回溯，回復動作會新增 audit log。\n- [x] 圖片附件以私有 signed URL 顯示縮圖，點擊可開啟原圖。\n- [x] Cloudflare Pages 靜態部署設定已加入 `public/_headers`（CSP、安全標頭）及 `public/_redirects`（SPA fallback）。
+- [x] 操作紀錄：內容／主管公告回溯；本人 user_preferences 異動回溯，回復動作會新增 audit log。
+- [x] 圖片附件以私有 signed URL 顯示縮圖，點擊可開啟原圖。
+- [x] Cloudflare Pages 靜態部署設定已加入 `public/_headers`（CSP、安全標頭）及 `public/_redirects`（SPA fallback）。
 - [x] 多附件上傳、私有 signed URL 下載、刪除內容後清理附件；拒絕 MP3／MP4。
 - [x] GitHub Actions production build 成功：run 50812917825，commit 48348f6ca86093dbfd6c1438de2213bc86a77a4d；npm install、tsc --noEmit、vite build 全部成功。
 - [x] Security Advisor 無 security issue；目前只有未有實際流量時的 unused index 資訊警告。
@@ -47,7 +49,13 @@
 - [ ] 尚未建立驗收 Tag；目前不是正式上線版本。
 
 ## 最近完成工作
-### 2026-12-21｜圖片預覽與 Cloudflare 安全設定\n- 新增 AttachmentItem：圖片附件透過 private signed URL 顯示縮圖；其他檔案維持安全連結開啟。\n- 新增 `public/_headers`：CSP、X-Content-Type-Options、Referrer-Policy、X-Frame-Options、Permissions-Policy。\n- 新增 `public/_redirects`：Cloudflare Pages SPA fallback。\n- 最新 GitHub Actions run 50813354177，commit 6026e24c918115ee4495aaed0707b0d4cf6a728f，npm install、tsc、vite build 成功。\n\n### 2026-12-21｜Build 修正與首次通過
+### 2026-12-21｜圖片預覽與 Cloudflare 安全設定
+- 新增 AttachmentItem：圖片附件透過 private signed URL 顯示縮圖；其他檔案維持安全連結開啟。
+- 新增 `public/_headers`：CSP、X-Content-Type-Options、Referrer-Policy、X-Frame-Options、Permissions-Policy。
+- 新增 `public/_redirects`：Cloudflare Pages SPA fallback。
+- 最新 GitHub Actions run 50813354177，commit 6026e24c918115ee4495aaed0707b0d4cf6a728f，npm install、tsc、vite build 成功。
+
+### 2026-12-21｜Build 修正與首次通過
 - CI 發現並修正 ContentList props TypeScript signature。
 - 新增 src/vite-env.d.ts，載入 Vite client environment types。
 - GitHub Actions run 50812917825，commit 48348f6ca86093dbfd6c1438de2213bc86a77a4d：npm install、tsc --noEmit、vite build 成功。
