@@ -47,3 +47,6 @@
 | 2026-12-22 | GPT-6 | 帳號與身份架構改版設計啟動 | 決議公司使用帳號＋密碼、無公司 Email、主管建立時直接設定密碼；eason=業務一部經理；不設 system_admin；處長跨三部門且 department_id=NULL。新增帳號改版設計文件並更新 SPEC。 | 僅完成設計與現況盤點；migration、functions、前端與端到端測試尚未開始 |
 
 | 2026-12-22 | GPT-6 | Migration 007 username identity | 新增並套用 supabase/migrations/007_username_identity.sql：user_profiles.username、lowercase alphanumeric CHECK、unique index；email 改 nullable。保留 auth_user_id 與現有 RLS，未修改 001–006。 | Supabase migration 回傳 success；前端／Edge Function／登入流程尚未改版 |
+
+
+| 2026-12-22 | GPT-6 | 帳號改版第二階段 | 部署 bootstrap-first-manager v1 與 manage-users v2；前端改為 username/password 登入、eason 首位經理初始化、帳號新增／顯示／修改 username；保留舊 bootstrap-first-director 供回復。 | Commits 86366f9、413cbc7、a7cd83c、e294f37；Edge Functions ACTIVE；Build 與瀏覽器端驗收待完成 |
