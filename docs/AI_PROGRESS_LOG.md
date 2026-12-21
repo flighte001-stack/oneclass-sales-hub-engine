@@ -25,7 +25,7 @@
 - [x] 首位 director bootstrap 僅允許已驗證的 `flighte001@gmail.com`，且 user_profiles 必須為空。
 - [x] 帳號管理由 Edge Function 使用 server-side Supabase Admin API；前端沒有 service_role key。
 - [x] 已建立 React 19 + TypeScript + Vite 前端骨架：登入、首位 director 初始化入口、總覽、三大內容模組、主管公告 CRUD、帳號管理、操作紀錄、個人偏好及搜尋。
-- [x] 新人教學已加入步驟代碼／排序欄位；SOP 已加入版本、生效日及適用階段欄位。\n- [x] 個人收藏已接上 user_bookmarks RLS 表，新增／取消收藏及「我的收藏」頁。\n- [x] 全域篩選已加入部門、狀態、內容類型、日期區間；搜尋納入 SOP 欄位、會議摘要、外部參考資訊、blocks 與附件 JSON。
+- [x] 新人教學已加入步驟代碼／排序欄位；SOP 已加入版本、生效日及適用階段欄位。\n- [x] 個人收藏已接上 user_bookmarks RLS 表，新增／取消收藏及「我的收藏」頁。\n- [x] 全域篩選已加入部門、狀態、內容類型、日期區間；搜尋納入 SOP 欄位、會議摘要、外部參考資訊、blocks 與附件 JSON。\n- [x] Migration `005_storage_access_policies` 已套用：所有 active user 可讀私有附件；僅 director／manager 可上傳、更新、刪除。\n- [x] `setup-attachment-storage` Edge Function 已部署（ACTIVE、JWT required），manager-only 建立 private bucket `knowledge-attachments`，10 MB 單檔限制，允許圖片／PDF／Office／文字檔，拒絕音訊與影片。\n- [x] 前端已加入多附件上傳、簽名連結下載及刪除內容後清除附件；主管公告與三大內容模組皆支援附件。
 - [x] README 已補充本機啟動、環境變數、Cloudflare Pages 設定與安全原則。
 - [x] GitHub Actions workflow 已建立，包含 push、pull_request、workflow_dispatch；Build command 為 `tsc --noEmit && vite build`。
 
@@ -44,7 +44,7 @@
 - [ ] 尚未建立驗收 Tag；不可將目前版本視為正式上線。
 
 ## 最近完成工作
-### 2026-12-21｜收藏與全域篩選\n- 修改 `src/App.tsx`：串接 `user_bookmarks`，新增個人收藏、取消收藏與我的收藏頁；新增部門／狀態／類型／日期篩選及擴充搜尋欄位。\n- 修改 `src/styles.css`：新增收藏按鈕與篩選控制項的響應式樣式。\n- Commits：`56bb1c2`、`bc88c4b`、`3cb68ab`、`9c643b4`、`da81156`、`58dcc39`、`91945e2`。\n- 驗收：GitHub 寫入成功；尚未執行 production build，需待 CI workflow_dispatch。\n\n### 2026-12-21｜前端程式修正與欄位補強
+### 2026-12-21｜私有附件 Storage 與多附件功能\n- 新增並套用 Migration `005_storage_access_policies`：`knowledge-attachments` bucket 的 Storage RLS policies，active user 可讀，director／manager 可上傳、更新、刪除。\n- 新增並部署 `setup-attachment-storage` Edge Function（ACTIVE，verify_jwt=true），使用 service-role 僅在已登入 active director／manager 呼叫時建立 private bucket；允許圖片、PDF、Office、TXT、CSV，單檔 10 MB，拒絕 MP3／MP4。\n- 前端新增主管設定頁的一次性初始化按鈕；新增／編輯內容與主管公告可多檔上傳，卡片以 5 分鐘 signed URL 開啟附件，刪除內容後清除附件物件。\n- GitHub commits：`778c871`、`cb33f1a`、`2298146`、`d677ac0`、`bdb5fad`、`c585342`、`77ebf16`、`615e99d`、`609546f`。\n- 驗收：Migration 005 成功；Edge Function ACTIVE 且 JWT required；Security Advisor 無 security issue。尚未建立 bucket（需首位 director 登入後按設定頁初始化），尚未實際上傳／下載測試。\n\n### 2026-12-21｜收藏與全域篩選\n- 修改 `src/App.tsx`：串接 `user_bookmarks`，新增個人收藏、取消收藏與我的收藏頁；新增部門／狀態／類型／日期篩選及擴充搜尋欄位。\n- 修改 `src/styles.css`：新增收藏按鈕與篩選控制項的響應式樣式。\n- Commits：`56bb1c2`、`bc88c4b`、`3cb68ab`、`9c643b4`、`da81156`、`58dcc39`、`91945e2`。\n- 驗收：GitHub 寫入成功；尚未執行 production build，需待 CI workflow_dispatch。\n\n### 2026-12-21｜前端程式修正與欄位補強
 - 修改 `src/App.tsx`：修復字面換行、修正設定頁 JSX、統一主管公告列表資料形狀、加入新人教學步驟代碼／排序及 SOP version/effective_date/stage 欄位，並擴充搜尋欄位。
 - 修改 `package.json`：build script 改為 `tsc --noEmit && vite build`。
 - 修改 `.github/workflows/ci.yml`：加入手動 workflow_dispatch。
@@ -64,7 +64,7 @@
 ## 下一步（直接執行順序）
 1. 繼續檢查並修正前端完整程式碼，確保所有 JSX／TypeScript 與 Supabase table 欄位一致。
 2. 取得可重現的 production build 成功結果；若 GitHub Actions 未自動觸發，需由使用者在 Actions 執行 workflow_dispatch，或改用可執行 CI 的部署方式。
-3. 完成積木式內容編輯器與附件／圖片 Storage（收藏及基本篩選已接入；維持不支援 MP3／MP4 上傳）。
+3. 完成積木式內容編輯器與附件端到端測試（附件上傳程式已接入；bucket 需首位主管登入後初始化並測試；維持不支援 MP3／MP4 上傳）。
 4. 建立並驗證工作 Email Auth 使用者，執行一次性首位 director bootstrap。
 5. 建立測試角色，執行登入、RLS、主管區隔離、帳號停用／恢復及 audit log 驗收。
 6. 設定 Cloudflare Pages：連接工作 GitHub repo，Production branch main，Build command `npm run build`，Output directory `dist`，設定 `VITE_SUPABASE_URL` 與 `VITE_SUPABASE_ANON_KEY`。
