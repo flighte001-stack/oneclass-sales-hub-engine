@@ -1,0 +1,97 @@
+# AI 工作進度與跨對話交接紀錄（唯一進度入口）
+
+> **強制規則：任何 AI、任何模型、任何接手者，在本專案進行任何設計、討論決策、程式碼、資料庫、設定、測試或部署工作時，都必須依本文件規則留存進度。**
+>
+> 本文件是「目前做到哪裡、下一步做什麼」的唯一進度入口；`docs/SPEC.md` 是正式需求規格，`docs/CHANGELOG_LOG.md` 是變更索引，兩者不可互相取代。
+
+## 1. 每次開始工作前（強制）
+1. 先讀本文件，確認最新的「目前狀態」「最近完成工作」「待辦與下一步」「阻塞事項」。
+2. 再讀 `README.md`、`docs/SPEC.md`、`docs/HANDOFF_RULES.md`、`docs/CHANGELOG_LOG.md`，以及本次工作涉及的 migration、程式碼或決策文件。
+3. 檢查 GitHub `main` 最新 commit，避免覆蓋其他 AI 或使用者剛完成的變更。
+4. 檢查正確的 Supabase Project / Cloudflare 專案；嚴禁因名稱相似而操作錯誤專案。
+5. 若本文件與實際系統狀態不一致，先查證並更新本文件，不得直接猜測後續步驟。
+
+## 2. 每一個工作段落結束時（強制）
+每完成一個可辨識的工作段落，就必須立即回寫本文件，不可等整個大型任務全部完成才補紀錄。至少記錄：
+- 日期與執行 AI／模型（未知時寫「AI 未標示」）。
+- 工作段落／目的。
+- 已完成的操作與決策。
+- 變更檔案、資料表、函式、政策、設定或外部服務。
+- 實際執行的指令／Migration／Commit／部署識別碼（如有；不可記錄密碼、Secret、Service Role Key）。
+- 驗收方式與實際結果；未測試必須明確標示「未測試」。
+- 未完成事項、風險、錯誤與阻塞原因。
+- 下一個 AI 可以直接執行的明確步驟。
+
+如果工作段落只產生建議、尚未執行，也要標示為「提案／待使用者確認」，不可寫成已完成。
+
+## 3. 每次交接或對話結束前（強制）
+1. 更新「目前狀態」及「下一步」，確保另一個 AI 不需要依賴聊天紀錄猜測。
+2. 更新 `docs/CHANGELOG_LOG.md`，索引重要決策與實際異動；規格有變更時同步更新 `docs/SPEC.md`。
+3. 重要決策應另存 `decisions/` 快照；驗收通過才建立 Git Tag，不得將未驗收工作標成已驗收。
+4. 回覆使用者時提供最新進度檔案路徑、commit SHA、完成／未完成項目。
+5. GitHub 寫入失敗時，必須明確告知使用者「尚未回寫」，不可宣稱已記錄；在可寫入恢復前，不可把本地或聊天內容當作已持久保存。
+
+## 4. 目前專案識別與不可違反的邊界
+- Repository：`flighte001-stack/oneclass-sales-hub-engine`
+- Branch：`main`（本專案維持 main，不自行建立分支或 PR，除非使用者另行指示）
+- GitHub 工作帳號：`flighte001@gmail.com`（GitHub 使用者／Owner：`flighte001-stack`）
+- Supabase Organization：`OneClass Sales Hub Engine`
+- Supabase Project：`oneclass-sales-hub-engine2`
+- Supabase Project ID：`tlsfyalnsnasmziueivo`
+- Supabase Region：Tokyo / `ap-northeast-1`
+- Cloudflare：使用工作帳號 `flighte001@gmail.com`；正式 Pages 專案尚待確認／設定。
+- 不操作舊 Supabase Project `sadyvjihqxtzcqmsnegs`。
+- 不修改舊 Repository `company-work-hub` 的 checkpoint `v1-final-2026-10-14`。
+- 不得關閉 RLS；不得把 Supabase `service_role`／secret key 放進前端。
+- 不得把任何密碼、API Secret、Service Role Key、個人存取權杖寫入此紀錄。
+- 重要規格以 `docs/SPEC.md` 為準；工作進度以本文件為準。
+
+## 5. 目前狀態（2026-12-21）
+### 已完成
+- [x] 新建工作帳號 Supabase Organization：`OneClass Sales Hub Engine`（Free）。
+- [x] 建立東京 Supabase Project：`oneclass-sales-hub-engine2`，Project ID `tlsfyalnsnasmziueivo`，Region `ap-northeast-1`。
+- [x] Dashboard 畫面確認 Project 狀態為 `Healthy`。
+- [x] ChatGPT Supabase Connector 已重新授權；曾成功列出 Organization／Project、讀取 public tables、查詢 migrations、執行 SQL。
+- [x] 初始資料庫尚未建立應用程式資料表／Migration（此前查詢時為空）。
+- [x] 將 `public.rls_auto_enable()` 的 EXECUTE 權限自 `PUBLIC`、`anon`、`authenticated` 撤回；此前回查顯示 anon/authenticated 不可執行、postgres 可執行。
+- [x] GitHub 工作帳號連線可寫入 repo `flighte001-stack/oneclass-sales-hub-engine` 的 `main`。
+- [x] 已確認 `director` 與 `manager` 完全同權；不設 `system_admin`；經理可修改包含自己的職務；帳號停用可恢復，不提供獨立永久刪除功能。
+- [x] 使用者確認：處長帳號 `department_id` 設為 `NULL`，不隸屬單一部門。
+
+### 尚未完成／不可誤報
+- [ ] 將 `department_id` NULL 規則正式更新至 SPEC（本次工作待完成）。
+- [ ] 重新核對並修正 `supabase/migrations/001_init.sql`，使處長可 NULL、其他角色必須指定部門，並檢查 constraints / foreign keys。
+- [ ] 設計並審查 RLS policies；尚未建立正式 Policies。
+- [ ] 設計 Auth 帳號建立、停用、恢復、重設密碼的安全 server-side 流程；尚未部署 Edge Function。
+- [ ] 執行角色權限測試及停用帳號測試。
+- [ ] 確認 Cloudflare Pages 工作帳號與部署設定。
+- [ ] 完成驗收後才建立 Git Tag 及 decisions 快照。
+
+## 6. 最近完成工作
+### 2026-12-21｜跨 AI 持續進度紀錄規則建立
+- 使用者要求：任何 AI 每完成一個步驟或工作段落，都要回寫紀錄，避免模型額度用完或換對話後失去進度。
+- 本文件設為唯一進度入口，規定開始工作前必讀、每段工作後即時回寫、交接前更新狀態及下一步。
+- 本文件建立後，還須同步更新 `HANDOFF_RULES.md`、`SPEC.md`、`CHANGELOG_LOG.md`。
+
+### 2026-12-21｜組織部門欄位決策
+- 使用者明確確認：處長不隸屬單一部門，`user_profiles.department_id` 對 `director` 允許 `NULL`。
+- `manager`、`business`、`sdr` 必須指定 `dept_1`、`dept_2`、`dept_6` 其中一個部門。
+- 目前只完成決策確認，尚未修改 migration 或部署資料庫 schema。
+
+## 7. 待辦與下一步（接手 AI 直接從此處開始）
+1. 先更新 `docs/SPEC.md`：將「資料模型待確認」改為正式決議，明訂 director 的 department_id 可為 NULL，manager/business/sdr 必須為三個有效部門之一。
+2. 檢查 `supabase/migrations/001_init.sql` 完整內容及其欄位、CHECK constraints、外鍵與 RLS 啟用狀態；不要只做字串取代。
+3. 依現有 schema 設計正確的角色／部門 constraints。若使用 CHECK，需避免 NULL 三值邏輯漏洞；例如明確以 role 分支驗證 director 與其他角色。
+4. 檢查 `user_profiles` 的建立者欄位、處長帳號建立流程，以及是否存在同表 RLS recursion 風險。
+5. 先產出並審查 migration 與 RLS policy 設計，再執行資料庫變更；任何 destructive operation 先停下來確認。
+6. 每完成一個工作段落，立即更新本文件及 CHANGELOG；規格改動同步 SPEC。
+7. 尚未完成 RLS 與 Auth 安全驗收前，不得宣稱帳號權限系統已完成，也不得建立驗收 Tag。
+
+## 8. 交接摘要格式
+每次交接時，最後更新此區，格式如下：
+- **最後完成：**（已實際執行及驗證的工作）
+- **目前狀態：**（可查證的系統狀態）
+- **尚未完成：**（列出未完成工作）
+- **下一步：**（下一個 AI 可直接開始的明確任務）
+- **最新 commit：**（完整或短 SHA）
+- **驗收狀態：**（通過／未通過／未執行，附證據）
