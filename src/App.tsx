@@ -8,7 +8,8 @@ type ContentBlock = { id:string; type:"heading"|"text"|"callout"|"list"; title:s
 type Attachment = { name:string; path:string; mime_type:string; size:number; uploaded_at:string; uploaded_by:string };
 type Profile = { id:string; auth_user_id:string; username:string; chinese_name:string; english_name:string; department_id:string|null; role:"director"|"manager"|"business"|"sdr"; status:"active"|"disabled" };
 type Content = { id:string; module:string; department_id:string; title:string; summary:string|null; content:string; tags:string[]; status:string; is_pinned:boolean; created_at:string; updated_at:string; start_date?:string|null; end_date?:string|null; meeting_date?:string|null; resolution_summary?:string|null; reference_url?:string|null; reference_note?:string|null; step_code?:string|null; sort_order?:number; version?:string|null; effective_date?:string|null; stage?:string|null; blocks?:ContentBlock[]; attachments?:Attachment[] };
-type Tab = string;\ntype SystemModule = {id:string;module_key:string;title:string;description:string;icon:string;is_enabled:boolean;sort_order:number;page_config:any};
+type Tab = string;
+type SystemModule = {id:string;module_key:string;title:string;description:string;icon:string;is_enabled:boolean;sort_order:number;page_config:any};
 
 const moduleLabels:Record<string,string>={onboarding:"新人教學",sop:"同仁工作 SOP",announcement:"公告與會議紀錄"};
 const deptLabels:Record<string,string>={dept_1:"業務一部",dept_2:"業務二部",dept_6:"業務六部"};
@@ -26,7 +27,11 @@ export default function App(){
   const [fontScale,setFontScale]=useState(1);
   const [grid,setGrid]=useState("3x3");
   const [rows,setRows]=useState<Content[]>([]);
-  const [accounts,setAccounts]=useState<Profile[]>([]);\n  const [systemModules,setSystemModules]=useState<SystemModule[]>([]);\n  const [moduleTitle,setModuleTitle]=useState("");\n  const [moduleKey,setModuleKey]=useState("");\n  const [moduleDescription,setModuleDescription]=useState("");
+  const [accounts,setAccounts]=useState<Profile[]>([]);
+  const [systemModules,setSystemModules]=useState<SystemModule[]>([]);
+  const [moduleTitle,setModuleTitle]=useState("");
+  const [moduleKey,setModuleKey]=useState("");
+  const [moduleDescription,setModuleDescription]=useState("");
   const [auditLogs,setAuditLogs]=useState<any[]>([]);
   const [bookmarkedIds,setBookmarkedIds]=useState<string[]>([]);
   const [query,setQuery]=useState("");
@@ -46,7 +51,8 @@ export default function App(){
   const [mobileNav,setMobileNav]=useState(false);
 
   const isManager=profile?.role==="director"||profile?.role==="manager";
-  const activeModule=systemModules.some(m=>m.module_key===tab&&m.is_enabled)?tab:null;\n  const moduleTitleByKey=(key:string)=>systemModules.find(m=>m.module_key===key)?.title??moduleLabels[key]??key;
+  const activeModule=systemModules.some(m=>m.module_key===tab&&m.is_enabled)?tab:null;
+  const moduleTitleByKey=(key:string)=>systemModules.find(m=>m.module_key===key)?.title??moduleLabels[key]??key;
 
   const loadProfile=useCallback(async(currentUser:User|null)=>{
     if(!currentUser){setProfile(null);return;}
@@ -206,7 +212,8 @@ export default function App(){
   if(!session)return <div className="setup-screen"><form className="login-card" onSubmit={signIn}><div className="brand-mark">O</div><p className="eyebrow">ONECLASS · INTERNAL WORKSPACE</p><h1>登入工作中心</h1><p className="muted">使用帳號與密碼登入</p><label>帳號<input name="username" type="text" autoComplete="username" placeholder="公司帳號；初始化時可輸入專案 Owner Email" required /></label><label>密碼<input name="password" type="password" placeholder="請輸入密碼" required /></label><button className="primary full" disabled={busy}>{busy?"登入中…":"登入"}</button>{notice&&<p className="notice">{notice}</p>}</form></div>;
   if(!profile)return <div className="setup-screen"><div className="login-card"><div className="brand-mark">O</div><h1>初始化公司經理帳號</h1><p>目前登入的是專案初始化身分。確認後將建立公司登入帳號 eason，職務為業務一部經理；此初始化身分不會成為公司帳號。</p><form onSubmit={bootstrap} className="setup-form"><label>設定 eason 登入密碼<input type="password" value={bootstrapPassword} onChange={e=>setBootstrapPassword(e.target.value)} minLength={6} autoComplete="new-password" placeholder="至少 6 個字元" required /></label><button className="primary full" type="submit" disabled={busy||bootstrapPassword.length<6}>{busy?"初始化中…":"建立 eason 經理帳號"}</button></form><button className="ghost full" onClick={signOut} disabled={busy}>登出</button>{notice&&<p className="notice">{notice}</p>}</div></div>;
 
-  const iconMap:Record<string,typeof Folder>={BookOpen,FileText,Bell,Folder,Shield,Bookmark,Users,Activity,Settings};\n  const nav:[Tab,string,typeof LayoutDashboard][]=[["dashboard","總覽",LayoutDashboard],...systemModules.filter(m=>m.is_enabled).map(m=>[m.module_key,m.title,iconMap[m.icon]??Folder] as [Tab,string,typeof LayoutDashboard]),["supervisor","主管公告區",Shield],["favorites","我的收藏",Bookmark],["accounts","帳號管理",Users],["audit","操作紀錄",Activity],["system","系統控制台",Settings],["settings","個人設定",Settings]];
+  const iconMap:Record<string,typeof Folder>={BookOpen,FileText,Bell,Folder,Shield,Bookmark,Users,Activity,Settings};
+  const nav:[Tab,string,typeof LayoutDashboard][]=[["dashboard","總覽",LayoutDashboard],...systemModules.filter(m=>m.is_enabled).map(m=>[m.module_key,m.title,iconMap[m.icon]??Folder] as [Tab,string,typeof LayoutDashboard]),["supervisor","主管公告區",Shield],["favorites","我的收藏",Bookmark],["accounts","帳號管理",Users],["audit","操作紀錄",Activity],["system","系統控制台",Settings],["settings","個人設定",Settings]];
   return <div className={`${dark?"app dark":"app light"} grid-${grid}`} style={{fontSize:`${fontScale}rem`,"--font-scale":fontScale} as CSSProperties}>
     <aside className={mobileNav?"sidebar open":"sidebar"}><div className="brand"><div className="brand-mark small">O</div><div><strong>OneClass</strong><span>SALES HUB ENGINE</span></div><button className="icon-btn mobile-close" onClick={()=>setMobileNav(false)}><X size={18}/></button></div>
       <div className="workspace-label">工作中心</div><nav>{nav.filter(([key])=>key!=="supervisor"&&key!=="accounts"&&key!=="audit"&&key!=="system"||(isManager)).map(([key,label,Icon])=><button key={key} className={tab===key?"nav-item active":"nav-item"} onClick={()=>{setTab(key);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{tab===key&&<ChevronRight size={15}/>}</button>)}</nav>
