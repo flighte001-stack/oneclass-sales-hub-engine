@@ -65,13 +65,13 @@
 ### 尚未完成／不可誤報
 - [x] `001_init.sql` 已修正並套用：director department_id 必須 NULL；manager/business/sdr 必須為三個有效部門之一；含資料表、外鍵、索引、updated_at triggers。
 - [x] `002_policies.sql` 已套用：建立 20 條 RLS policies，使用 private schema SECURITY DEFINER helper 避免 user_profiles 同表遞迴；所有 7 張 public tables 已啟用 RLS。
-- [ ] Auth 帳號建立、停用、恢復、重設密碼的安全 server-side Edge Function 尚未部署。
+- [x] `manage-users` Edge Function 已部署（JWT required），僅 active director/manager 可建立帳號、修改資料、停用／恢復、重設密碼；使用 server-side Admin API。\n- [x] `bootstrap-first-director` Edge Function 已部署（JWT required），僅允許已驗證 `flighte001@gmail.com` 在尚無任何 profile 時建立首位 director。
 - [ ] 尚未以四種真實 Auth 測試帳號執行端到端角色權限與停用帳號測試。
 - [ ] 確認 Cloudflare Pages 工作帳號與部署設定。
 - [ ] 完成驗收後才建立 Git Tag 及 decisions 快照。
 
 ## 6. 最近完成工作
-### 2026-12-21｜資料庫初始結構、RLS 與稽核
+### 2026-12-21｜Auth 帳號管理 Edge Functions 部署\n- 新增 `supabase/functions/manage-users/index.ts` 並部署 `manage-users`（ACTIVE，verify_jwt=true）。使用請求者 JWT 驗證登入者，並由 server-side Admin API 執行帳號建立、修改、停用／恢復、重設密碼；每項操作寫入 audit_logs；不提供永久刪除。\n- 新增 `supabase/functions/bootstrap-first-director/index.ts` 並部署 `bootstrap-first-director`（ACTIVE，verify_jwt=true）。僅接受已驗證的 `flighte001@gmail.com`，且 `user_profiles` 必須完全空白，才建立首位 director；此端點不能重複使用。\n- 兩個函式原始碼均已寫入 GitHub。尚未有 Auth 使用者，故尚未完成真實登入與端到端呼叫測試。\n\n### 2026-12-21｜資料庫初始結構、RLS 與稽核
 - 修正並套用 `001_init`：7 張資料表、department-role CHECK、偏好設定、12 筆角色權限、索引、updated_at triggers、RLS 啟用與基本 grants。
 - 建立並套用 `002_policies`：20 條 RLS policies；active user 可讀三大內容；director/manager 可管理內容、帳號資料及主管公告；業務/SDR唯讀內容；個人偏好與收藏限定本人；audit_logs 僅主管可讀。
 - 建立 `private.current_profile_id()`、`private.is_active_user()`、`private.is_manager()`，使用 SECURITY DEFINER 並固定 search_path，避免 user_profiles policy recursive lookup。
