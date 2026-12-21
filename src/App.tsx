@@ -115,7 +115,7 @@ export default function App(){
       for(const file of files){
         if(!allowed.has(file.type))throw new Error(`不支援的附件格式：${file.name}`);
         if(file.size>10*1024*1024)throw new Error(`附件超過 10 MB：${file.name}`);
-        const safeName=file.name.replace(/[^\\w.-]/g,"_");
+        const safeName=file.name.replace(/[^A-Za-z0-9_.-]/g,"_");
         const path=`content/${crypto.randomUUID()}-${safeName}`;
         const {error}=await supabase.storage.from("knowledge-attachments").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
         if(error)throw error;
