@@ -35,3 +35,5 @@
 | 2026-12-21 | GPT | Build 驗收 | 修正 ContentList TypeScript props 型別並新增 src/vite-env.d.ts；GitHub Actions 執行 npm install、tsc --noEmit、vite build 全數成功。 | Commit 48348f6；Actions run 50812917825 SUCCESS |
 
 | 2026-12-21 | GPT | 進度紀錄校正 | 重寫 AI_PROGRESS_LOG，統一反映 migrations 001–006、3 個 Edge Functions、前端功能、Build 成功結果及未完成上線關卡。 | Commit b867a46；GitHub 回寫成功 |
+
+| 2026-12-21 | GPT | 圖片預覽與部署安全設定 | 圖片附件新增私有縮圖預覽；Cloudflare Pages 加入 CSP、安全標頭及 SPA fallback；最新 CI build 通過。 | Commits 7e5a652、e669c3b、e0848e7、6026e24；Actions run 50813354177 SUCCESS |
