@@ -48,7 +48,7 @@ npm run dev
 目前已部署：
 - `manage-users`：JWT 驗證；僅 active director／manager 可建立帳號、修改帳號、停用／恢復及重設密碼。
 - `bootstrap-first-director`：JWT 驗證；只允許已驗證的 `flighte001@gmail.com` 在完全沒有 user profile 時建立首位 director，成功後即不可再次使用。
-- `setup-attachment-storage`：JWT 驗證；僅 active director／manager 可建立 private bucket `knowledge-attachments`（圖片、PDF、Office、文字檔，10 MB／檔；不允許 MP3／MP4）。
+- `setup-attachment-storage`：JWT 驗證；僅 active director／manager 可建立或重新套用 private bucket `knowledge-attachments`（圖片、PDF、Office、文字檔，10 MB／檔；不允許 MP3／MP4）。
 
 首位 director 啟用流程：在 Supabase Authentication 的 Users 頁面建立並驗證工作帳號 `flighte001@gmail.com`，登入前端後執行一次性初始化按鈕。初始化後再由帳號管理功能建立其他同仁帳號。首位主管登入後，前往個人設定按「初始化附件儲存空間」建立私有 bucket。
 
