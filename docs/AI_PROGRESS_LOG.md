@@ -194,3 +194,15 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [ ] 動態模組仍未達完整規格：目前左側 nav 仍由 system_modules 產生，尚未由 system_menu_items 驅動；階層選單編輯、自訂欄位 UI／寫入渲染、page_config 頁面設計器、權限矩陣 UI、通用內容 CRUD/RLS 均待完成。
 - [ ] 登入仍未解決：bootstrap-first-manager 目前仍要求已登入的專案 owner JWT。不得要求使用者把 Owner 密碼交給 GPT，也不得提供公開無驗證 bootstrap。需完成可信的一次性初始化授權設計，並先確認實際 Supabase Auth / Edge Function 設定。
 - 下一步：確認最新 CI；盤點正式登入初始化的安全替代方案及目前部署 function；修復通用模組資料模型與 UI，再做真實登入驗收。
+
+
+## 2026-12-22｜部門資料權限修正與 CI 驗證
+- [x] GitHub Actions run `50859839646`（最新程式／文件 commit `0c4cefb`）已完成 SUCCESS；build job 的 `npm run build` 成功。
+- [x] 檢查正式 Supabase `content_items` RLS，確認舊政策只允許 director／manager 新增、修改、刪除，與已定義的業務／SDR 本部門管理權限不符。
+- [x] 套用 migration `department_scoped_content_permissions`：啟用中的公司帳號可新增內容；處長／經理可跨部門修改／刪除；業務／SDR 僅可修改／刪除自己部門的內容。新增政策已在 pg_policies 查詢確認存在。
+- [x] 將既有 onboarding／sop／announcement 的 business、sdr role_permissions can_create/can_update/can_delete 設為 true；跨部門限制由 RLS 強制，不依賴前端隱藏按鈕。
+- [ ] 尚未將新 migration 寫入 GitHub（需立即補齊 migration source 與 changelog）。
+- [ ] 前端內容操作按鈕目前仍以 manager prop 控制，尚未完全反映員工本部門編輯權限；資料庫已先確保越權修改會被拒絕，前端按鈕需接續調整。
+- [ ] CI 成功不等於 Cloudflare Pages production 已更新；尚未取得 Pages 部署狀態／線上版本驗證。
+- [ ] 帳號登入仍未修復；bootstrap-first-manager 仍要求 owner JWT。eason 尚未建立，禁止宣稱可登入。
+- 下一步：補上 migration source 與文件；完成前端部門編輯操作與動態欄位設定；再設計無需分享 Owner 密碼的一次性初始化授權流程。
