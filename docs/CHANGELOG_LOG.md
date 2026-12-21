@@ -25,3 +25,5 @@
 | 2026-12-21 | GPT | 操作紀錄回溯 | Migration 006 將 user_preferences target_id 改為 user_id、role_permissions 改為 role:module；前端新增 content_items／主管公告回溯及本人偏好回溯，回復操作會留下新的 audit log。 | Commit 58b1f0b、586a210；Migration 006 成功；尚未端到端測試 |
 
 | 2026-12-21 | GPT | 結構化內容與顯示設定 | 新增標題／文字／提醒／條列內容積木編輯器，支援新增、移除及排序；卡片密度 2x2–5x5 實際套用；全域字級 CSS 變數縮放。 | Commits 2742e3d、33f1316、93ec54c、5770ba2、7a190c7、0a1d9bb；Build 尚未驗收 |
+
+| 2026-12-21 | GPT | 新人教學與公告閱讀體驗 | 新人教學改為左側步驟導覽／右側內容閱讀，步驟依排序自動編號並支援前後步驟；公告與會議卡片顯示日期、決議摘要及外部參考連結。 | Commits fdba32c、b9b9284、6e9eb13、48755da；Build 尚未驗收 |
