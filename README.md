@@ -49,11 +49,11 @@ npm run dev
 ## Supabase
 資料庫 Migration 位於 `supabase/migrations/`，Edge Functions 位於 `supabase/functions/`。
 目前已部署：
-- `manage-users`：JWT 驗證；僅 active director／manager 可建立帳號、修改帳號、停用／恢復及重設密碼。
-- `bootstrap-first-director`：JWT 驗證；只允許已驗證的 `flighte001@gmail.com` 在完全沒有 user profile 時建立首位 director，成功後即不可再次使用。
+- `manage-users`：JWT 驗證；僅 active director／manager 可建立帳號、修改帳號、停用／恢復及重設密碼；使用 username 對應內部合成 Auth email。
+- `bootstrap-first-manager`：JWT 驗證；只允許已驗證的 `flighte001@gmail.com` 在完全沒有 user profile 時建立首位公司帳號 `eason`（業務一部經理），建立時由使用者輸入密碼。舊 `bootstrap-first-director` 暫保留作回復用途。
 - `setup-attachment-storage`：JWT 驗證；僅 active director／manager 可建立或重新套用 private bucket `knowledge-attachments`（圖片、PDF、Office、文字檔，10 MB／檔；不允許 MP3／MP4）。
 
-首位 director 啟用流程：在 Supabase Authentication 的 Users 頁面建立並驗證工作帳號 `flighte001@gmail.com`，登入前端後執行一次性初始化按鈕。初始化後再由帳號管理功能建立其他同仁帳號。首位主管登入後，前往個人設定按「初始化附件儲存空間」建立私有 bucket。
+首位公司帳號啟用流程：使用已驗證的專案 owner 身分 `flighte001@gmail.com` 登入前端，在一次性初始化頁面設定 `eason` 密碼並建立公司帳號；owner 不建立公司 profile。完成後登出 owner，以 `eason`＋密碼登入，再由帳號管理新增其他同仁。首位主管登入後，前往個人設定按「初始化附件儲存空間」建立私有 bucket。
 
 ## 權限原則
 - director 與 manager 完全同權。
