@@ -34,6 +34,8 @@ npm run dev
 **前端只可使用 publishable／anon key。禁止將 Supabase secret 或 service_role key 放進前端、GitHub 或任何公開檔案。**
 
 ## Cloudflare Pages 部署設定
+- `public/_headers` 提供 CSP 與瀏覽器安全標頭。
+- `public/_redirects` 提供 SPA fallback。
 - Connect Git repository: `flighte001-stack/oneclass-sales-hub-engine`
 - Production branch: `main`
 - Framework preset: Vite
