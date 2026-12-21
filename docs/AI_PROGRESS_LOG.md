@@ -106,3 +106,14 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [ ] 尚未執行 eason bootstrap；需等 Build 成功後由使用者登入 owner 並在初始化頁自行設定 eason 密碼。
 - [ ] 舊 bootstrap-first-director 仍 ACTIVE，暫不移除，待新流程驗收後再停用。
 - 下一步：完成文件同步、觸發並檢查 GitHub Actions Build；修正任何錯誤後再通知使用者進行首次 owner 登入與 eason 初始化。
+
+
+## 2026-12-22｜帳號改版第二階段補強與部署檢查
+- [x] Migration 008_require_username_identity 已套用並提交 GitHub：user_profiles.username 與 auth_user_id 設為 NOT NULL；套用前再次確認 user_profiles=0 rows、auth.users=1（僅 owner）。Commit 61023d9。
+- [x] manage-users Edge Function 已部署 ACTIVE v3，補上「不得降權最後一位啟用主管」檢查；verify_jwt=true。GitHub commit 82d1965。
+- [x] 舊 bootstrap-first-director 已部署 v2，改為 HTTP 410 retired，避免舊流程將 owner 建成公司 director；verify_jwt=true。GitHub commit 9fe98ce。
+- [x] Security Advisor 檢查：無其他已回報項目，但有 1 項 WARN：Supabase Auth Leaked Password Protection Disabled；本次未擅自變更 Auth 專案安全設定。
+- [x] GitHub Actions Build：前端程式最新 commit e294f37 對應 run 50845569952 SUCCESS；migration 008 對應 run 50845788218 SUCCESS。Edge Function source 後續 commits 82d1965、9fe98ce 的 CI 仍在執行／排隊，待確認最終結果。
+- [ ] 尚未執行 eason bootstrap。資料庫檢查仍為 user_profiles=0、auth.users=1；owner 未建立公司 profile。
+- [ ] Cloudflare Pages 新版部署需在 GitHub Actions 後確認自動部署狀態；瀏覽器端登入及帳號管理 E2E 未測。
+- 下一個需要使用者操作的步驟：待最新 CI 成功且網站更新後，使用已驗證 owner 身分登入網站，在初始化頁按「建立 eason 經理帳號」，自行輸入 eason 密碼；完成後登出 owner，再以 eason 登入。GPT 不需要使用者提供密碼。
