@@ -56,3 +56,5 @@
 | 2026-12-22 | GPT-6 | 修正首位經理初始化按鈕無反應 | Supabase logs 確認前端未送出 bootstrap Function 請求；推定原生 prompt 在內嵌瀏覽器未正常呈現。改用頁面內嵌密碼欄位與表單提交，加入錯誤提示及 loading 狀態。 | Commit 7924abb；GitHub Actions 50846994313 queued，部署待驗收 |
 
 | 2026-12-22 | GPT-6 | 初始化 API 400 診斷 | 確認初始化 POST 已抵達 Edge Function 並回 HTTP 400；owner JWT 有效、資料庫無半套帳號。前端改為顯示 Edge Function JSON 錯誤細節，以精確定位 400 根因。 | Commit e0371cd；CI 50849725210 queued；eason 尚未建立 |
+
+| 2026-12-22 | GPT-6 | 修正初始化 FK 並部署診斷版 | 將 user_profiles.auth_user_id 外鍵從 ON DELETE SET NULL 改為 ON DELETE CASCADE，避免必要欄位與刪除規則衝突；bootstrap-first-manager 診斷版部署 ACTIVE v2，回傳具體失敗階段與錯誤代碼。 | Migration fix_user_profile_auth_fk_delete_behavior 成功；Function v2 ACTIVE；eason 尚未建立 |
