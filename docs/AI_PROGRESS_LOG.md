@@ -45,7 +45,7 @@
 - [ ] Storage bucket knowledge-attachments 尚未建立；需首位 director／manager 登入後在「個人設定」按「初始化附件儲存空間」。Storage policies 與 setup function 已部署，實際上傳／下載尚未測試。
 - [ ] 尚未建立四種角色測試帳號，未完成 RLS、主管區隔離、停用／恢復、舊 Session 阻擋等端到端測試。
 - [ ] 尚未完成 Cloudflare Pages Repository 連接、環境變數設定及正式部署。
-- [ ] 尚未完成圖片縮圖預覽、系統層級設定／權限回溯及最後 UI 細節。
+- [ ] 尚未完成系統層級設定／權限回溯及最後 UI 細節。
 - [ ] 尚未建立驗收 Tag；目前不是正式上線版本。
 
 ## 最近完成工作
