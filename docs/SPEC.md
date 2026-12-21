@@ -12,7 +12,11 @@
 - 人員顯示規則：全站統一顯示 `中文名字(英文名字)`（例：`李浤泧(Eason)`）。
 
 ## 3. 帳號管理與登入
-- 登入帳號：公司 Email 格式，輸入框提示 `帳號為公司MAIL`。
+- 登入識別：帳號＋密碼，不要求公司 Email；帳號只允許英文字母與數字，登入不區分大小寫。
+- 帳號由處長／經理在系統內新增，新增時直接設定密碼；不提供預設密碼。
+- Supabase Auth 使用伺服器端合成識別值映射 username，UI 不顯示、不要求真實 Email；密碼僅由 Supabase Auth 管理。
+- 角色僅 director、manager、business、sdr，不設 system_admin。
+- 使用者本人 eason 為 dept_1 manager；專案 owner email 僅供一次性 bootstrap，不是公司使用者。
 - 密碼：至少 6 個字元，可使用純數字或數字＋英文；由 Supabase Auth 管理，不在 `user_profiles` 儲存明文密碼或密碼雜湊。
 - 記憶登入：同設備登入一次即自動記憶；每次驗證仍需檢查帳號 `status = 'active'`，停用帳號不得登入或讀寫系統資料。
 - 帳號欄位：`email`、`auth_user_id`、`chinese_name`、`english_name`、`department_id`、`role`、`status`（`active` / `disabled`）、`created_by`、`created_at`、`updated_at`。
