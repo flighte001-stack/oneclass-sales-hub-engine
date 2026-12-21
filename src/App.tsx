@@ -1,0 +1,125 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { Activity, BookOpen, Bell, BriefcaseBusiness, ChevronRight, CircleHelp, FileText, LayoutDashboard, LogOut, Menu, Moon, Plus, Search, Settings, Shield, Sun, Users, X } from "lucide-react";
+import type { Session, User } from "@supabase/supabase-js";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
+
+type Profile = { id:string; auth_user_id:string; email:string; chinese_name:string; english_name:string; department_id:string|null; role:"director"|"manager"|"business"|"sdr"; status:"active"|"disabled" };
+type Content = { id:string; module:string; department_id:string; title:string; summary:string|null; content:string; tags:string[]; status:string; is_pinned:boolean; created_at:string; updated_at:string };
+type Tab = "dashboard"|"onboarding"|"sop"|"announcement"|"supervisor"|"accounts"|"settings";
+
+const moduleLabels:Record<string,string>={onboarding:"新人教學",sop:"同仁工作 SOP",announcement:"公告與會議紀錄"};
+const deptLabels:Record<string,string>={dept_1:"業務一部",dept_2:"業務二部",dept_6:"業務六部"};
+const roleLabels:Record<string,string>={director:"處長",manager:"經理",business:"業務",sdr:"SDR"};
+const errorText=(e:unknown)=>e instanceof Error?e.message:"發生未預期錯誤";
+
+export default function App(){
+  const [session,setSession]=useState<Session|null>(null);
+  const [user,setUser]=useState<User|null>(null);
+  const [profile,setProfile]=useState<Profile|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [tab,setTab]=useState<Tab>("dashboard");
+  const [dark,setDark]=useState(true);
+  const [fontScale,setFontScale]=useState(1);
+  const [grid,setGrid]=useState("3x3");
+  const [rows,setRows]=useState<Content[]>([]);
+  const [accounts,setAccounts]=useState<Profile[]>([]);
+  const [query,setQuery]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const [showForm,setShowForm]=useState(false);
+  const [editing,setEditing]=useState<Content|null>(null);
+  const [accountForm,setAccountForm]=useState(false);
+  const [mobileNav,setMobileNav]=useState(false);
+
+  const isManager=profile?.role==="director"||profile?.role==="manager";
+  const activeModule=tab==="onboarding"||tab==="sop"||tab==="announcement"?tab:null;
+
+  const loadProfile=useCallback(async(currentUser:User|null)=>{
+    if(!currentUser){setProfile(null);return;}
+    const {data,error}=await supabase.from("user_profiles").select("*").eq("auth_user_id",currentUser.id).maybeSingle();
+    if(error) throw error;
+    if(!data||data.status!=="active"){setProfile(null);await supabase.auth.signOut();return;}
+    setProfile(data as Profile);
+    const {data:prefs}=await supabase.from("user_preferences").select("*").eq("user_id",data.id).maybeSingle();
+    if(prefs){setDark(prefs.theme==="dark");setFontScale(Number(prefs.font_scale));setGrid(prefs.card_grid);}
+  },[]);
+
+  useEffect(()=>{
+    if(!isSupabaseConfigured){setLoading(false);return;}
+    supabase.auth.getSession().then(async({data})=>{setSession(data.session);setUser(data.session?.user??null);try{await loadProfile(data.session?.user??null);}catch(e){setNotice(errorText(e));}finally{setLoading(false);}});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setUser(next?.user??null);if(!next)setProfile(null);else queueMicrotask(()=>loadProfile(next.user).catch(e=>setNotice(errorText(e))));});
+    return()=>subscription.unsubscribe();
+  },[loadProfile]);
+
+  const loadContent=useCallback(async()=>{
+    if(!profile)return;
+    if(tab==="supervisor"){
+      const {data,error}=await supabase.from("supervisor_announcements").select("*").order("created_at",{ascending:false});
+      if(error)throw error;setRows((data??[]) as Content[]);return;
+    }
+    let req=supabase.from("content_items").select("*").order("is_pinned",{ascending:false}).order("updated_at",{ascending:false});
+    if(activeModule)req=req.eq("module",activeModule);
+    const {data,error}=await req;
+    if(error)throw error;setRows((data??[]) as Content[]);
+  },[profile,tab,activeModule]);
+
+  const loadAccounts=useCallback(async()=>{
+    if(!isManager)return;
+    const {data,error}=await supabase.from("user_profiles").select("*").order("created_at",{ascending:false});
+    if(error)throw error;setAccounts((data??[]) as Profile[]);
+  },[isManager]);
+
+  useEffect(()=>{if(profile&&(activeModule||tab==="dashboard"||tab==="supervisor"))loadContent().catch(e=>setNotice(errorText(e)));},[profile,tab,activeModule,loadContent]);
+  useEffect(()=>{if(profile&&tab==="accounts")loadAccounts().catch(e=>setNotice(errorText(e)));},[profile,tab,loadAccounts]);
+
+  const visibleRows=useMemo(()=>rows.filter(r=>!query||[r.title,r.summary??"",r.content,(r.tags??[]).join(" ")].join(" ").toLowerCase().includes(query.toLowerCase())),[rows,query]);
+
+  async function signIn(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setNotice("");const fd=new FormData(e.currentTarget);const {error}=await supabase.auth.signInWithPassword({email:String(fd.get("email")).trim(),password:String(fd.get("password"))});if(error)setNotice(error.message);setBusy(false);}
+  async function bootstrap(){setBusy(true);const {data,error}=await supabase.functions.invoke("bootstrap-first-director",{body:{}});setNotice(error?.message??(data?.error??"首位處長帳號初始化完成，請重新登入。"));if(!error&&!data?.error){await loadProfile(user);setTab("settings");}setBusy(false);}
+  async function signOut(){await supabase.auth.signOut();setSession(null);setProfile(null);}
+  async function savePreferences(next:Partial<{theme:string;font_scale:number;card_grid:string}>){if(!profile)return;const value={user_id:profile.id,theme:next.theme??(dark?"dark":"light"),font_scale:next.font_scale??fontScale,card_grid:next.card_grid??grid};const {error}=await supabase.from("user_preferences").upsert(value);if(error)setNotice(error.message);}
+
+  async function saveContent(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!profile||!activeModule)return;setBusy(true);const fd=new FormData(e.currentTarget);
+    const payload={module:activeModule,department_id:String(fd.get("department_id")),title:String(fd.get("title")).trim(),summary:String(fd.get("summary")??"").trim()||null,content:String(fd.get("content")??""),tags:String(fd.get("tags")??"").split(",").map(x=>x.trim()).filter(Boolean),status:String(fd.get("status")),is_pinned:fd.get("is_pinned")==="on",created_by:editing?.id?undefined:profile.id,updated_by:profile.id};
+    const result=editing?await supabase.from("content_items").update(payload).eq("id",editing.id):await supabase.from("content_items").insert(payload);
+    if(result.error)setNotice(result.error.message);else{setNotice("內容已儲存");setShowForm(false);setEditing(null);await loadContent();}setBusy(false);
+  }
+  async function deleteContent(item:Content){if(!confirm("確定刪除此內容？此操作無法直接復原。"))return;const {error}=await supabase.from(tab==="supervisor"?"supervisor_announcements":"content_items").delete().eq("id",item.id);setNotice(error?.message??"已刪除");await loadContent();}
+
+  async function createAccount(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);const fd=new FormData(e.currentTarget);const {data,error}=await supabase.functions.invoke("manage-users",{body:{action:"create_user",email:fd.get("email"),password:fd.get("password"),chinese_name:fd.get("chinese_name"),english_name:fd.get("english_name"),role:fd.get("role"),department_id:fd.get("role")==="director"?null:fd.get("department_id")}});setNotice(error?.message??data?.error??"帳號已建立");setBusy(false);if(!error&&!data?.error){setAccountForm(false);await loadAccounts();}}
+  async function changeStatus(a:Profile){const status=a.status==="active"?"disabled":"active";if(!confirm(status==="disabled"?"確定停用此帳號？":"確定恢復此帳號？"))return;const {data,error}=await supabase.functions.invoke("manage-users",{body:{action:"set_status",profile_id:a.id,status}});setNotice(error?.message??data?.error??"帳號狀態已更新");await loadAccounts();}
+  async function resetPassword(a:Profile){const password=prompt("輸入新密碼（至少 6 碼）：");if(!password)return;const {data,error}=await supabase.functions.invoke("manage-users",{body:{action:"reset_password",profile_id:a.id,password}});setNotice(error?.message??data?.error??"密碼已重設");}
+  async function editAccount(a:Profile){const chinese_name=prompt("中文姓名",a.chinese_name);if(chinese_name===null)return;const english_name=prompt("英文姓名",a.english_name);if(english_name===null)return;const role=prompt("職務：director / manager / business / sdr",a.role);if(!role)return;const department_id=role==="director"?null:prompt("部門：dept_1 / dept_2 / dept_6",a.department_id??"dept_1");const {data,error}=await supabase.functions.invoke("manage-users",{body:{action:"update_user",profile_id:a.id,chinese_name,english_name,role,department_id}});setNotice(error?.message??data?.error??"帳號資料已更新");await loadAccounts();}
+
+  if(!isSupabaseConfigured)return <div className="setup-screen"><div className="login-card"><div className="brand-mark">O</div><h1>OneClass Sales Hub Engine</h1><p>尚未設定 Supabase 環境變數。</p><p>請在 Cloudflare Pages 設定 VITE_SUPABASE_URL 與 VITE_SUPABASE_ANON_KEY，然後重新部署。</p></div></div>;
+  if(loading)return <div className="loading-screen">正在載入工作中心…</div>;
+  if(!session)return <div className="setup-screen"><form className="login-card" onSubmit={signIn}><div className="brand-mark">O</div><p className="eyebrow">ONECLASS · INTERNAL WORKSPACE</p><h1>登入工作中心</h1><p className="muted">使用公司 Email 登入</p><label>公司 Email<input name="email" type="email" placeholder="帳號為公司MAIL" required /></label><label>密碼<input name="password" type="password" placeholder="請輸入密碼" required /></label><button className="primary full" disabled={busy}>{busy?"登入中…":"登入"}</button>{notice&&<p className="notice">{notice}</p>}</form></div>;
+  if(!profile)return <div className="setup-screen"><div className="login-card"><div className="brand-mark">O</div><h1>初始化管理者帳號</h1><p>目前登入帳號尚未建立系統個人資料。若這是專案首次啟用，請使用已驗證的 flighte001@gmail.com 帳號建立首位處長。</p><button className="primary full" onClick={bootstrap} disabled={busy}>{busy?"初始化中…":"建立首位處長帳號"}</button><button className="ghost full" onClick={signOut}>登出</button>{notice&&<p className="notice">{notice}</p>}</div></div>;
+
+  const nav:[Tab,string,typeof LayoutDashboard][]=[["dashboard","總覽",LayoutDashboard],["onboarding","新人教學",BookOpen],["sop","同仁工作 SOP",FileText],["announcement","公告與會議紀錄",Bell],["supervisor","主管公告區",Shield],["accounts","帳號管理",Users],["settings","個人設定",Settings]];
+  return <div className={dark?"app dark":"app light"} style={{fontSize:`${fontScale}rem`}}>
+    <aside className={mobileNav?"sidebar open":"sidebar"}><div className="brand"><div className="brand-mark small">O</div><div><strong>OneClass</strong><span>SALES HUB ENGINE</span></div><button className="icon-btn mobile-close" onClick={()=>setMobileNav(false)}><X size={18}/></button></div>
+      <div className="workspace-label">工作中心</div><nav>{nav.filter(([key])=>key!=="supervisor"&&key!=="accounts"||(isManager)).map(([key,label,Icon])=><button key={key} className={tab===key?"nav-item active":"nav-item"} onClick={()=>{setTab(key);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{tab===key&&<ChevronRight size={15}/>}</button>)}</nav>
+      <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile.chinese_name.slice(0,1)}</div><div className="user-meta"><strong>{profile.chinese_name}({profile.english_name})</strong><span>{roleLabels[profile.role]} · {profile.department_id?deptLabels[profile.department_id]:"跨部門"}</span></div></div><button className="nav-item" onClick={signOut}><LogOut size={18}/>登出</button></div>
+    </aside>
+    <main className="main"><header className="topbar"><button className="icon-btn mobile-menu" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div className="crumb">OneClass <span>/</span> {nav.find(n=>n[0]===tab)?.[1]}</div><div className="top-actions"><div className="searchbox"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜尋標題、內容、標籤…" /></div><button className="icon-btn" onClick={()=>{setDark(!dark);savePreferences({theme:dark?"light":"dark"});}} title="切換主題">{dark?<Sun size={18}/>:<Moon size={18}/>}</button></div></header>
+      <div className="page">
+        {notice&&<div className="notice-bar">{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
+        {tab==="dashboard"&&<><div className="page-heading"><div><p className="eyebrow">OVERVIEW</p><h1>工作總覽</h1><p className="muted">集中管理新人訓練、工作 SOP 與團隊公告。</p></div><div className="date-pill"><Activity size={16}/> 系統運作中</div></div><div className="stat-grid"><div className="stat-card"><span>新人教學</span><strong>{rows.filter(r=>r.module==="onboarding").length}</strong><small>目前可閱讀內容</small></div><div className="stat-card"><span>工作 SOP</span><strong>{rows.filter(r=>r.module==="sop").length}</strong><small>標準作業文件</small></div><div className="stat-card"><span>公告與會議</span><strong>{rows.filter(r=>r.module==="announcement").length}</strong><small>公告及會議紀錄</small></div><div className="stat-card"><span>我的職務</span><strong className="role-stat">{roleLabels[profile.role]}</strong><small>{profile.department_id?deptLabels[profile.department_id]:"跨部門管理"}</small></div></div><section className="section"><div className="section-title"><div><h2>快速進入</h2><p className="muted">選擇要查看的工作內容</p></div></div><div className="quick-grid">{(["onboarding","sop","announcement"] as Tab[]).map((key,i)=><button className="quick-card" key={key} onClick={()=>setTab(key)}><div className="quick-icon">{i===0?<BookOpen/>:i===1?<FileText/>:<Bell/>}</div><strong>{moduleLabels[key]}</strong><span>開啟內容 <ChevronRight size={15}/></span></button>)}</div></section><section className="section"><div className="section-title"><div><h2>最近更新</h2><p className="muted">依最近修改時間排序</p></div></div><ContentList items={visibleRows.slice(0,6)} manager={!!isManager} onEdit={item=>{setEditing(item);setTab(item.module as Tab);setShowForm(true);}} onDelete={deleteContent}/></section></>}
+        {activeModule&&<><div className="page-heading"><div><p className="eyebrow">KNOWLEDGE BASE</p><h1>{moduleLabels[activeModule]}</h1><p className="muted">依部門分類瀏覽與搜尋內容。</p></div>{isManager&&<button className="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={17}/> 新增內容</button>}</div><ContentList items={visibleRows} manager={!!isManager} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent}/></>}
+        {tab==="supervisor"&&<><div className="page-heading"><div><p className="eyebrow">MANAGEMENT ONLY</p><h1>主管公告區</h1><p className="muted">僅處長與經理可以存取。</p></div></div><ContentList items={visibleRows} manager={!!isManager} onEdit={()=>setNotice("主管公告編輯表單即將接入。")} onDelete={deleteContent}/></>}
+        {tab==="accounts"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">ACCESS CONTROL</p><h1>帳號管理</h1><p className="muted">建立、調整、停用及恢復系統帳號。</p></div><button className="primary" onClick={()=>setAccountForm(true)}><Plus size={17}/> 新增帳號</button></div><div className="table-wrap"><table><thead><tr><th>同仁</th><th>Email</th><th>部門</th><th>職務</th><th>狀態</th><th>管理</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td><strong>{a.chinese_name}({a.english_name})</strong></td><td>{a.email}</td><td>{a.department_id?deptLabels[a.department_id]:"跨部門"}</td><td>{roleLabels[a.role]}</td><td><span className={a.status==="active"?"status active":"status disabled"}>{a.status==="active"?"啟用":"停用"}</span></td><td><div className="row-actions"><button onClick={()=>editAccount(a)}>編輯</button><button onClick={()=>resetPassword(a)}>重設密碼</button><button onClick={()=>changeStatus(a)}>{a.status==="active"?"停用":"恢復"}</button></div></td></tr>)}</tbody></table></div></>}
+        {tab==="settings"&&<><div className="page-heading"><div><p className="eyebrow">PREFERENCES</p><h1>個人設定</h1><p className="muted">設定只會套用於目前帳號。</p></div></div><div className="settings-grid"><div className="panel"><h2>顯示主題</h2><p className="muted">選擇工作中心的顯示方式。</p><div className="choice-row"><button className={!dark?"choice selected":"choice"} onClick={()=>{setDark(false);savePreferences({theme:"light"});}}><Sun/> 白底主題</button><button className={dark?"choice selected":"choice"} onClick={()=>{setDark(true);savePreferences({theme:"dark"});}}><Moon/> 黑底主題</button></div></div><div className="panel"><h2>全域字體大小</h2><p className="muted">調整全站文字比例。</p><input type="range" min="0.85" max="1.25" step="0.05" value={fontScale} onChange={e=>setFontScale(Number(e.target.value))} onMouseUp={()=>savePreferences({font_scale:fontScale})}/><strong>{Math.round(fontScale*100)}%</strong></div><div className="panel"><h2>資訊卡片密度</h2><p className="muted">設定卡片排列密度。</p><select value={grid} onChange={e=>{setGrid(e.target.value);savePreferences({card_grid:e.target.value});}}>{["2x2","3x3","4x4","5x5"].map(v=><option key={v}>{v}</option>)}</select></div><div className="panel"><h2>帳號資訊</h2><p>{profile.chinese_name}({profile.english_name})</p><p className="muted">{profile.email}</p><span className="status active">帳號啟用中</span></div></div></>}
+      </div>
+    </main>
+    {showForm&&activeModule&&<div className="modal-backdrop"><form className="modal" onSubmit={saveContent}><div className="modal-head"><h2>{editing?"編輯內容":"新增內容"}</h2><button type="button" className="icon-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>標題<input name="title" required defaultValue={editing?.title}/></label><label>部門<select name="department_id" defaultValue={editing?.department_id??profile.department_id??"dept_1"}>{Object.entries(deptLabels).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label><label>摘要<input name="summary" defaultValue={editing?.summary??""}/></label><label>內容<textarea name="content" rows={7} defaultValue={editing?.content??""}/></label><label>標籤（以逗號分隔）<input name="tags" defaultValue={editing?.tags?.join(", ")}/></label><label>狀態<select name="status" defaultValue={editing?.status??"ongoing"}><option value="ongoing">進行中</option><option value="upcoming">尚未開始</option><option value="expired">已過期</option></select></label><label className="check-label"><input type="checkbox" name="is_pinned" defaultChecked={editing?.is_pinned}/> 置頂</label><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setShowForm(false)}>取消</button><button className="primary" disabled={busy}>儲存</button></div></form></div>}
+    {accountForm&&<div className="modal-backdrop"><form className="modal" onSubmit={createAccount}><div className="modal-head"><h2>建立同仁帳號</h2><button type="button" className="icon-btn" onClick={()=>setAccountForm(false)}><X/></button></div><label>公司 Email<input name="email" type="email" required/></label><label>初始密碼（至少 6 碼）<input name="password" type="password" minLength={6} required/></label><label>中文姓名<input name="chinese_name" required/></label><label>英文姓名<input name="english_name" required/></label><label>職務<select name="role"><option value="business">業務</option><option value="sdr">SDR</option><option value="manager">經理</option><option value="director">處長</option></select></label><label>部門<select name="department_id"><option value="dept_1">業務一部</option><option value="dept_2">業務二部</option><option value="dept_6">業務六部</option></select></label><p className="muted tiny">處長帳號會自動設定為不隸屬單一部門。</p><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setAccountForm(false)}>取消</button><button className="primary" disabled={busy}>建立帳號</button></div></form></div>}
+  </div>;
+}
+
+function ContentList({items,manager,onEdit,onDelete}:{items:Content[];manager:boolean;onEdit:(item:Content)=>void;onDelete:(item:Content)=>void}){
+  if(!items.length)return <div className="empty"><CircleHelp size={26}/><strong>目前沒有內容</strong><span>管理者新增內容後，這裡就會顯示資料。</span></div>;
+  return <div className="content-grid">{items.map(item=><article className="content-card" key={item.id}><div className="content-meta"><span className="dept-tag">{deptLabels[item.department_id]??"主管區"}</span><span className={item.status==="ongoing"?"status active":"status"}>{item.status==="ongoing"?"進行中":item.status==="upcoming"?"尚未開始":"已過期"}</span>{item.is_pinned&&<span className="pinned">置頂</span>}</div><h3>{item.title}</h3>{item.summary&&<p className="summary">{item.summary}</p>}<p className="content-preview">{item.content}</p><div className="tag-row">{(item.tags??[]).map(t=><span key={t}>#{t}</span>)}</div>{manager&&<div className="card-actions"><button onClick={()=>onEdit(item)}>編輯</button><button className="danger-text" onClick={()=>onDelete(item)}>刪除</button></div>}</article>)}</div>;
+}
