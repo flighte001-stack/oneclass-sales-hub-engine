@@ -143,3 +143,12 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 驗證資料庫：user_profiles 仍 0 rows；auth.users 仍只有專案 owner，沒有 eason 或孤兒帳號。
 - [ ] 尚未完成 eason 建立；需要在新版診斷 function 上線後重試一次，以確認是否可成功，若仍失敗則取得具體 stage/error 進一步修正。
 - 下一步通知使用者重新整理初始化頁並提交一次密碼；密碼由使用者自行輸入，不在聊天中提供。
+
+
+## 2026-12-22｜首位經理初始化失敗根因修復
+- [x] 從 Supabase unified logs 精確確認根因：bootstrap-first-manager 使用 service_role 查詢 public.user_profiles 時，PostgREST 回 HTTP 403 / PostgreSQL 42501，錯誤為 `permission denied for table user_profiles`；Postgres hint 明確要求授予 `GRANT SELECT ON public.user_profiles TO service_role`。此前反覆出現 HTTP 400 的直接原因就是 service_role 缺少資料表權限，不是帳號格式或 Email 限制。
+- [x] 已在 Supabase 專案 tlsfyalnsnasmziueivo 套用 migration `grant_service_role_user_profile_access`：授予 service_role 對 user_profiles 的 SELECT/INSERT/UPDATE/DELETE，並授予 audit_logs 的 SELECT/INSERT。
+- [x] 已用 `has_table_privilege` 驗證以上五項權限均為 true。
+- [x] 將相同 SQL migration 寫入 GitHub：`supabase/migrations/20261222000000_grant_service_role_user_profile_access.sql`，commit d621577。
+- [ ] eason 尚未建立；需要使用者目前登入的 owner session 再提交一次初始化表單。Edge Function v2 不需改動，權限修復後原流程可繼續執行。
+- [ ] 建立後立即查驗 Auth user + user_profiles (username=eason, role=manager, department_id=dept_1)，再進行登入驗收。
