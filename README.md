@@ -39,6 +39,7 @@ npm run dev
 - Connect Git repository: `flighte001-stack/oneclass-sales-hub-engine`
 - Production branch: `main`
 - Framework preset: Vite
+- Node.js version: 22（Repository 已提供 `.nvmrc`）
 - Build command: `npm run build`
 - Build output directory: `dist`
 - Environment variables（Production / Preview 視需要分別設定）：
