@@ -10,7 +10,7 @@
 - Supabase Project：oneclass-sales-hub-engine2
 - Supabase Project ID：tlsfyalnsnasmziueivo
 - Region：Tokyo / ap-northeast-1
-- Cloudflare：工作帳號 flighte001@gmail.com；Pages 尚未連接／部署。
+- Cloudflare：工作帳號 flighte001@gmail.com；Pages 專案 `oneclass-sales-hub-engine` 已連接 GitHub main 並成功首次部署，網址 https://oneclass-sales-hub-engine.pages.dev。
 - 不操作舊 Supabase Project sadyvjihqxtzcqmsnegs；不修改舊 Repository company-work-hub 的 checkpoint v1-final-2026-10-14。
 - 禁止關閉 RLS；禁止把 service_role／secret key 放入前端、GitHub 或文件。
 
@@ -41,10 +41,10 @@
 - [x] Security Advisor 無 security issue；目前只有未有實際流量時的 unused index 資訊警告。
 
 ### 尚未完成／尚未端到端驗收
-- [ ] 尚未建立並驗證 Supabase Auth 首位使用者 flighte001@gmail.com，因此 bootstrap、登入及帳號管理尚未實測。
+- [x] Supabase Auth 首位使用者 `flighte001@gmail.com` 已建立且 `email_confirmed_at` 有值；尚未首次登入，bootstrap 與登入仍待瀏覽器端驗收。
 - [ ] Storage bucket knowledge-attachments 尚未建立；需首位 director／manager 登入後在「個人設定」按「初始化附件儲存空間」。Storage policies 與 setup function 已部署，實際上傳／下載尚未測試。
 - [ ] 尚未建立四種角色測試帳號，未完成 RLS、主管區隔離、停用／恢復、舊 Session 阻擋等端到端測試。
-- [ ] 尚未完成 Cloudflare Pages Repository 連接、環境變數設定及正式部署。
+- [x] Cloudflare Pages 已連接 Repository `flighte001-stack/oneclass-sales-hub-engine`，Production branch `main`，Framework preset None，Build command `npm run build`，Output directory `dist`，並已設定 Supabase URL／Publishable Key；首次部署成功。
 - [ ] 尚未完成系統層級設定／權限回溯及最後 UI 細節。
 - [ ] 尚未建立驗收 Tag；目前不是正式上線版本。
 
@@ -80,12 +80,11 @@
 - GitHub 所有工作均提交 main；未建立新分支。
 
 ## 下一步（接手 AI 直接執行）
-1. 等待使用者在 Supabase Authentication 建立並驗證工作帳號 flighte001@gmail.com（只需一次；不得要求使用者把密碼貼到聊天）。
-2. 使用者登入前端後，執行一次性「建立首位處長帳號」bootstrap；之後修改處長中文姓名。
-3. 在個人設定按「初始化附件儲存空間」，確認 private bucket 建立成功，再實際測試圖片／文件上傳、signed URL 下載與刪除清理。
-4. 由首位 director 在系統建立 manager、business、sdr 測試帳號，完成四角色權限及停用／恢復測試。
-5. 連接 Cloudflare Pages 工作帳號與 Repository；Production branch main、Build command npm run build、Output directory dist；設定 VITE_SUPABASE_URL 與 VITE_SUPABASE_ANON_KEY。
-6. 完成部署後瀏覽器端驗收；修正所有問題，再建立 decisions snapshot 與驗收 Git Tag。
+1. 使用者首次登入 https://oneclass-sales-hub-engine.pages.dev，確認登入成功並完成一次性「建立首位處長帳號」bootstrap；處長中文姓名可於初始化／帳號設定中補齊。
+2. 登入後在個人設定按「初始化附件儲存空間」，確認 private bucket 建立成功，再實際測試圖片／文件上傳、signed URL 下載與刪除清理。
+3. 由首位 director 在系統建立 manager、business、sdr 測試帳號，完成四角色權限及停用／恢復測試。
+4. GPT 透過 Supabase／GitHub connector 自動執行可自動化的資料庫檢查、程式修正、CI 與文件回寫；只有登入驗證、瀏覽器授權及需要人類憑證的步驟才請使用者操作。
+5. 完成瀏覽器端驗收；修正所有問題，再建立 decisions snapshot 與驗收 Git Tag。
 
 ## 接手 AI 必讀
 README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md → 本文件及本次工作相關程式／migration。
