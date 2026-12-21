@@ -13,3 +13,5 @@
 
 | 2026-12-21 | GPT | 前端第一版 | 建立 React 19 + TypeScript + Vite 骨架、登入／首次初始化、總覽、三大模組、主管公告、帳號管理、操作紀錄、個人偏好與搜尋；補充 README 與 CI workflow。 | commits fa7c990–d808df8；build 尚未驗收；CI 首次在 setup-node 因 npm cache/lockfile 失敗，已修正 workflow 但尚未取得重跑結果 |
 | 2026-12-21 | GPT | 資料庫修正 | 新增 004 migration 移除 user_profiles audit trigger，避免 service-role Edge Function 寫入帳號操作時產生重複且 actor_id 為 NULL 的稽核資料；帳號管理函式自行寫入具 actor ID 的 audit log。 | Commit c6999c7；Migration 004 成功 |
+
+| 2026-12-21 | GPT | 前端修正 | 修復 App.tsx 字面換行及設定頁 JSX；修正主管公告列表資料形狀；加入新人教學步驟排序及 SOP 版本／生效日／適用階段欄位；build script 改用 tsc --noEmit；CI 加入手動執行。 | Commits 22b6202、99b1ac7、27871f0、822b25e、6c98b77；GitHub 寫入成功，Build 尚未驗收 |
