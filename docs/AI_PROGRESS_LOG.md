@@ -152,3 +152,12 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 將相同 SQL migration 寫入 GitHub：`supabase/migrations/20261222000000_grant_service_role_user_profile_access.sql`，commit d621577。
 - [ ] eason 尚未建立；需要使用者目前登入的 owner session 再提交一次初始化表單。Edge Function v2 不需改動，權限修復後原流程可繼續執行。
 - [ ] 建立後立即查驗 Auth user + user_profiles (username=eason, role=manager, department_id=dept_1)，再進行登入驗收。
+
+
+## 2026-12-22｜初始化根因已定位，補上 Owner 重新登入入口
+- [x] Supabase function_edge_logs / edge_logs 精確定位：service_role 查詢 user_profiles 回 403，PostgreSQL 42501 permission denied；Postgres log hint 明確指出缺少 GRANT SELECT。
+- [x] Supabase migration `grant_service_role_user_profile_access` 已套用，user_profiles SELECT/INSERT/UPDATE/DELETE 與 audit_logs SELECT/INSERT 權限驗證均為 true。
+- [x] GitHub migration 已保存：`supabase/migrations/20261222000000_grant_service_role_user_profile_access.sql`（commit d621577）。
+- [x] 發現使用者從初始化頁登出後，正式登入頁只接受公司 username，無法重新登入專案 Owner；已修改登入 handler，僅對精確 owner email `flighte001@gmail.com` 走一次性 Auth email 登入，其他公司帳號仍只接受英數 username 並映射 synthetic email。Commit d67a712。
+- [ ] 前端新版需由 Cloudflare Pages 自動部署完成；部署後使用者需以專案 Owner Email + Owner 密碼登入，回到初始化頁輸入 eason 密碼建立帳號。
+- [ ] 最終驗證 Auth user 與 profile (eason / manager / dept_1)，然後用 eason 登入。
