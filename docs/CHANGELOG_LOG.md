@@ -60,3 +60,5 @@
 | 2026-12-22 | GPT-6 | 修正初始化 FK 並部署診斷版 | 將 user_profiles.auth_user_id 外鍵從 ON DELETE SET NULL 改為 ON DELETE CASCADE，避免必要欄位與刪除規則衝突；bootstrap-first-manager 診斷版部署 ACTIVE v2，回傳具體失敗階段與錯誤代碼。 | Migration fix_user_profile_auth_fk_delete_behavior 成功；Function v2 ACTIVE；eason 尚未建立 |
 
 | 2026-12-22 | GPT-6 | 修復首位經理初始化 403/400 根因 | Supabase logs 確認 service_role 缺少 public.user_profiles SELECT 權限（Postgres 42501）；已授予 user_profiles SELECT/INSERT/UPDATE/DELETE 與 audit_logs SELECT/INSERT，並驗證權限為 true。 | Supabase migration grant_service_role_user_profile_access 成功；GitHub migration commit d621577；eason 尚待使用者重新提交初始化 |
+
+| 2026-12-22 | GPT-6 | 定位並修復初始化根因 | service_role 缺少 user_profiles 表權限導致 403/42501，已補齊資料表 grants；登入頁增加僅限 project owner email 的一次性重新登入支援，其他公司帳號仍維持 username 登入。 | Migration commit d621577；前端 commit d67a712；待 Pages 部署及帳號建立驗收 |
