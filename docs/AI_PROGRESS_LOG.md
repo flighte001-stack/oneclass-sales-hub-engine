@@ -95,3 +95,14 @@
 
 ## 接手 AI 必讀
 README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md → 本文件及本次工作相關程式／migration。
+
+
+## 2026-12-22｜帳號改版第二階段實作（Edge Functions 與前端）
+- [x] Supabase bootstrap-first-manager 已部署 ACTIVE v1，verify_jwt=true；僅允許已驗證專案 owner flighte001@gmail.com、profiles 空表時使用。請求時由使用者輸入 eason 密碼，不寫入程式碼／log；建立 eason@accounts.oneclass.invalid Auth 身分及 username=eason、role=manager、department_id=dept_1 profile；owner 不建立公司 profile。
+- [x] Supabase manage-users 已更新 ACTIVE v2，verify_jwt=true；新增 username 英數驗證／小寫正規化、合成 Auth email、profile 不存 email；支援新增、修改 username/姓名/角色/部門、重設密碼、停用／恢復；停用最後一位 active director/manager 時拒絕。
+- [x] 前端 src/App.tsx 已改成 username＋password 登入；帳號管理改顯示 username、新增 username 欄位；首位初始化改建立 eason 經理；個人設定不顯示 email。
+- [x] GitHub main commits：86366f9、413cbc7、a7cd83c、e294f37。
+- [ ] 尚未完成 Build／TypeScript 驗收與 Cloudflare 部署確認。
+- [ ] 尚未執行 eason bootstrap；需等 Build 成功後由使用者登入 owner 並在初始化頁自行設定 eason 密碼。
+- [ ] 舊 bootstrap-first-director 仍 ACTIVE，暫不移除，待新流程驗收後再停用。
+- 下一步：完成文件同步、觸發並檢查 GitHub Actions Build；修正任何錯誤後再通知使用者進行首次 owner 登入與 eason 初始化。
