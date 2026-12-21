@@ -62,3 +62,13 @@
 ## 8. 初始資料模型決議
 - `user_profiles.department_id` 對 `director` 允許 `NULL`；`manager`、`business`、`sdr` 必須指定 `dept_1`、`dept_2`、`dept_6` 之一。
 - 此規則已由使用者於 2026-12-21 明確確認，並已納入 Migration `001_init` 的 `user_profiles_department_role_check` constraint，Migration 已套用。
+
+
+## 9. 核心架構補充：可配置工作平台（2026-12-22）
+- 系統不得以固定 React 選單／固定功能頁作為擴充方式。左側功能列、模組啟用狀態、名稱、排序、圖示、可見角色均由資料庫設定驅動。
+- 處長／經理可在「系統控制台」新增模組，設定模組名稱、唯一代碼與說明；新增後自動建立左側入口及 role_permissions 基礎權限。新增一般模組不得要求修改 React 程式碼或重新部署。
+- 模組資料頁須使用通用頁面渲染器；模組頁面配置存於 system_modules.page_config，包含版型與區塊設定。
+- 自訂欄位定義存於 system_custom_fields；每筆內容的欄位值存於 content_items.custom_data。支援文字、多行文字、數字、日期、選項、勾選、URL。
+- 左側選單階層、名稱、排序、啟用狀態與角色可見範圍由 system_menu_items 管理。
+- 本規格明確區分「新增模組入口」與「模組完整業務功能」：報價模組建立後，仍需由控制台配置頁面欄位／版型及報價資料模型，不能將只建立空白選單宣稱成完整報價系統。
+- 權限安全由 RLS 與 role_permissions 驗證；隱藏選單不是安全邊界。
