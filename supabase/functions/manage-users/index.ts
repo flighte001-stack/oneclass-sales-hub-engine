@@ -65,6 +65,11 @@ Deno.serve(async (req: Request) => {
       const nextRole = body.role === undefined ? target.role : String(body.role);
       const nextDepartment = body.department_id === undefined ? target.department_id : (body.department_id === null || body.department_id === "" ? null : String(body.department_id));
       validateRoleDepartment(nextRole, nextDepartment);
+      if (target.status === "active" && ["director", "manager"].includes(target.role) && !["director", "manager"].includes(nextRole)) {
+        const { count, error: countError } = await admin.from("user_profiles").select("id", { count: "exact", head: true }).eq("status", "active").in("role", ["director", "manager"]);
+        if (countError) throw countError;
+        if ((count ?? 0) <= 1) return json({ error: "至少必須保留一位啟用中的處長或經理。" }, 409);
+      }
       const patch: Record<string, unknown> = { role: nextRole, department_id: nextDepartment };
       for (const field of ["chinese_name", "english_name"] as const) if (body[field] !== undefined) patch[field] = String(body[field]).trim();
       if (body.username !== undefined) {
