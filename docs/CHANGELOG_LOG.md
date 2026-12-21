@@ -19,3 +19,5 @@
 | 2026-12-21 | GPT | 前端收藏與篩選 | 串接 user_bookmarks 新增／取消收藏及我的收藏頁；加入部門、狀態、類型、日期篩選，擴充全域搜尋欄位；新增響應式樣式。 | Commits 56bb1c2、bc88c4b、3cb68ab、9c643b4、da81156、58dcc39、91945e2；Build 尚未驗收 |
 
 | 2026-12-21 | GPT | 附件儲存 | 套用 Migration 005 Storage RLS；部署 manager-only setup-attachment-storage；前端支援多附件上傳、signed URL 下載、刪除時清理附件；限制 10 MB 與圖片／文件格式，不允許音訊／影片。 | Migration 005 成功；Function ACTIVE；Security Advisor 無 security issue；bucket 尚待首位主管登入後初始化，未做實際上傳測試 |
+
+| 2026-12-21 | GPT | 附件空間安全修正 | setup-attachment-storage v2：若 bucket 已存在，先以 updateBucket 強制設為 private，並重新套用 10 MB 與允許 MIME 類型，避免誤用既有 public bucket。 | GitHub commit 2ba1b20；Supabase Function ACTIVE v2；尚未實際呼叫 |
