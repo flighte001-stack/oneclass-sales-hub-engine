@@ -17,7 +17,6 @@ const roleLabels:Record<string,string>={director:"處長",manager:"經理",busin
 const errorText=(e:unknown)=>e instanceof Error?e.message:"發生未預期錯誤";
 
 export default function App(){
-  if(new URLSearchParams(window.location.search).get("preview")==="1")return <DemoWorkspace/>;
   const [session,setSession]=useState<Session|null>(null);
   const [user,setUser]=useState<User|null>(null);
   const [profile,setProfile]=useState<Profile|null>(null);
