@@ -50,3 +50,5 @@
 
 
 | 2026-12-22 | GPT-6 | 帳號改版第二階段 | 部署 bootstrap-first-manager v1 與 manage-users v2；前端改為 username/password 登入、eason 首位經理初始化、帳號新增／顯示／修改 username；保留舊 bootstrap-first-director 供回復。 | Commits 86366f9、413cbc7、a7cd83c、e294f37；Edge Functions ACTIVE；Build 與瀏覽器端驗收待完成 |
+
+| 2026-12-22 | GPT-6 | 身份欄位與主管保護補強 | 套用 Migration 008，username/auth_user_id 設為 NOT NULL；manage-users v3 防止降權最後一位有效主管；舊 bootstrap-first-director v2 改為 410 retired；Security Advisor 發現 leaked password protection disabled 警告，未擅自修改專案 Auth 設定。 | Commits 61023d9、82d1965、9fe98ce；Migration 成功；CI 008 SUCCESS，最新 Edge Function commits CI 待完成；E2E 待 owner 初始化 |
