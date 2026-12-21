@@ -15,3 +15,5 @@
 | 2026-12-21 | GPT | 資料庫修正 | 新增 004 migration 移除 user_profiles audit trigger，避免 service-role Edge Function 寫入帳號操作時產生重複且 actor_id 為 NULL 的稽核資料；帳號管理函式自行寫入具 actor ID 的 audit log。 | Commit c6999c7；Migration 004 成功 |
 
 | 2026-12-21 | GPT | 前端修正 | 修復 App.tsx 字面換行及設定頁 JSX；修正主管公告列表資料形狀；加入新人教學步驟排序及 SOP 版本／生效日／適用階段欄位；build script 改用 tsc --noEmit；CI 加入手動執行。 | Commits 22b6202、99b1ac7、27871f0、822b25e、6c98b77；GitHub 寫入成功，Build 尚未驗收 |
+
+| 2026-12-21 | GPT | 前端收藏與篩選 | 串接 user_bookmarks 新增／取消收藏及我的收藏頁；加入部門、狀態、類型、日期篩選，擴充全域搜尋欄位；新增響應式樣式。 | Commits 56bb1c2、bc88c4b、3cb68ab、9c643b4、da81156、58dcc39、91945e2；Build 尚未驗收 |
