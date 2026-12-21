@@ -66,3 +66,5 @@
 | 2026-12-22 | GPT-6 | 新增免登入唯讀展示入口 | 新增 `?preview=1` 展示模式，免登入即可瀏覽主要模組、範例資料、帳號管理版面與個人設定；明確唯讀，不連接正式資料寫入。 | GitHub commit fa014ef；Actions run 50857866055 queued，待 build 與 Pages 上線驗收 |
 
 | 2026-12-22 | GPT-6 | 重整為設定驅動工作平台（第一階段） | 新增 system_modules、system_menu_items、system_custom_fields、content_items.custom_data；移除內容模組固定限制；前端移除假資料展示入口，改為正式登入後系統控制台及動態模組選單。 | Supabase migrations 009/010 已套用；GitHub commits da705b9、39eab69、93c1729、6a50c96；build 與端到端驗收待完成 |
+
+| 2026-12-22 | GPT-6 | 重整續作：CI 與動態權限修正 | 移除正式 App 殘留的 DemoWorkspace／preview 分流引用，修正 TS2304；新增 migration 允許 active director／manager 管理 role_permissions，支援建立動態模組權限列。 | App commit 822793a；Supabase migration manager_manage_dynamic_role_permissions 成功；migration GitHub commit c2bfd6c；CI run 50859765953 queued，尚未驗收。 |
