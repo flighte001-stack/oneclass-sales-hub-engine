@@ -62,3 +62,5 @@
 | 2026-12-22 | GPT-6 | 修復首位經理初始化 403/400 根因 | Supabase logs 確認 service_role 缺少 public.user_profiles SELECT 權限（Postgres 42501）；已授予 user_profiles SELECT/INSERT/UPDATE/DELETE 與 audit_logs SELECT/INSERT，並驗證權限為 true。 | Supabase migration grant_service_role_user_profile_access 成功；GitHub migration commit d621577；eason 尚待使用者重新提交初始化 |
 
 | 2026-12-22 | GPT-6 | 定位並修復初始化根因 | service_role 缺少 user_profiles 表權限導致 403/42501，已補齊資料表 grants；登入頁增加僅限 project owner email 的一次性重新登入支援，其他公司帳號仍維持 username 登入。 | Migration commit d621577；前端 commit d67a712；待 Pages 部署及帳號建立驗收 |
+
+| 2026-12-22 | GPT-6 | 新增免登入唯讀展示入口 | 新增 `?preview=1` 展示模式，免登入即可瀏覽主要模組、範例資料、帳號管理版面與個人設定；明確唯讀，不連接正式資料寫入。 | GitHub commit fa014ef；Actions run 50857866055 queued，待 build 與 Pages 上線驗收 |
