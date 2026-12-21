@@ -2,3 +2,5 @@
 .bookmark-action{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--accent);font-size:10px;padding:2px 4px;margin-right:4px}
 
 .filter-select,.filter-date{max-width:132px;min-width:0;height:36px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);font-size:10px}.filter-date{max-width:125px}.bookmark-action{white-space:nowrap}@media(max-width:1200px){.topbar{padding:0 18px}.top-actions{gap:6px}.filter-date{display:none}}@media(max-width:900px){.filter-select:nth-of-type(2),.filter-select:nth-of-type(3){display:none}}
+
+.attachment-link{display:inline-flex;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--accent);font-size:10px;padding:5px 8px;cursor:pointer}
