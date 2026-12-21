@@ -133,3 +133,13 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 檢查 user_profiles constraints：角色／部門條件允許 eason 的 manager + dept_1；auth.users 無自訂 insert trigger。尚未從 gateway access log 取得 function JSON response body，根因仍待精確確認。
 - [x] 前端錯誤處理已修改：若 Supabase FunctionsHttpError 帶有 Response context，解析 JSON 的 error 欄位並顯示實際 Edge Function 錯誤，不再只顯示通用 non-2xx。Commit e0371cd。
 - [ ] GitHub Actions run 50849725210 queued；部署成功後請使用者再送一次初始化表單，畫面將顯示真正錯誤原因。此時不要清除 owner session 或變更資料庫。
+
+
+## 2026-12-22｜初始化流程資料庫結構修正與診斷版部署
+- [x] 找到資料庫關聯不一致：`user_profiles.auth_user_id` 為必要欄位，但外鍵原先使用 `ON DELETE SET NULL`；刪除 Auth 身分時會要求將必要欄位設 NULL。已改為 `ON DELETE CASCADE`，保持 Auth identity 與公司 profile 一致。
+- [x] Supabase migration `fix_user_profile_auth_fk_delete_behavior` 已成功套用；GitHub migration file 已新增（commit 1127b70）。
+- [x] bootstrap-first-manager 診斷版已成功部署至 Supabase，狀態 ACTIVE v2，verify_jwt=true。此版本會回傳失敗階段、具體訊息與錯誤代碼，且不再讓 rollback 清理錯誤覆蓋原始錯誤。
+- [x] Edge Function source 已提交 GitHub commit 69d69a7、a3f3f30。
+- [x] 驗證資料庫：user_profiles 仍 0 rows；auth.users 仍只有專案 owner，沒有 eason 或孤兒帳號。
+- [ ] 尚未完成 eason 建立；需要在新版診斷 function 上線後重試一次，以確認是否可成功，若仍失敗則取得具體 stage/error 進一步修正。
+- 下一步通知使用者重新整理初始化頁並提交一次密碼；密碼由使用者自行輸入，不在聊天中提供。
