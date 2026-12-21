@@ -19,7 +19,7 @@
 - 使用者本人 eason 為 dept_1 manager；專案 owner email 僅供一次性 bootstrap，不是公司使用者。
 - 密碼：至少 6 個字元，可使用純數字或數字＋英文；由 Supabase Auth 管理，不在 `user_profiles` 儲存明文密碼或密碼雜湊。
 - 記憶登入：同設備登入一次即自動記憶；每次驗證仍需檢查帳號 `status = 'active'`，停用帳號不得登入或讀寫系統資料。
-- 帳號欄位：`email`、`auth_user_id`、`chinese_name`、`english_name`、`department_id`、`role`、`status`（`active` / `disabled`）、`created_by`、`created_at`、`updated_at`。
+- 帳號欄位：`username`、`auth_user_id`、`chinese_name`、`english_name`、`department_id`、`role`、`status`（`active` / `disabled`）、`created_by`、`created_at`、`updated_at`；`email` 僅保留 nullable 舊欄位相容，不作登入或顯示用途。
 - 密碼重設由 Supabase Auth 處理；不在個人資料表儲存 `password_hash`。
 - 帳號生命週期：處長／經理可建立帳號、重設密碼、停用及恢復帳號；不提供獨立的永久移除功能。離職同仁以停用處理，保留個人資料、歷史內容署名與操作紀錄，日後可恢復。
 - 不顯示最後登入時間。
