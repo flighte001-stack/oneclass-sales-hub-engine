@@ -23,3 +23,5 @@
 | 2026-12-21 | GPT | 附件空間安全修正 | setup-attachment-storage v2：若 bucket 已存在，先以 updateBucket 強制設為 private，並重新套用 10 MB 與允許 MIME 類型，避免誤用既有 public bucket。 | GitHub commit 2ba1b20；Supabase Function ACTIVE v2；尚未實際呼叫 |
 
 | 2026-12-21 | GPT | 操作紀錄回溯 | Migration 006 將 user_preferences target_id 改為 user_id、role_permissions 改為 role:module；前端新增 content_items／主管公告回溯及本人偏好回溯，回復操作會留下新的 audit log。 | Commit 58b1f0b、586a210；Migration 006 成功；尚未端到端測試 |
+
+| 2026-12-21 | GPT | 結構化內容與顯示設定 | 新增標題／文字／提醒／條列內容積木編輯器，支援新增、移除及排序；卡片密度 2x2–5x5 實際套用；全域字級 CSS 變數縮放。 | Commits 2742e3d、33f1316、93ec54c、5770ba2、7a190c7、0a1d9bb；Build 尚未驗收 |
