@@ -26,7 +26,7 @@
 - [x] 帳號管理由 Edge Function 使用 server-side Supabase Admin API；前端沒有 service_role key。
 - [x] 已建立 React 19 + TypeScript + Vite 前端骨架：登入、首位 director 初始化入口、總覽、三大內容模組、主管公告 CRUD、帳號管理、操作紀錄、個人偏好及搜尋。
 - [x] 新人教學已加入步驟代碼／排序欄位；SOP 已加入版本、生效日及適用階段欄位。
-- [x] 個人收藏已接上 user_bookmarks RLS 表，新增／取消收藏及「我的收藏」頁。
+- [x] 個人收藏已接上 user_bookmarks RLS 表，新增／取消收藏及「我的收藏」頁。\n- [x] 新增可排序的結構化內容積木編輯器（標題、文字、重點提醒、條列），儲存至 content_items.blocks。\n- [x] 卡片密度 2x2／3x3／4x4／5x5 已實際套用到卡片與統計網格；全域字體大小已透過 CSS 變數縮放全站字級。\n- [x] 操作紀錄已加入內容／主管公告與本人偏好回溯功能。
 - [x] 全域篩選已加入部門、狀態、內容類型、日期區間；搜尋納入 SOP 欄位、會議摘要、外部參考資訊、blocks 與附件 JSON。
 - [x] Migration `005_storage_access_policies`、`006_audit_primary_keys` 已套用：所有 active user 可讀私有附件；僅 director／manager 可上傳、更新、刪除。
 - [x] `setup-attachment-storage` Edge Function 已部署（ACTIVE、JWT required），manager-only 建立 private bucket `knowledge-attachments`，10 MB 單檔限制，允許圖片／PDF／Office／文字檔，拒絕音訊與影片。
@@ -44,12 +44,12 @@
 - [ ] 前端 production build 尚未取得成功結果。先前 CI 首次在 setup-node 階段因 npm cache 找不到 lockfile 失敗；修正 workflow 後，GitHub connector 寫入的 commit 沒有產生新的 workflow run。最新 workflow 可由 GitHub Actions 手動執行。
 - [ ] 尚未建立並驗證 Auth 首位使用者 `flighte001@gmail.com)，因此 bootstrap 與登入流程尚未端到端測試。
 - [ ] 尚未用四種真實角色測試 RLS、主管區隔離、帳號停用／恢復及舊 Session 存取阻擋。
-- [ ] 前端尚未完成：積木式內容編輯器、附件／圖片 Storage、收藏操作、完整篩選器、系統設定回溯 UI。
+- [ ] 前端尚未完成：圖片預覽、完整內容編輯器驗收、系統層級設定／權限回溯、更多 UI 細節。
 - [ ] Cloudflare Pages 尚未連接 Repository、設定環境變數及部署。
 - [ ] 尚未建立驗收 Tag；不可將目前版本視為正式上線。
 
 ## 最近完成工作
-### 2026-12-21｜操作紀錄回溯\n- 新增並套用 Migration `006_audit_primary_keys`：user_preferences audit target_id 改用 user_id，role_permissions 使用 role:module，避免複合主鍵資料寫入 unknown。\n- 前端操作紀錄新增回溯：content_items／supervisor_announcements 可回復 insert、update、delete；user_preferences 僅允許本人回復自己的異動。回溯透過使用者 JWT 執行，資料庫 trigger 會留下新的異動紀錄。\n- GitHub commits：`58b1f0b`、`3e90538`、`1765f2c`、`20246b1`。\n- 驗收：Migration 006 成功；回溯程式碼已寫入；尚未以真實主管帳號端到端測試。\n\n### 2026-12-21｜私有附件 Storage 與多附件功能
+### 2026-12-21｜結構化積木與個人顯示設定\n- 新增 `BlockEditor`：支援標題、文字、重點提醒、條列四種積木，新增／移除／上下排序，儲存於 `content_items.blocks`；內容卡片顯示積木預覽。\n- 卡片密度設定 2x2／3x3／4x4／5x5 已實際套用到 dashboard 統計卡及內容卡，並有平板／手機響應式覆寫。\n- 全域字級透過 CSS `--font-scale` 變數縮放所有字體規則，偏好仍存於 `user_preferences`。\n- Commits：`2742e3d`、`33f1316`、`93ec54c`、`5770ba2`、`7a190c7`、`0a1d9bb`。\n- 驗收：GitHub 更新成功；尚未取得 npm build 成功結果。\n\n### 2026-12-21｜操作紀錄回溯\n- 新增並套用 Migration `006_audit_primary_keys`：user_preferences audit target_id 改用 user_id，role_permissions 使用 role:module，避免複合主鍵資料寫入 unknown。\n- 前端操作紀錄新增回溯：content_items／supervisor_announcements 可回復 insert、update、delete；user_preferences 僅允許本人回復自己的異動。回溯透過使用者 JWT 執行，資料庫 trigger 會留下新的異動紀錄。\n- GitHub commits：`58b1f0b`、`3e90538`、`1765f2c`、`20246b1`。\n- 驗收：Migration 006 成功；回溯程式碼已寫入；尚未以真實主管帳號端到端測試。\n\n### 2026-12-21｜私有附件 Storage 與多附件功能
 - 新增並套用 Migration `005_storage_access_policies`：`knowledge-attachments` bucket 的 Storage RLS policies，active user 可讀，director／manager 可上傳、更新、刪除。
 - 新增並部署 `setup-attachment-storage` Edge Function（ACTIVE，verify_jwt=true），使用 service-role 僅在已登入 active director／manager 呼叫時建立 private bucket；允許圖片、PDF、Office、TXT、CSV，單檔 10 MB，拒絕 MP3／MP4。
 - 前端新增主管設定頁的一次性初始化按鈕；新增／編輯內容與主管公告可多檔上傳，卡片以 5 分鐘 signed URL 開啟附件，刪除內容後清除附件物件。
