@@ -8,6 +8,7 @@
 ## 2. 組織與角色
 - 部門：`dept_1`（業務一部）、`dept_2`（業務二部）、`dept_6`（業務六部）。
 - 職位：`director`（處長）、`manager`（經理）、`business`（業務）、`sdr`（SDR）。
+- 部門歸屬：`director` 不隸屬單一部門，`user_profiles.department_id` 必須允許 `NULL`；`manager`、`business`、`sdr` 必須指定有效部門（`dept_1`、`dept_2`、`dept_6` 之一）。
 - 人員顯示規則：全站統一顯示 `中文名字(英文名字)`（例：`李浤泧(Eason)`）。
 
 ## 3. 帳號管理與登入
@@ -46,5 +47,14 @@
 - 單一搜尋框同時查詢三大類：標題、內文、標籤、表格內容、附件檔名。
 - 支援依「類型、部門、日期區間、狀態」篩選，並依登入者角色／部門 RLS 過濾結果。
 
-## 7. 資料模型待確認
-- `user_profiles.department_id` 對處長帳號是否允許 `NULL`，需在建立初始 Schema 前確認；處長是否以不隸屬單一部門方式管理三部門，尚待使用者確認。
+## 7. AI 工作紀錄與跨 AI 交接（強制）
+- `docs/AI_PROGRESS_LOG.md` 是本專案唯一的即時工作進度與交接入口；任何 AI／模型／接手者都必須遵守。
+- 每次開始工作前先讀取該檔案及 `README.md`、本規格、`docs/HANDOFF_RULES.md`、`docs/CHANGELOG_LOG.md`，並核對最新 `main`。
+- 每完成一個可辨識的工作步驟或段落，立即回寫進度檔：記錄決策、實際操作、受影響檔案／系統、Commit／Migration／部署識別、驗收結果、未完成項目、阻塞與下一步。
+- 未執行的提案不得標成完成；未測試不得標成通過；不得記錄任何密碼或 Secret。
+- 每次交接／對話結束前更新目前狀態與下一步，並同步更新 CHANGELOG；規格變更同步更新本文件。
+- 若 GitHub 回寫失敗，必須明確告知使用者尚未持久保存，不得宣稱已完成紀錄。
+
+## 8. 初始資料模型決議
+- `user_profiles.department_id` 對 `director` 允許 `NULL`；`manager`、`business`、`sdr` 必須指定 `dept_1`、`dept_2`、`dept_6` 之一。
+- 此規則已由使用者於 2026-12-21 明確確認；初始 Migration 尚待依此修訂與驗收。
