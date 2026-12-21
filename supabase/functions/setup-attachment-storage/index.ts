@@ -56,7 +56,13 @@ Deno.serve(async (req: Request) => {
     const { data: existing, error: listError } = await admin.storage.listBuckets();
     if (listError) throw listError;
     if (existing?.some((bucket) => bucket.name === bucketName)) {
-      return json({ ok: true, bucket: bucketName, already_exists: true });
+      const { error: updateError } = await admin.storage.updateBucket(bucketName, {
+        public: false,
+        fileSizeLimit: 10 * 1024 * 1024,
+        allowedMimeTypes,
+      });
+      if (updateError) throw updateError;
+      return json({ ok: true, bucket: bucketName, already_exists: true, secured: true });
     }
 
     const { error: createError } = await admin.storage.createBucket(bucketName, {
