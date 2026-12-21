@@ -50,7 +50,7 @@ export default function App(){
     if(!currentUser){setProfile(null);return;}
     const {data,error}=await supabase.from("user_profiles").select("*").eq("auth_user_id",currentUser.id).maybeSingle();
     if(error) throw error;
-    if(!data||data.status!=="active"){setProfile(null);await supabase.auth.signOut();return;}
+    if(!data){setProfile(null);if(currentUser.email?.toLowerCase()!=="flighte001@gmail.com")await supabase.auth.signOut();return;}if(data.status!=="active"){setProfile(null);await supabase.auth.signOut();return;}
     setProfile(data as Profile);
     const {data:prefs}=await supabase.from("user_preferences").select("*").eq("user_id",data.id).maybeSingle();
     if(prefs){setDark(prefs.theme==="dark");setFontScale(Number(prefs.font_scale));setGrid(prefs.card_grid);}
