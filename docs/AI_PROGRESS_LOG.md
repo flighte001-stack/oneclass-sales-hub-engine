@@ -161,3 +161,13 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 發現使用者從初始化頁登出後，正式登入頁只接受公司 username，無法重新登入專案 Owner；已修改登入 handler，僅對精確 owner email `flighte001@gmail.com` 走一次性 Auth email 登入，其他公司帳號仍只接受英數 username 並映射 synthetic email。Commit d67a712。
 - [ ] 前端新版需由 Cloudflare Pages 自動部署完成；部署後使用者需以專案 Owner Email + Owner 密碼登入，回到初始化頁輸入 eason 密碼建立帳號。
 - [ ] 最終驗證 Auth user 與 profile (eason / manager / dept_1)，然後用 eason 登入。
+
+
+## 2026-12-22｜提供免登入唯讀系統展示入口
+- [x] 使用者希望先直接進入系統查看實際介面，不再被帳號初始化流程阻擋。
+- [x] 在前端新增 URL query `?preview=1` 的唯讀展示模式，完全不依賴 Supabase Auth，不呼叫任何資料庫寫入操作。
+- [x] 展示模式包含工作總覽、新人教學、SOP、公告與會議紀錄、主管公告區、我的收藏、帳號管理、操作紀錄、個人設定；提供範例內容、部門篩選、搜尋、主題切換。
+- [x] 明確標示「展示模式／範例資料／唯讀」，不冒充正式資料庫內容，亦不會更動正式資料。
+- [x] GitHub main commit `fa014ef`；GitHub Actions build run `50857866055` 已觸發，目前 queued，待完成後確認部署。
+- [ ] Cloudflare Pages production deployment 與線上 URL 驗收待完成。
+- [ ] 正式 Supabase Auth 帳號建立仍是獨立待辦；展示入口不代表正式帳號已建立。
