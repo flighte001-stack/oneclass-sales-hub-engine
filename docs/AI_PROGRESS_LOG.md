@@ -25,7 +25,9 @@
 - [x] 首位 director bootstrap 僅允許已驗證的 `flighte001@gmail.com`，且 user_profiles 必須為空。
 - [x] 帳號管理由 Edge Function 使用 server-side Supabase Admin API；前端沒有 service_role key。
 - [x] 已建立 React 19 + TypeScript + Vite 前端骨架：登入、首位 director 初始化入口、總覽、三大內容模組、主管公告 CRUD、帳號管理、操作紀錄、個人偏好及搜尋。
-- [x] 新人教學已加入步驟代碼／排序欄位；SOP 已加入版本、生效日及適用階段欄位。\n- [x] 新人教學已改為左側步驟導覽、右側內容閱讀，步驟依 sort_order 自動編號，支援上一步／下一步。\n- [x] 公告／會議卡片顯示會議日期、公告期間、決議摘要及外部參考連結。
+- [x] 新人教學已加入步驟代碼／排序欄位；SOP 已加入版本、生效日及適用階段欄位。
+- [x] 新人教學已改為左側步驟導覽、右側內容閱讀，步驟依 sort_order 自動編號，支援上一步／下一步。
+- [x] 公告／會議卡片顯示會議日期、公告期間、決議摘要及外部參考連結。
 - [x] 個人收藏已接上 user_bookmarks RLS 表，新增／取消收藏及「我的收藏」頁。
 - [x] 新增可排序的結構化內容積木編輯器（標題、文字、重點提醒、條列），儲存至 content_items.blocks。
 - [x] 卡片密度 2x2／3x3／4x4／5x5 已實際套用到卡片與統計網格；全域字體大小已透過 CSS 變數縮放全站字級。
@@ -48,12 +50,19 @@
 - [ ] 前端 production build 尚未取得成功結果。先前 CI 首次在 setup-node 階段因 npm cache 找不到 lockfile 失敗；修正 workflow 後，GitHub connector 寫入的 commit 沒有產生新的 workflow run。最新 workflow 可由 GitHub Actions 手動執行。
 - [ ] 尚未建立並驗證 Auth 首位使用者 `flighte001@gmail.com)，因此 bootstrap 與登入流程尚未端到端測試。
 - [ ] 尚未用四種真實角色測試 RLS、主管區隔離、帳號停用／恢復及舊 Session 存取阻擋。
-- [ ] 前端尚未完成：圖片預覽、完整內容編輯器驗收、系統層級設定／權限回溯、更多 UI 細節。
+- [ ] 前端尚未完成：圖片縮圖預覽、內容積木實際驗收、系統層級設定／權限回溯、更多 UI 細節。
 - [ ] Cloudflare Pages 尚未連接 Repository、設定環境變數及部署。
 - [ ] 尚未建立驗收 Tag；不可將目前版本視為正式上線。
 
 ## 最近完成工作
-### 2026-12-21｜新人教學導覽與公告呈現\n- 新增 `OnboardingView`：左側步驟導覽、依 sort_order 自動編號、右側內容／積木／附件閱讀，支援上一步與下一步。\n- 公告與會議紀錄卡片補上會議日期、公告日期區間、決議摘要及外部參考資料連結。\n- Commits：`fdba32c`、`b9b9284`、`6e9eb13`、`48755da`。\n- 驗收：程式碼寫入 main；尚未完成 npm build 與瀏覽器端驗收。\n\n### 2026-12-21｜結構化積木與個人顯示設定
+- 本輪前端主要模組已接入 Supabase：新人教學步驟導覽、SOP metadata、公告／會議紀錄、主管公告、帳號管理、個人收藏、全域搜尋／篩選、私有附件上傳下載、操作紀錄及部分回溯。
+### 2026-12-21｜新人教學導覽與公告呈現
+- 新增 `OnboardingView`：左側步驟導覽、依 sort_order 自動編號、右側內容／積木／附件閱讀，支援上一步與下一步。
+- 公告與會議紀錄卡片補上會議日期、公告日期區間、決議摘要及外部參考資料連結。
+- Commits：`fdba32c`、`b9b9284`、`6e9eb13`、`48755da`。
+- 驗收：程式碼寫入 main；尚未完成 npm build 與瀏覽器端驗收。
+
+### 2026-12-21｜結構化積木與個人顯示設定
 - 新增 `BlockEditor`：支援標題、文字、重點提醒、條列四種積木，新增／移除／上下排序，儲存於 `content_items.blocks`；內容卡片顯示積木預覽。
 - 卡片密度設定 2x2／3x3／4x4／5x5 已實際套用到 dashboard 統計卡及內容卡，並有平板／手機響應式覆寫。
 - 全域字級透過 CSS `--font-scale` 變數縮放所有字體規則，偏好仍存於 `user_preferences`。
@@ -79,7 +88,7 @@
 - Commits：`56bb1c2`、`bc88c4b`、`3cb68ab`、`9c643b4`、`da81156`、`58dcc39`、`91945e2`。
 - 驗收：GitHub 寫入成功；尚未執行 production build，需待 CI workflow_dispatch。
 
-### 2026-12-21｜前端程式修正與欄位補強
+### 2026-12-21｜登入初始化與帳號狀態修正\n- 修正首次登入流程：沒有 profile 的已驗證 `flighte001@gmail.com` 保留 Auth session 並顯示一次性 bootstrap；其他無 profile 帳號登出；disabled profile 登出。\n- 修正管理者修改／停用自己的帳號後的前端狀態：自我停用登出，自我職務修改重新載入 profile 並返回總覽，避免以舊角色繼續顯示管理功能。\n- Commits：`2dc6f59`、`cd62c6c`、`cdbf265`、`12d662b`。\n\n### 2026-12-21｜前端程式修正與欄位補強
 - 修改 `src/App.tsx`：修復字面換行、修正設定頁 JSX、統一主管公告列表資料形狀、加入新人教學步驟代碼／排序及 SOP version/effective_date/stage 欄位，並擴充搜尋欄位。
 - 修改 `package.json`：build script 改為 `tsc --noEmit && vite build`。
 - 修改 `.github/workflows/ci.yml`：加入手動 workflow_dispatch。
@@ -97,6 +106,7 @@
 - 目前已建立 schema 與後端流程，但尚未有 Auth 測試使用者及端到端權限測試。
 
 ## 下一步（直接執行順序）
+0. 先在 GitHub Actions 手動執行 `Build and typecheck` workflow_dispatch，確認 `npm run build` 成功；目前 connector 寫入 commit 未觸發 push workflow，且本執行環境無法連線 clone GitHub，不能假稱 build 通過。
 1. 繼續檢查並修正前端完整程式碼，確保所有 JSX／TypeScript 與 Supabase table 欄位一致。
 2. 取得可重現的 production build 成功結果；若 GitHub Actions 未自動觸發，需由使用者在 Actions 執行 workflow_dispatch，或改用可執行 CI 的部署方式。
 3. 完成積木式內容編輯器與附件端到端測試（附件上傳程式已接入；bucket 需首位主管登入後初始化並測試；維持不支援 MP3／MP4 上傳）。
