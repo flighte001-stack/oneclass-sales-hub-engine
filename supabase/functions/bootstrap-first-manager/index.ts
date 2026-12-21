@@ -43,8 +43,13 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, profile });
   } catch (error) {
     if (createdUserId) {
-      const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { autoRefreshToken: false, persistSession: false } });
-      await admin.auth.admin.deleteUser(createdUserId);
+      try {
+        const cleanupAdmin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { autoRefreshToken: false, persistSession: false } });
+        const { error: cleanupError } = await cleanupAdmin.auth.admin.deleteUser(createdUserId);
+        if (cleanupError) console.error("bootstrap rollback failed", cleanupError.message);
+      } catch (cleanupError) {
+        console.error("bootstrap rollback failed", cleanupError);
+      }
     }
     const detail = error && typeof error === "object" && "message" in error ? String((error as { message: unknown }).message) : String(error ?? "Unknown error");
     const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : undefined;
