@@ -52,7 +52,7 @@
 - [x] 建立東京 Supabase Project：`oneclass-sales-hub-engine2`，Project ID `tlsfyalnsnasmziueivo`，Region `ap-northeast-1`。
 - [x] Dashboard 畫面確認 Project 狀態為 `Healthy`。
 - [x] ChatGPT Supabase Connector 已重新授權；曾成功列出 Organization／Project、讀取 public tables、查詢 migrations、執行 SQL。
-- [x] 初始資料庫尚未建立應用程式資料表／Migration（此前查詢時為空）。
+- [x] 已套用 Migration `001_init`、`002_policies`、`003_foreign_key_indexes`；public schema 建立 7 張應用資料表。
 - [x] 將 `public.rls_auto_enable()` 的 EXECUTE 權限自 `PUBLIC`、`anon`、`authenticated` 撤回；此前回查顯示 anon/authenticated 不可執行、postgres 可執行。
 - [x] GitHub 工作帳號連線可寫入 repo `flighte001-stack/oneclass-sales-hub-engine` 的 `main`。
 - [x] 已確認 `director` 與 `manager` 完全同權；不設 `system_admin`；經理可修改包含自己的職務；帳號停用可恢復，不提供獨立永久刪除功能。
@@ -63,14 +63,22 @@
 - [x] 更新 `docs/CHANGELOG_LOG.md` 記錄以上決策與制度。
 
 ### 尚未完成／不可誤報
-- [ ] 重新核對並修正 `supabase/migrations/001_init.sql`，使處長可 NULL、其他角色必須指定部門，並檢查 constraints / foreign keys。
-- [ ] 設計並審查 RLS policies；尚未建立正式 Policies。
-- [ ] 設計 Auth 帳號建立、停用、恢復、重設密碼的安全 server-side 流程；尚未部署 Edge Function。
-- [ ] 執行角色權限測試及停用帳號測試。
+- [x] `001_init.sql` 已修正並套用：director department_id 必須 NULL；manager/business/sdr 必須為三個有效部門之一；含資料表、外鍵、索引、updated_at triggers。
+- [x] `002_policies.sql` 已套用：建立 20 條 RLS policies，使用 private schema SECURITY DEFINER helper 避免 user_profiles 同表遞迴；所有 7 張 public tables 已啟用 RLS。
+- [ ] Auth 帳號建立、停用、恢復、重設密碼的安全 server-side Edge Function 尚未部署。
+- [ ] 尚未以四種真實 Auth 測試帳號執行端到端角色權限與停用帳號測試。
 - [ ] 確認 Cloudflare Pages 工作帳號與部署設定。
 - [ ] 完成驗收後才建立 Git Tag 及 decisions 快照。
 
 ## 6. 最近完成工作
+### 2026-12-21｜資料庫初始結構、RLS 與稽核
+- 修正並套用 `001_init`：7 張資料表、department-role CHECK、偏好設定、12 筆角色權限、索引、updated_at triggers、RLS 啟用與基本 grants。
+- 建立並套用 `002_policies`：20 條 RLS policies；active user 可讀三大內容；director/manager 可管理內容、帳號資料及主管公告；業務/SDR唯讀內容；個人偏好與收藏限定本人；audit_logs 僅主管可讀。
+- 建立 `private.current_profile_id()`、`private.is_active_user()`、`private.is_manager()`，使用 SECURITY DEFINER 並固定 search_path，避免 user_profiles policy recursive lookup。
+- 建立 audit triggers，記錄 user_profiles、user_preferences、content_items、supervisor_announcements、role_permissions 異動。
+- 建立並套用 `003_foreign_key_indexes`，補齊 advisor 指出的外鍵索引。
+- 驗證：7 張 public tables、20 條 policies、12 筆 role_permissions；RLS 已啟用；migration history 有 001/002/003。Supabase Issues 無 security/health finding；目前僅回報尚未有流量時的 unused index 資訊警告。真實 JWT 角色端到端測試尚未完成。
+
 ### 2026-12-21｜跨 AI 持續進度紀錄制度建立
 - 使用者要求：任何 AI 每完成一個步驟或工作段落，都要回寫紀錄，避免模型額度用完或換對話後失去進度。
 - 建立 `docs/AI_PROGRESS_LOG.md` 作為唯一即時進度入口，明訂開始工作前必讀、每段工作後立即回寫、交接前更新狀態與下一步。
@@ -95,5 +103,5 @@
 - **目前狀態：** Tokyo Supabase Project Healthy；尚未建立正式應用資料表與 RLS policies。
 - **尚未完成：** 檢查並修正初始 migration、設計 RLS、Auth server-side 流程、角色測試、Cloudflare Pages。
 - **下一步：** 讀取並審查 `supabase/migrations/001_init.sql`，依正式決議修正 schema 設計。
-- **最新相關 commits：** 建立進度檔 `d182b1c0c358fbcde223f4c34dddccd639997735`；SPEC `5f676b20cea6185f2f2d3e50c0401abbd71650c7`；HANDOFF_RULES `dd17f714809cb90d17ceabb2c7298b76db2eb009`；CHANGELOG `e3256a3a4e6e6ca3112f623ed5ca3b6684740db0`。
+- **最新相關 commits：** 本輪資料庫 Migration commits：`8c08862c79f75e97d23fdc513533af05dbe8aa2b`（001）、`014d3ecdd3c31650e9cd8d1e45a18f8fb87e2a5c`（002）、`2d988e46c4e963a6070b4315a6fdd1ab7c0005a4`（003）。
 - **驗收狀態：** 文件回寫成功；未執行 migration、RLS 或 Auth 功能驗收。
