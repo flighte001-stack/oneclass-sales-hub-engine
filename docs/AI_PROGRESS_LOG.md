@@ -28,9 +28,9 @@
 - [x] 新人教學已加入步驟代碼／排序欄位；SOP 已加入版本、生效日及適用階段欄位。
 - [x] 個人收藏已接上 user_bookmarks RLS 表，新增／取消收藏及「我的收藏」頁。
 - [x] 全域篩選已加入部門、狀態、內容類型、日期區間；搜尋納入 SOP 欄位、會議摘要、外部參考資訊、blocks 與附件 JSON。
-- [x] Migration `005_storage_access_policies` 已套用：所有 active user 可讀私有附件；僅 director／manager 可上傳、更新、刪除。
+- [x] Migration `005_storage_access_policies`、`006_audit_primary_keys` 已套用：所有 active user 可讀私有附件；僅 director／manager 可上傳、更新、刪除。
 - [x] `setup-attachment-storage` Edge Function 已部署（ACTIVE、JWT required），manager-only 建立 private bucket `knowledge-attachments`，10 MB 單檔限制，允許圖片／PDF／Office／文字檔，拒絕音訊與影片。
-- [x] 前端已加入多附件上傳、簽名連結下載及刪除內容後清除附件；主管公告與三大內容模組皆支援附件。
+- [x] 前端已加入多附件上傳、簽名連結下載及刪除內容後清除附件；主管公告與三大內容模組皆支援附件。\n- [x] 操作紀錄新增回溯按鈕：支援 content_items、supervisor_announcements，以及操作者本人 user_preferences 的 insert/update/delete 回復；回復動作由登入者 JWT 直接寫入並觸發新 audit log。
 - [x] README 已補充本機啟動、環境變數、Cloudflare Pages 設定與安全原則。
 - [x] GitHub Actions workflow 已建立，包含 push、pull_request、workflow_dispatch；Build command 為 `tsc --noEmit && vite build`。
 
@@ -49,7 +49,7 @@
 - [ ] 尚未建立驗收 Tag；不可將目前版本視為正式上線。
 
 ## 最近完成工作
-### 2026-12-21｜私有附件 Storage 與多附件功能
+### 2026-12-21｜操作紀錄回溯\n- 新增並套用 Migration `006_audit_primary_keys`：user_preferences audit target_id 改用 user_id，role_permissions 使用 role:module，避免複合主鍵資料寫入 unknown。\n- 前端操作紀錄新增回溯：content_items／supervisor_announcements 可回復 insert、update、delete；user_preferences 僅允許本人回復自己的異動。回溯透過使用者 JWT 執行，資料庫 trigger 會留下新的異動紀錄。\n- GitHub commits：`58b1f0b`、`3e90538`、`1765f2c`、`20246b1`。\n- 驗收：Migration 006 成功；回溯程式碼已寫入；尚未以真實主管帳號端到端測試。\n\n### 2026-12-21｜私有附件 Storage 與多附件功能
 - 新增並套用 Migration `005_storage_access_policies`：`knowledge-attachments` bucket 的 Storage RLS policies，active user 可讀，director／manager 可上傳、更新、刪除。
 - 新增並部署 `setup-attachment-storage` Edge Function（ACTIVE，verify_jwt=true），使用 service-role 僅在已登入 active director／manager 呼叫時建立 private bucket；允許圖片、PDF、Office、TXT、CSV，單檔 10 MB，拒絕 MP3／MP4。
 - 前端新增主管設定頁的一次性初始化按鈕；新增／編輯內容與主管公告可多檔上傳，卡片以 5 分鐘 signed URL 開啟附件，刪除內容後清除附件物件。
