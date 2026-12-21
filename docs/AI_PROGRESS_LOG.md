@@ -48,6 +48,13 @@
 - [ ] 尚未完成系統層級設定／權限回溯及最後 UI 細節。
 - [ ] 尚未建立驗收 Tag；目前不是正式上線版本。
 
+## 2026-12-22｜帳號與身份架構改版啟動（設計階段）
+- 使用者決議公司使用帳號＋密碼，不要求公司 Email；處長／經理建立帳號時直接設定密碼，不設預設密碼。
+- 角色僅 director／manager／business／sdr，不設 system_admin；本人 eason 為 dept_1 manager；處長 department_id=NULL 並管理三部門。
+- Supabase public.user_profiles 目前 0 rows；現有 001–006 migrations 已套用，不回改既有 migration。
+- 現有前端 App.tsx、manage-users 仍依賴 email；bootstrap-first-director 會錯誤建立 owner 為 director，必須改為一次性 bootstrap-first-manager。
+- 新增 docs/ACCOUNT_AUTH_REDESIGN_2026-12-22.md。僅完成設計與現況盤點；尚未套用 schema、部署 functions、修改前端或建立 eason 帳號。
+
 ## 最近完成工作
 ### 2026-12-21｜圖片預覽與 Cloudflare 安全設定
 - 新增 AttachmentItem：圖片附件透過 private signed URL 顯示縮圖；其他檔案維持安全連結開啟。
