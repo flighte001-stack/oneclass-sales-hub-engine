@@ -54,3 +54,5 @@
 | 2026-12-22 | GPT-6 | 身份欄位與主管保護補強 | 套用 Migration 008，username/auth_user_id 設為 NOT NULL；manage-users v3 防止降權最後一位有效主管；舊 bootstrap-first-director v2 改為 410 retired；Security Advisor 發現 leaked password protection disabled 警告，未擅自修改專案 Auth 設定。 | Commits 61023d9、82d1965、9fe98ce；Migration 成功；CI 008 SUCCESS，最新 Edge Function commits CI 待完成；E2E 待 owner 初始化 |
 
 | 2026-12-22 | GPT-6 | 修正首位經理初始化按鈕無反應 | Supabase logs 確認前端未送出 bootstrap Function 請求；推定原生 prompt 在內嵌瀏覽器未正常呈現。改用頁面內嵌密碼欄位與表單提交，加入錯誤提示及 loading 狀態。 | Commit 7924abb；GitHub Actions 50846994313 queued，部署待驗收 |
+
+| 2026-12-22 | GPT-6 | 初始化 API 400 診斷 | 確認初始化 POST 已抵達 Edge Function 並回 HTTP 400；owner JWT 有效、資料庫無半套帳號。前端改為顯示 Edge Function JSON 錯誤細節，以精確定位 400 根因。 | Commit e0371cd；CI 50849725210 queued；eason 尚未建立 |
