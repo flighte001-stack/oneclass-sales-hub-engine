@@ -117,3 +117,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [ ] 尚未執行 eason bootstrap。資料庫檢查仍為 user_profiles=0、auth.users=1；owner 未建立公司 profile。
 - [ ] Cloudflare Pages 新版部署需在 GitHub Actions 後確認自動部署狀態；瀏覽器端登入及帳號管理 E2E 未測。
 - 下一個需要使用者操作的步驟：待最新 CI 成功且網站更新後，使用已驗證 owner 身分登入網站，在初始化頁按「建立 eason 經理帳號」，自行輸入 eason 密碼；完成後登出 owner，再以 eason 登入。GPT 不需要使用者提供密碼。
+
+
+## 2026-12-22｜首位經理初始化按鈕無反應修正
+- [x] 依使用者回報檢查前端與 Supabase logs。確認 owner session 有正常載入；按鈕流程原先使用瀏覽器 `window.prompt()` 取密碼，但 log 中未出現 bootstrap-first-manager Edge Function 請求，符合內嵌瀏覽器未顯示／阻擋 prompt 導致流程未送出的情況。
+- [x] 前端改為初始化頁內嵌密碼欄位與表單提交，不再依賴 `window.prompt()`；新增 loading、成功／錯誤提示及 finally 還原 busy 狀態。密碼僅在表單狀態及 HTTPS Function request body 暫存，不寫入資料庫或 log。
+- [x] GitHub main commit `7924abbdb9f65863bb892dd8c395e475ae6ac116`。
+- [ ] GitHub Actions run `50846994313` queued，等待 Build 成功及 Cloudflare Pages 部署完成後，通知使用者重新整理頁面重試。
+- [ ] 尚未建立 eason 帳號；user_profiles 仍為空表。
