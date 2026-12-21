@@ -156,6 +156,27 @@ export default function App(){
     }catch(error){setNotice(errorText(error));}finally{setBusy(false);}
   }
 
+  async function rollbackAudit(log:any){
+    const table=log.target_table;
+    if(!["content_items","supervisor_announcements"].includes(table)||!["insert","update","delete"].includes(log.action)){setNotice("此類操作目前不支援直接回溯。");return;}
+    if(!confirm("確定將此筆資料回復到操作前的狀態？系統會保留新的回溯紀錄。"))return;
+    let result:any;
+    if(log.action==="insert"){
+      result=await supabase.from(table).delete().eq("id",log.target_id);
+    }else if(log.action==="update"){
+      if(!log.before_json){setNotice("找不到操作前資料，無法回溯。");return;}
+      const {id,created_at,updated_at,...restore}=log.before_json;
+      result=await supabase.from(table).update(restore).eq("id",log.target_id);
+    }else{
+      if(!log.before_json){setNotice("找不到刪除前資料，無法還原。");return;}
+      result=await supabase.from(table).insert(log.before_json);
+    }
+    if(result.error){setNotice(result.error.message);return;}
+    setNotice("資料已回復，新的異動已寫入操作紀錄。");
+    await loadAuditLogs();
+    if(tab==="supervisor"||activeModule)await loadContent();
+  }
+
   async function deleteContent(item:Content){
     if(!confirm("確定刪除此內容？此操作無法直接復原。"))return;
     const {error}=await supabase.from(tab==="supervisor"?"supervisor_announcements":"content_items").delete().eq("id",item.id);
@@ -188,7 +209,7 @@ export default function App(){
         {tab==="supervisor"&&<><div className="page-heading"><div><p className="eyebrow">MANAGEMENT ONLY</p><h1>主管公告區</h1><p className="muted">僅處長與經理可以存取。</p></div>{isManager&&<button className="primary" onClick={()=>{setEditing(null);setShowSupervisorForm(true);}}><Plus size={17}/> 新增主管公告</button>}</div><ContentList items={visibleRows} manager={!!isManager} onEdit={item=>{setEditing(item);setShowSupervisorForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onOpenAttachment={openAttachment}/></>}
         {tab==="favorites"&&<><div className="page-heading"><div><p className="eyebrow">BOOKMARKS</p><h1>我的收藏</h1><p className="muted">只顯示自己收藏的新人教學、SOP 與公告。</p></div></div><ContentList items={visibleRows} manager={!!isManager} onEdit={item=>{setEditing(item);setTab(item.module as Tab);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onOpenAttachment={openAttachment}/></>}
         {tab==="accounts"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">ACCESS CONTROL</p><h1>帳號管理</h1><p className="muted">建立、調整、停用及恢復系統帳號。</p></div><button className="primary" onClick={()=>setAccountForm(true)}><Plus size={17}/> 新增帳號</button></div><div className="table-wrap"><table><thead><tr><th>同仁</th><th>Email</th><th>部門</th><th>職務</th><th>狀態</th><th>管理</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td><strong>{a.chinese_name}({a.english_name})</strong></td><td>{a.email}</td><td>{a.department_id?deptLabels[a.department_id]:"跨部門"}</td><td>{roleLabels[a.role]}</td><td><span className={a.status==="active"?"status active":"status disabled"}>{a.status==="active"?"啟用":"停用"}</span></td><td><div className="row-actions"><button onClick={()=>editAccount(a)}>編輯</button><button onClick={()=>resetPassword(a)}>重設密碼</button><button onClick={()=>changeStatus(a)}>{a.status==="active"?"停用":"恢復"}</button></div></td></tr>)}</tbody></table></div></>}
-        {tab==="audit"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">AUDIT TRAIL</p><h1>操作紀錄</h1><p className="muted">最近 100 筆帳號、內容與設定異動。</p></div><button className="ghost" onClick={()=>loadAuditLogs()}>重新整理</button></div><div className="table-wrap"><table><thead><tr><th>時間</th><th>操作</th><th>資料表</th><th>目標 ID</th><th>操作者 ID</th><th>變更內容</th></tr></thead><tbody>{auditLogs.map(log=><tr key={log.id}><td>{new Date(log.changed_at).toLocaleString("zh-TW")}</td><td>{log.action}</td><td>{log.target_table}</td><td>{log.target_id}</td><td>{log.changed_by??"系統"}</td><td><details><summary>檢視</summary><pre className="audit-json">{JSON.stringify({before:log.before_json,after:log.after_json},null,2)}</pre></details></td></tr>)}</tbody></table></div></>}
+        {tab==="audit"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">AUDIT TRAIL</p><h1>操作紀錄</h1><p className="muted">最近 100 筆帳號、內容與設定異動。</p></div><button className="ghost" onClick={()=>loadAuditLogs()}>重新整理</button></div><div className="table-wrap"><table><thead><tr><th>時間</th><th>操作</th><th>資料表</th><th>目標 ID</th><th>操作者 ID</th><th>變更內容</th><th>回溯</th></tr></thead><tbody>{auditLogs.map(log=><tr key={log.id}><td>{new Date(log.changed_at).toLocaleString("zh-TW")}</td><td>{log.action}</td><td>{log.target_table}</td><td>{log.target_id}</td><td>{log.changed_by??"系統"}</td><td><details><summary>檢視</summary><pre className="audit-json">{JSON.stringify({before:log.before_json,after:log.after_json},null,2)}</pre></details></td><td>{["content_items","supervisor_announcements"].includes(log.target_table)&&["insert","update","delete"].includes(log.action)?<button className="danger-text" onClick={()=>rollbackAudit(log)}>回復</button>:<span className="muted">—</span>}</td></tr>)}</tbody></table></div></>}
         {tab==="settings"&&<><div className="page-heading"><div><p className="eyebrow">PREFERENCES</p><h1>個人設定</h1><p className="muted">設定只會套用於目前帳號。</p></div></div><div className="settings-grid"><div className="panel"><h2>顯示主題</h2><p className="muted">選擇工作中心的顯示方式。</p><div className="choice-row"><button className={!dark?"choice selected":"choice"} onClick={()=>{setDark(false);savePreferences({theme:"light"});}}><Sun/> 白底主題</button><button className={dark?"choice selected":"choice"} onClick={()=>{setDark(true);savePreferences({theme:"dark"});}}><Moon/> 黑底主題</button></div></div><div className="panel"><h2>全域字體大小</h2><p className="muted">調整全站文字比例。</p><input type="range" min="0.85" max="1.25" step="0.05" value={fontScale} onChange={e=>setFontScale(Number(e.target.value))} onMouseUp={()=>savePreferences({font_scale:fontScale})}/><strong>{Math.round(fontScale*100)}%</strong></div><div className="panel"><h2>資訊卡片密度</h2><p className="muted">設定卡片排列密度。</p><select value={grid} onChange={e=>{setGrid(e.target.value);savePreferences({card_grid:e.target.value});}}>{["2x2","3x3","4x4","5x5"].map(v=><option key={v}>{v}</option>)}</select></div><div className="panel"><h2>帳號資訊</h2><p>{profile.chinese_name}({profile.english_name})</p><p className="muted">{profile.email}</p><span className="status active">帳號啟用中</span></div>{isManager&&<div className="panel"><h2>附件儲存空間</h2><p className="muted">建立私有附件空間；允許圖片、PDF、Office 文件與文字檔，單檔上限 10 MB。不允許 MP3／MP4。</p><button className="primary" onClick={setupAttachmentStorage} disabled={storageSetupBusy}>{storageSetupBusy?"設定中…":"初始化附件儲存空間"}</button></div>}</div></>}
       </div>
     </main>
