@@ -33,3 +33,5 @@
 | 2026-12-21 | GPT | 前端互動功能 | 新增內容積木編輯器、收藏、篩選、附件上傳／簽名下載、卡片密度、全域字級與稽核回溯。 | Commits 2742e3d、56bb1c2、58dcc39、d677ac0、586a210、93ec54c、7a190c7；尚未 build 驗收 |
 
 | 2026-12-21 | GPT | Build 驗收 | 修正 ContentList TypeScript props 型別並新增 src/vite-env.d.ts；GitHub Actions 執行 npm install、tsc --noEmit、vite build 全數成功。 | Commit 48348f6；Actions run 50812917825 SUCCESS |
+
+| 2026-12-21 | GPT | 進度紀錄校正 | 重寫 AI_PROGRESS_LOG，統一反映 migrations 001–006、3 個 Edge Functions、前端功能、Build 成功結果及未完成上線關卡。 | Commit b867a46；GitHub 回寫成功 |
