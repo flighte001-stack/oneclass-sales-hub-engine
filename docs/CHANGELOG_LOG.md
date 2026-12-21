@@ -8,3 +8,5 @@
 | 2026-12-21 | GPT + Easonli | AI 交接制度 | 新增 `docs/AI_PROGRESS_LOG.md` 作為唯一即時進度與交接入口；更新 HANDOFF_RULES，要求所有 AI 每完成一個步驟／段落立即回寫，開始工作前必讀，交接前更新下一步。 | Commit `d182b1c0c358fbcde223f4c34dddccd639997735` 建立進度檔；其餘文件同步更新中 |
 
 | 2026-12-21 | GPT | 資料庫實作 | 修正並套用 001_init（7 表、角色／部門約束、RLS 啟用、索引與更新時間 triggers）；套用 002_policies（20 條 RLS policies、private role helpers、audit triggers）；套用 003_foreign_key_indexes（補齊外鍵索引）。 | Commits: 8c08862 / 014d3ec / 2d988e4；DB migrations 001/002/003 成功；真實 JWT 角色測試待完成 |
+
+| 2026-12-21 | GPT | Auth 後端 | 新增並部署 `manage-users` 與 `bootstrap-first-director` Edge Functions；JWT 驗證開啟；帳號管理僅允許 active director/manager，首位 director bootstrap 僅允許已驗證工作 Email 且僅在空資料庫使用一次。 | GitHub commits 554f77b / 40c90f8；Functions ACTIVE；真實登入呼叫待首位帳號建立後測試 |
