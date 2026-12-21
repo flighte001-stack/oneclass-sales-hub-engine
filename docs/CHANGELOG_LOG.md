@@ -39,3 +39,6 @@
 | 2026-12-21 | GPT | 圖片預覽與部署安全設定 | 圖片附件新增私有縮圖預覽；Cloudflare Pages 加入 CSP、安全標頭及 SPA fallback；最新 CI build 通過。 | Commits 7e5a652、e669c3b、e0848e7、6026e24；Actions run 50813354177 SUCCESS |
 
 | 2026-12-21 | GPT | Cloudflare Pages 建置準備 | 加入 .nvmrc 固定 Node 22；README 記錄 Pages build 設定；最新 CI run 50813640222 成功。 | Commits 102ae92、c8eab45；Actions SUCCESS |
+
+
+| 2026-12-21 | GPT | 首次部署與 Auth 帳號建立 | Cloudflare Pages 已成功部署 `oneclass-sales-hub-engine`（main；`npm run build`；`dist`；網址 https://oneclass-sales-hub-engine.pages.dev）。Supabase Auth 已建立並確認 `flighte001@gmail.com`，Auth user ID `8d4724b2-1dbc-4189-a1c8-22cb8e35f959`；`last_sign_in_at` 尚為 NULL，故首次登入及 director bootstrap 尚待驗收。 | Cloudflare 首次部署成功；Auth email confirmed；待首次登入、bootstrap、Storage 初始化及 E2E 測試 |
