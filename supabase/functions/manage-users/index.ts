@@ -116,6 +116,23 @@ Deno.serve(async (req: Request) => {
       await admin.from("audit_logs").insert({ target_table: "user_profiles", target_id: profileId, action: "reset_password", after_json: { password_reset: true }, changed_by: actor.id });
       return json({ ok: true });
     }
+    if (action === "delete_account") {
+      const profileId = String(body.profile_id ?? "");
+      if (!profileId) return json({ error: "缺少 profile_id" }, 400);
+      const { data: target, error } = await admin.from("user_profiles").select("id, auth_user_id, username, role, status, deleted_at").eq("id", profileId).single();
+      if (error || !target) return json({ error: "找不到帳號" }, 404);
+      if (target.deleted_at) return json({ error: "帳號已移除" }, 409);
+      if (target.status !== "disabled") return json({ error: "僅可移除已停用帳號" }, 409);
+      if (target.id === actor.id) return json({ error: "不可移除自己的帳號" }, 409);
+      if (target.auth_user_id) {
+        const { error: banError } = await admin.auth.admin.updateUserById(target.auth_user_id, { ban_duration: "876000h" });
+        if (banError) return json({ error: banError.message }, 400);
+      }
+      const { data: updated, error: deleteError } = await admin.from("user_profiles").update({ deleted_at: new Date().toISOString() }).eq("id", profileId).select("id, username, status, deleted_at").single();
+      if (deleteError) return json({ error: deleteError.message }, 400);
+      await admin.from("audit_logs").insert({ target_table: "user_profiles", target_id: profileId, action: "delete_account", before_json: target, after_json: updated, changed_by: actor.id });
+      return json({ data: updated });
+    }
     return json({ error: "Unsupported action" }, 400);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Unexpected error" }, 400);

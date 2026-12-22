@@ -50,10 +50,9 @@ npm run dev
 資料庫 Migration 位於 `supabase/migrations/`，Edge Functions 位於 `supabase/functions/`。
 目前已部署：
 - `manage-users`：JWT 驗證；僅 active director／manager 可建立帳號、修改帳號、停用／恢復及重設密碼；使用 username 對應內部合成 Auth email。
-- `bootstrap-first-manager`：JWT 驗證；只允許已驗證的 `flighte001@gmail.com` 在完全沒有 user profile 時建立首位公司帳號 `eason`（業務一部經理），建立時由使用者輸入密碼。舊 `bootstrap-first-director` 已改為 HTTP 410 retired，不再建立 director profile。
 - `setup-attachment-storage`：JWT 驗證；僅 active director／manager 可建立或重新套用 private bucket `knowledge-attachments`（圖片、PDF、Office、文字檔，10 MB／檔；不允許 MP3／MP4）。
 
-首位公司帳號啟用流程：使用已驗證的專案 owner 身分 `flighte001@gmail.com` 登入前端，在一次性初始化頁面設定 `eason` 密碼並建立公司帳號；owner 不建立公司 profile。完成後登出 owner，以 `eason`＋密碼登入，再由帳號管理新增其他同仁。首位主管登入後，前往個人設定按「初始化附件儲存空間」建立私有 bucket。
+預設管理員帳號 `eason`（業務一部經理）已直接建立於 Supabase Auth 與 user_profiles，開箱即用；登入畫面只顯示帳號與密碼，不顯示合成信箱，不再有 Owner/bootstrap 初始化流程（相關 Edge Functions 已刪除）。登入後於「帳號管理」新增其他同仁；首次登入後請立即重設管理員密碼，並前往個人設定按「初始化附件儲存空間」建立私有 bucket。
 
 ## 權限原則
 - director 與 manager 完全同權。
@@ -66,4 +65,4 @@ npm run dev
 ```bash
 npm run build
 ```
-目前以 GitHub Actions 執行 TypeScript 與 Vite production build。真實帳號 JWT 權限測試須在建立首位 director 及測試帳號後執行。
+目前以 GitHub Actions 執行 TypeScript 與 Vite production build。真實帳號 JWT 登入與帳號管理流程已於 2026-12-22 以 API 實測（見 docs/AI_PROGRESS_LOG.md）。

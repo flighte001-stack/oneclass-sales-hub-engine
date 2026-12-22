@@ -1,12 +1,4 @@
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  return new Response(JSON.stringify({ error: "This bootstrap endpoint has been retired. Use bootstrap-first-manager." }), {
-    status: 410,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-});
+// Retired 2026-12-22: Owner/bootstrap initialization removed.
+// The default manager account is provisioned directly in Supabase Auth + user_profiles.
+// This function is deleted from Supabase; do not redeploy.
+Deno.serve(() => new Response(JSON.stringify({ error: "Retired" }), { status: 410, headers: { "Content-Type": "application/json" } }));

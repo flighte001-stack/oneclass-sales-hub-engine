@@ -13,15 +13,15 @@
 
 ## 3. 帳號管理與登入
 - 登入識別：帳號＋密碼，不要求公司 Email；帳號只允許英文字母與數字，登入不區分大小寫。
-- 帳號由處長／經理在系統內新增，新增時直接設定密碼；不提供預設密碼。
+- 預設管理員帳號 `eason`（dept_1 manager）已預先建立於 Supabase Auth 與 user_profiles，開箱即用，不經 Owner/bootstrap 初始化；首次登入後應立即重設密碼。後續帳號由處長／經理在系統內新增，新增時直接設定密碼。
 - Supabase Auth 使用伺服器端合成識別值映射 username，UI 不顯示、不要求真實 Email；密碼僅由 Supabase Auth 管理。
 - 角色僅 director、manager、business、sdr，不設 system_admin。
-- 使用者本人 eason 為 dept_1 manager；專案 owner email 僅供一次性 bootstrap，不是公司使用者。
+- 使用者本人 eason 為 dept_1 manager；專案 owner 不是公司使用者，系統不提供 Owner 登入或初始化畫面。
 - 密碼：至少 6 個字元，可使用純數字或數字＋英文；由 Supabase Auth 管理，不在 `user_profiles` 儲存明文密碼或密碼雜湊。
 - 記憶登入：同設備登入一次即自動記憶；每次驗證仍需檢查帳號 `status = 'active'`，停用帳號不得登入或讀寫系統資料。
 - 帳號欄位：`username`、`auth_user_id`、`chinese_name`、`english_name`、`department_id`、`role`、`status`（`active` / `disabled`）、`created_by`、`created_at`、`updated_at`；`email` 僅保留 nullable 舊欄位相容，不作登入或顯示用途。
 - 密碼重設由 Supabase Auth 處理；不在個人資料表儲存 `password_hash`。
-- 帳號生命週期：處長／經理可建立帳號、重設密碼、停用及恢復帳號；不提供獨立的永久移除功能。離職同仁以停用處理，保留個人資料、歷史內容署名與操作紀錄，日後可恢復。
+- 帳號生命週期：處長／經理可建立帳號、重設密碼、停用及恢復帳號；已停用帳號可移除（軟刪除 deleted_at，保留歷史內容署名與操作紀錄，Auth 身分永久封鎖）；啟用中帳號不可直接移除。
 - 不顯示最後登入時間。
 - 權限：`director` 與 `manager` 具有完全相同的管理權限；兩者皆可管理所有帳號、修改帳號職務／部門（包含修改自己的職務）、建立處長帳號，以及管理三大模組、系統設定與操作紀錄。不設獨立 `system_admin` 角色。
 - `business` 與 `sdr` 可讀取三大內容模組，不可新增／修改／刪除內容，不可管理帳號或系統設定；可管理自己的個人偏好與收藏。

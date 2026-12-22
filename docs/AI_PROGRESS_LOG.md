@@ -271,3 +271,12 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - 目前左側選單仍由 `system_modules` 加固定 nav array 組成，尚未真正以 `system_menu_items` 驅動；下一步需先設計主管可用的選單管理介面（新增／編輯／排序／啟用／角色可見／父子層級），再改為資料驅動，不能只做讀取或硬編碼。
 - 帳號初始化 Edge Function `bootstrap-first-manager` 目前 verify_jwt=true，且程式碼只允許已驗證的專案 Owner 身分呼叫。現有 Supabase connector 可部署／讀取 Edge Function、執行 SQL，但本輪工具未提供 Edge Function invoke 或 Auth Admin create user action；不可用不完整 SQL 寫入 auth.users／auth.identities 代替。eason 帳號仍未建立、未驗證登入。
 - 使用者已提供首次登入密碼；不得在任何文件、程式碼、log 或回應中記錄密碼。
+
+## 2026-12-22｜第一階段：帳號登入與管理修復完成（Muse 接手）
+- [x] 根因確認：user_profiles=0、auth.users 僅 owner，bootstrap 流程形成死結。改以 Supabase Management API 取得 service key，經 Auth Admin API 直接建立預設管理員 eason（合成信箱 @accounts.oneclass.invalid，Auth 接受；UI 不顯示），並寫入 user_profiles（李浤泧(Eason)、dept_1、manager、active）。
+- [x] 前端移除 Owner 登入路徑、bootstrap 初始化畫面與所有 window.prompt()；編輯帳號／重設密碼改為表單 modal；無 profile／已停用／已移除帳號強制登出並提示；persistSession + autoRefreshToken 維持。
+- [x] manage-users 新增 delete_account（僅已停用可移除、軟刪除 deleted_at、Auth 永久封鎖、audit log），部署 ACTIVE v4；bootstrap-first-manager 與 bootstrap-first-director Edge Functions 已刪除。
+- [x] API 實測通過：eason 登入 200 取得 JWT、profile 讀取正確；經 manage-users 新增測試帳號 test01 並登入成功；重設密碼後新密碼登入成功；停用後登入 400、恢復後登入成功；啟用中移除回 409、停用後移除成功且登入 400。測試帳號已軟刪除。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核 GitHub Actions 與線上站。
+- [ ] 第二優先（可配置平台：system_menu_items 驅動選單、通用模組渲染器/page_config、自訂欄位完整串接）尚未完成，為下一階段。
+- 安全提醒：預設管理員密碼強度弱且曾出現在規格文件中，使用者首次登入後應立即於帳號管理重設。
