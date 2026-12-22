@@ -310,4 +310,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 頂列搜尋框置中；「全部部門」下拉往左內移，不貼右邊緣。
 - [x] 頂列整列字體放大約 4px（左邊 OneClass／目前頁面、搜尋框、部門下拉），小螢幕響應調整不撐破版面。
 - [x] 「最近更新」由顯示 6 個改為只顯示最近修改的 3 個（搜尋結果不受此限）。
-- [x] 本機 build（tsc + vite）通過；CI／Cloudflare 部署待 push 後查核。
+- [x] 本機 build（tsc + vite）通過；commit 0edd91a 已 push main，Cloudflare 已部署（線上 bundle 與本機 build 雜湊一致、含搜尋置中與 slice(0,3)，站台 200）。
