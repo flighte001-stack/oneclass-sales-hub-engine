@@ -298,4 +298,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 總覽頁拿掉右上角日期篩選、主題切換、全部部門/全部狀態/全部類型下拉，總覽只留全部區域搜尋（其他頁面篩選保留，待逐頁檢視）。
 - [x] 操作提示條改為顯示 6 秒自動消失，不再常駐總覽頁。
 - [x] 拿掉「系統運作中」徽章、「我的職務」卡片、「快速進入」區塊與 OVERVIEW 英文字；「全域搜尋結果」改白話「全部區域搜尋結果」。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit bf4add4，線上站 200，bundle 已無「快速進入/我的職務/系統運作中/OVERVIEW」，含「全部區域搜尋結果」。
