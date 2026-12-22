@@ -280,3 +280,5 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [ ] Build／Cloudflare 部署確認：待本次 push 後查核 GitHub Actions 與線上站。
 - [ ] 第二優先（可配置平台：system_menu_items 驅動選單、通用模組渲染器/page_config、自訂欄位完整串接）尚未完成，為下一階段。
 - 安全提醒：預設管理員密碼強度弱且曾出現在規格文件中，使用者首次登入後應立即於帳號管理重設。
+
+- [x] 新增「常用檔案/連結區」模組（module_key=links，migration 011 已套用並種子 system_modules/system_menu_items/role_permissions）：左側選單出現入口，連結項目以 content_items 儲存，可新增/編輯/刪除（名稱、網址 reference_url、分類/備註 reference_note、標籤、附件沿用既有機制不上傳 MP3/MP4），點擊開新分頁。

@@ -88,3 +88,5 @@
 | 2026-12-22 | GPT-6 | 自訂欄位 Build 通過 | 補齊 ContentList 的 fieldLabels props 型別；GitHub Actions run #177 成功。 | Commit 8deb601；選單管理及 eason 帳號初始化仍未完成。 |
 
 | 2026-12-22 | Muse | 帳號登入修復 | 直接建立預設管理員 eason 帳號；移除 Owner/bootstrap 初始化與 window.prompt；帳號管理新增移除已停用帳號（軟刪除）；刪除 bootstrap Edge Functions；API 實測登入、新增、重設、停用、恢復、移除全通過。 | manage-users v4 ACTIVE；Build／部署待 push 後查核 |
+
+| 2026-12-22 | Muse | 常用檔案/連結區 | 新增 links 模組種子與選單入口，連結 CRUD 與新分頁開啟，附件沿用既有機制。 | Migration 011 已套用；Build 待 push 後查核 |
