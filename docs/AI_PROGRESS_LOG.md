@@ -216,3 +216,13 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - Commits：`74670f30`（初步替換）、`26281be7`（完成所有列表 props 接線）。
 - 驗收：程式碼已回讀確認所有一般內容列表改用 canManage callback；GitHub Actions run 50956270759 對第一個 commit 已建立，當時狀態 queued；第二個 commit 的 Build 結果待查。尚未完成瀏覽器／RLS 角色端到端驗收。
 - 下一步：確認最新 main 的 CI；再接自訂欄位資料型別、讀取與表單儲存，並處理選單／頁面設計器。
+
+
+## 2026-12-22｜前端部門內容權限 Build 驗收與登入盤點
+- [x] 第一個前端權限提交 `74670f30` 的 CI 失敗原因已查明：有四個列表呼叫仍傳入舊的 `manager` prop，與新元件型別不一致。
+- [x] 已在 `26281be7` 修正所有一般內容／主管公告列表 props；GitHub Actions run `50956295080`（head SHA `26281be7`）Build SUCCESS。
+- [x] 已查詢 Supabase schema：`content_items.custom_data` 為 NOT NULL JSONB，預設 `{}`；`system_custom_fields` 已有 field_key、label、field_type、options、is_required、sort_order、is_enabled 欄位，可供後續接前端欄位設計器。
+- [x] 已檢查 Supabase Auth profile：目前 `user_profiles` 查詢結果為空，eason 公司帳號尚未建立。
+- [x] 已讀取 `bootstrap-first-manager` v2 原始碼，確認仍要求先以已驗證專案 Owner JWT 登入才可初始化。這不符合使用者不需提供／使用 Owner 密碼的要求；目前 Supabase connector 未提供設定 Edge Function secret 的操作，因此尚不能安全改成一次性 bootstrap secret。不得關閉 JWT、公開無驗證 bootstrap 或把 service_role 放前端。
+- 未完成：自訂欄位 CRUD／表單渲染／custom_data 寫入；menu_items 真正驅動選單；page_config 設計器；Cloudflare production deployment 驗證；登入初始化安全改造及端到端登入。
+- 下一步：先完成自訂欄位管理及內容表單資料讀寫；另尋安全可用的 Supabase secret 設定路徑，不要求使用者提供 Owner 密碼。
