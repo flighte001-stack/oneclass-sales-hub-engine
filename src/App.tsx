@@ -35,7 +35,8 @@ export default function App(){
   const [fieldKey,setFieldKey]=useState("");
   const [fieldType,setFieldType]=useState<CustomField["field_type"]>("text");
   const [fieldOptions,setFieldOptions]=useState("");
-  const [fieldRequired,setFieldRequired]=useState(false);\n  const [editingFieldId,setEditingFieldId]=useState<string|null>(null);
+  const [fieldRequired,setFieldRequired]=useState(false);
+  const [editingFieldId,setEditingFieldId]=useState<string|null>(null);
   const [moduleTitle,setModuleTitle]=useState("");
   const [moduleKey,setModuleKey]=useState("");
   const [moduleDescription,setModuleDescription]=useState("");
@@ -96,8 +97,9 @@ export default function App(){
     const options=fieldType==="select"?fieldOptions.split("\n").map(x=>x.trim()).filter(Boolean):[];
     if(fieldType==="select"&&!options.length){setNotice("選項欄位至少需要一個選項。");return;}
     setBusy(true);
-    const {error}=await supabase.from("system_custom_fields").insert({module_id:activeModuleId,field_key:key,label:fieldLabel.trim(),field_type:fieldType,options,is_required:fieldRequired,sort_order:(customFields.length+1)*10,is_enabled:true});
-    if(error)setNotice(error.message);else{setNotice("自訂欄位已建立。");setFieldLabel("");setFieldKey("");setFieldOptions("");setFieldRequired(false);await loadCustomFields();}
+    const payload={module_id:activeModuleId,field_key:key,label:fieldLabel.trim(),field_type:fieldType,options,is_required:fieldRequired,sort_order:editingFieldId?(customFields.find(f=>f.id===editingFieldId)?.sort_order??100):(customFields.length+1)*10,is_enabled:true};
+    const result=editingFieldId?await supabase.from("system_custom_fields").update(payload).eq("id",editingFieldId):await supabase.from("system_custom_fields").insert(payload);
+    if(result.error)setNotice(result.error.message);else{setNotice(editingFieldId?"自訂欄位已更新。":"自訂欄位已建立。");setEditingFieldId(null);setFieldLabel("");setFieldKey("");setFieldOptions("");setFieldRequired(false);setFieldType("text");await loadCustomFields();}
     setBusy(false);
   }
   async function updateCustomField(id:string,patch:Partial<CustomField>){
