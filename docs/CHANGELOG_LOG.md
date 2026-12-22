@@ -76,3 +76,5 @@
 | 2026-12-22 | GPT-6 | 前端權限 Build 驗收與登入盤點 | 修正部門權限元件 props；run 50956295080 Build SUCCESS。查核 custom_data／system_custom_fields schema，並確認 user_profiles 目前空表；bootstrap-first-manager v2 仍依賴 Owner JWT，尚未符合免 Owner 密碼的安全初始化要求。 | Commit 26281be；CI SUCCESS；登入與自訂欄位仍未完成 |
 
 | 2026-12-22 | GPT-6 | 自訂欄位管理第一階段 | 前端新增 module-scoped 自訂欄位 CRUD 基礎介面；支援文字、多行文字、數字、日期、下拉選項、勾選及 URL；內容表單動態讀取欄位、儲存／載入 custom_data，內容卡片顯示自訂值。 | Commits 6110440、22d28aa、6d1034a、59a362e；Actions run 50957549075 queued，Build、RLS 與瀏覽器端驗收未完成 |
+
+| 2026-12-22 | GPT-6 | 自訂欄位 Build 與表單細節修正 | run 50957549075（commit 59a362e）Build SUCCESS；後續修正下拉選項換行解析與勾選欄位必填驗證，commit 79de458。 | 59a362e 對應 Build SUCCESS；最新 79de458 尚待 Actions 結果；瀏覽器端驗收未完成 |
