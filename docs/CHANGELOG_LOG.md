@@ -74,3 +74,5 @@
 | 2026-12-22 | GPT-6 | 前端部門內容權限第一階段 | 新增內容入口開放給所有已登入同仁；一般內容卡片與新人教學步驟改為依角色及資料部門逐筆判斷編輯／刪除顯示，主管公告維持主管限定。 | Commits 74670f3、26281be；CI 與瀏覽器端／RLS E2E 驗收待完成 |
 
 | 2026-12-22 | GPT-6 | 前端權限 Build 驗收與登入盤點 | 修正部門權限元件 props；run 50956295080 Build SUCCESS。查核 custom_data／system_custom_fields schema，並確認 user_profiles 目前空表；bootstrap-first-manager v2 仍依賴 Owner JWT，尚未符合免 Owner 密碼的安全初始化要求。 | Commit 26281be；CI SUCCESS；登入與自訂欄位仍未完成 |
+
+| 2026-12-22 | GPT-6 | 自訂欄位管理第一階段 | 前端新增 module-scoped 自訂欄位 CRUD 基礎介面；支援文字、多行文字、數字、日期、下拉選項、勾選及 URL；內容表單動態讀取欄位、儲存／載入 custom_data，內容卡片顯示自訂值。 | Commits 6110440、22d28aa、6d1034a、59a362e；Actions run 50957549075 queued，Build、RLS 與瀏覽器端驗收未完成 |
