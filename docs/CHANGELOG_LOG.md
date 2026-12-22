@@ -78,3 +78,5 @@
 | 2026-12-22 | GPT-6 | 自訂欄位管理第一階段 | 前端新增 module-scoped 自訂欄位 CRUD 基礎介面；支援文字、多行文字、數字、日期、下拉選項、勾選及 URL；內容表單動態讀取欄位、儲存／載入 custom_data，內容卡片顯示自訂值。 | Commits 6110440、22d28aa、6d1034a、59a362e；Actions run 50957549075 queued，Build、RLS 與瀏覽器端驗收未完成 |
 
 | 2026-12-22 | GPT-6 | 自訂欄位 Build 與表單細節修正 | run 50957549075（commit 59a362e）Build SUCCESS；後續修正下拉選項換行解析與勾選欄位必填驗證，commit 79de458。 | 59a362e 對應 Build SUCCESS；最新 79de458 尚待 Actions 結果；瀏覽器端驗收未完成 |
+
+| 2026-12-22 | GPT-6 | 自訂欄位編輯與登入方式盤點 | 自訂欄位加入編輯欄位名稱／代碼／類型／選項／必填，內容顯示改用欄位 label；重新檢查 Supabase Auth users/identities schema 與 trigger。 | Commit b67521f；Actions run 50958569448 queued；登入帳號尚未建立，待首次密碼與 Auth 建立流程驗證 |
