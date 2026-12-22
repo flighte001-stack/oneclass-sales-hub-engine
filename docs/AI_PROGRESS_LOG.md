@@ -253,3 +253,12 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 已確認可評估以受控 SQL 建立 Auth user 與 email identity，不必讓使用者提供 Supabase Owner 密碼，也不必公開 bootstrap endpoint；必須先確認密碼雜湊函式與 Auth schema 版本相容，並以交易方式同步建立 user_profiles。
 - [ ] 尚未建立 eason 帳號：使用者尚未指定首次登入密碼；不得自行重用舊密碼或寫入預設密碼。下一步需取得使用者選定的首次密碼（或改建安全的一次性密碼設定流程）。
 - [ ] 最新 Build、Cloudflare production deployment、登入實測尚未完成。
+
+
+## 2026-12-22｜自訂欄位 CI 修正與帳號建立前檢查
+- 查明 Actions run `50958569448`（commit `b67521f`）失敗原因：`src/App.tsx` 第 85 行含有錯誤的字面 `\n` 字元，導致 TypeScript TS1127／TS1434。
+- 已移除錯誤字元，並補上 `OnboardingView`、`ContentList` 的 `fieldLabels?: Record<string,string>` props 型別；commit `61d7d6575767d9014745dc2c3f645ce56963d06f`。
+- 新 commit 的 Actions 結果尚待確認；不得視為 Build 已通過。
+- 使用者已提供 eason 首次登入密碼；密碼不寫入 GitHub、資料庫應用資料、audit log 或進度文件。
+- 再次確認 `user_profiles` 尚未建立公司帳號；`bootstrap-first-manager` 仍要求已驗證的 Supabase Owner JWT。未取得 Owner session 或安全 Admin API 調用途徑前，不直接手寫 `auth.users`／`auth.identities`，避免建立無法登入或不完整的 Auth 身分。
+- `pgcrypto` 已安裝，但這不等於可安全手動建立 GoTrue Auth user；帳號建立仍未完成。
