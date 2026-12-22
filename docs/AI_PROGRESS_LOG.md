@@ -243,3 +243,13 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] GitHub Actions run 50957549075（commit 59a362e）Build SUCCESS，npm install 與 npm run build 均通過。
 - [x] 後續再修正 select 選項換行解析及 checkbox 必填屬性，commit 79de458；該最新 commit 的 Actions run 尚未回傳，故不能把最終版本標示為 Build 已驗收。
 - [ ] 自訂欄位名稱／類型／選項編輯與顯示 label 仍待補；目前新增、必填、排序、啟用、刪除已接資料庫。
+
+
+## 2026-12-22｜自訂欄位編輯與登入建立方式盤點
+- [x] 自訂欄位管理加入編輯模式，可修改欄位名稱、代碼、類型、下拉選項、必填；既有排序、啟用、刪除仍保留。
+- [x] 自訂資料顯示改用欄位 label 對照，不再預設顯示 field_key。
+- [x] 最新程式 commit：b67521f；GitHub Actions run 50958569448 已建立，查詢時仍 queued，尚未宣稱 Build 成功。
+- [x] 重新盤點 Supabase Auth schema：auth.users 與 auth.identities 欄位已查明；未查到 auth.users/identities 上的非內部 trigger；user_profiles 目前仍為 0 筆。
+- [x] 已確認可評估以受控 SQL 建立 Auth user 與 email identity，不必讓使用者提供 Supabase Owner 密碼，也不必公開 bootstrap endpoint；必須先確認密碼雜湊函式與 Auth schema 版本相容，並以交易方式同步建立 user_profiles。
+- [ ] 尚未建立 eason 帳號：使用者尚未指定首次登入密碼；不得自行重用舊密碼或寫入預設密碼。下一步需取得使用者選定的首次密碼（或改建安全的一次性密碼設定流程）。
+- [ ] 最新 Build、Cloudflare production deployment、登入實測尚未完成。
