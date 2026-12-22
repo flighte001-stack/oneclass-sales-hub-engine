@@ -238,3 +238,8 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [ ] 尚未登入瀏覽器實測欄位 CRUD、必填驗證、資料保存及不同角色 RLS；Cloudflare production deployment 未確認。
 - [ ] 目前內容顯示 custom_data 使用 field_key 作為標籤，後續可改善為顯示欄位 label；欄位管理 UI 尚未加入編輯欄位名稱／類型／選項的完整編輯流程（目前支援新增、必填、排序、啟用、刪除）。
 - 下一步：追蹤 run 50957549075；修正 Build 問題後補齊欄位編輯及 label 顯示，再繼續 system_menu_items 選單設計器。
+
+### 自訂欄位 Build 結果補充
+- [x] GitHub Actions run 50957549075（commit 59a362e）Build SUCCESS，npm install 與 npm run build 均通過。
+- [x] 後續再修正 select 選項換行解析及 checkbox 必填屬性，commit 79de458；該最新 commit 的 Actions run 尚未回傳，故不能把最終版本標示為 Build 已驗收。
+- [ ] 自訂欄位名稱／類型／選項編輯與顯示 label 仍待補；目前新增、必填、排序、啟用、刪除已接資料庫。
