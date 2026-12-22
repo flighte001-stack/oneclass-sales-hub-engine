@@ -315,3 +315,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 ## 2026-12-23｜區域頁搜尋框去重（使用者逐頁檢視）
 - [x] 區域頁（新人教學、同仁工作 SOP、公告與會議紀錄、常用檔案/連結區及日後自訂模組）拿掉頂列搜尋框，只留頁內搜尋該區域；部門下拉保留在頂列。總覽頁保留頂列全部區域搜尋+部門。
 - [x] 頂列搜尋字串在區域頁不生效，避免隱形篩選擋內容；規則已更新 docs/SPEC.md。其他頁本次不動。
+- [x] Build／Cloudflare 部署確認：commit 983aa8d，GitHub Actions success，線上站 200，線上程式已含區域頁隱藏頂列搜尋的條件，新版已部署。
