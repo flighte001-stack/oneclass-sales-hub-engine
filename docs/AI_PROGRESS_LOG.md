@@ -262,3 +262,12 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - 使用者已提供 eason 首次登入密碼；密碼不寫入 GitHub、資料庫應用資料、audit log 或進度文件。
 - 再次確認 `user_profiles` 尚未建立公司帳號；`bootstrap-first-manager` 仍要求已驗證的 Supabase Owner JWT。未取得 Owner session 或安全 Admin API 調用途徑前，不直接手寫 `auth.users`／`auth.identities`，避免建立無法登入或不完整的 Auth 身分。
 - `pgcrypto` 已安裝，但這不等於可安全手動建立 GoTrue Auth user；帳號建立仍未完成。
+
+
+## 2026-12-22｜自訂欄位 Build 驗收與選單／帳號盤點續行
+- GitHub Actions run `50959344977` 失敗根因：`ContentList` props type 未宣告 `fieldLabels`，導致 TS2322／TS2339；已補齊。
+- 修正 commit `8deb6010540d3200886c874014524bfc31440fc9`；GitHub Actions run `50959541517`（run #177）已完成，`conclusion=success`。
+- 已讀取 `system_menu_items` schema 與現有資料：目前 3 筆頂層項目，對應新人教學、同仁工作 SOP、公告與會議紀錄；欄位具備 parent_id、module_id、label、icon、route_key、sort_order、is_enabled、visibility_roles。
+- 目前左側選單仍由 `system_modules` 加固定 nav array 組成，尚未真正以 `system_menu_items` 驅動；下一步需先設計主管可用的選單管理介面（新增／編輯／排序／啟用／角色可見／父子層級），再改為資料驅動，不能只做讀取或硬編碼。
+- 帳號初始化 Edge Function `bootstrap-first-manager` 目前 verify_jwt=true，且程式碼只允許已驗證的專案 Owner 身分呼叫。現有 Supabase connector 可部署／讀取 Edge Function、執行 SQL，但本輪工具未提供 Edge Function invoke 或 Auth Admin create user action；不可用不完整 SQL 寫入 auth.users／auth.identities 代替。eason 帳號仍未建立、未驗證登入。
+- 使用者已提供首次登入密碼；不得在任何文件、程式碼、log 或回應中記錄密碼。
