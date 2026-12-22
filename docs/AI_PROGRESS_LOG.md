@@ -206,3 +206,13 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [ ] CI 成功不等於 Cloudflare Pages production 已更新；尚未取得 Pages 部署狀態／線上版本驗證。
 - [ ] 帳號登入仍未修復；bootstrap-first-manager 仍要求 owner JWT。eason 尚未建立，禁止宣稱可登入。
 - 下一步：補上 migration source 與文件；完成前端部門編輯操作與動態欄位設定；再設計無需分享 Owner 密碼的一次性初始化授權流程。
+
+
+## 2026-12-22｜前端內容權限第一階段
+- [x] 新增內容入口不再只限處長／經理；所有已登入且 profile active 的同仁均可使用，實際新增仍由 Supabase RLS 強制授權。
+- [x] 一般內容卡片及新人教學步驟改用逐筆 `canManageContent(item)` 判斷：處長／經理可管理；業務／SDR 僅對自己部門資料顯示編輯／刪除操作。跨部門操作按鈕不顯示。
+- [x] 主管公告清單維持主管限定操作，不套用一般部門內容判斷。
+- 影響檔案：`src/App.tsx`。
+- Commits：`74670f30`（初步替換）、`26281be7`（完成所有列表 props 接線）。
+- 驗收：程式碼已回讀確認所有一般內容列表改用 canManage callback；GitHub Actions run 50956270759 對第一個 commit 已建立，當時狀態 queued；第二個 commit 的 Build 結果待查。尚未完成瀏覽器／RLS 角色端到端驗收。
+- 下一步：確認最新 main 的 CI；再接自訂欄位資料型別、讀取與表單儲存，並處理選單／頁面設計器。
