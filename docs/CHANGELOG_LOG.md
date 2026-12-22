@@ -91,3 +91,6 @@
 
 | 2026-12-22 | Muse | 常用檔案/連結區 | 新增 links 模組種子與選單入口，連結 CRUD 與新分頁開啟，附件沿用既有機制。 | Migration 011 已套用；Build 待 push 後查核 |
 | 2026-12-22 | Muse | 可配置工作平台第二階段 | 左側選單改由 system_menu_items 驅動（分層/排序/啟用/可見角色/圖示）並新增選單管理 UI；通用模組渲染器支援 page_config cards/table/steps、欄位勾選與按鈕開關；控制台新增頁面版型設計器與角色權限矩陣；自訂欄位型別儲存與必填驗證補齊；字級改 html 根字級 rem；audit 回溯擴充至模組/選單/欄位/權限；migration 012 種子內建選單、RLS 改 role_permissions+部門強制、補 grants 與 audit trigger。API 實測 27 項（測試帳號，測後清理）全數曾通過。 | Migration 012 已套用；commit d2db063，Actions run 51102821820 SUCCESS，Pages 已部署且 bundle 含「選單管理」 |
+
+## 2026-12-23
+- 總覽頁簡化：移除日期/主題/部門/狀態/類型篩選（只留全部區域搜尋）、系統運作中徽章、我的職務卡片、快速進入區塊與 OVERVIEW 英文字；操作提示改為 6 秒自動消失。

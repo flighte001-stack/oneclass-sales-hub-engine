@@ -293,3 +293,9 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] API 實測（測試經理 dept_1 + 測試業務 dept_2，測後清理，正式資料未動）：建立測試模組（page_config table）+menu_item+四角色權限+text/number/select/checkbox 欄位→業務 JWT 讀到選單與欄位→新增/讀回/更新/刪除 content（custom_data 型別正確）→跨部門改/刪/新增被擋、業務改選單/模組被擋、讀不到主管公告與操作紀錄→visibility_roles 移除 business 後選單消失、恢復後看到新名稱/排序→can_create=false 時新增被擋→audit 記錄四類異動且可依 before_json 回溯選單名稱→停用帳號讀不到選單/模組。共 27 項，兩輪各 26 通過，差異項為網路中斷 retry 重複刪除的假象，該項於另一輪通過。
 - [x] Build/Cloudflare 部署確認：commit d2db063，GitHub Actions run 51102821820 SUCCESS（tsc + vite build）；https://oneclass-sales-hub-engine.pages.dev 回 200，線上 bundle 含「選單管理」「頁面版型」，登入頁正常渲染。
 - 未完成/限制：瀏覽器端 UI 實測未做（僅 API 層 + build）；模組刪除未提供 UI（停用即可，刪除會連帶選單/欄位設定）；audit 回溯刪除模組會連帶刪除其選單/欄位（cascade）；測試產生的 audit_logs 紀錄保留（稽核不可刪）。
+
+## 2026-12-23｜總覽頁簡化（使用者逐頁檢視）
+- [x] 總覽頁拿掉右上角日期篩選、主題切換、全部部門/全部狀態/全部類型下拉，總覽只留全部區域搜尋（其他頁面篩選保留，待逐頁檢視）。
+- [x] 操作提示條改為顯示 6 秒自動消失，不再常駐總覽頁。
+- [x] 拿掉「系統運作中」徽章、「我的職務」卡片、「快速進入」區塊與 OVERVIEW 英文字；「全域搜尋結果」改白話「全部區域搜尋結果」。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
