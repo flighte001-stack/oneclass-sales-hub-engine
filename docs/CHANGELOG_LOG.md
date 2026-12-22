@@ -72,3 +72,5 @@
 | 2026-12-22 | GPT-6 | 部門資料權限修正與 CI 驗證 | GitHub Actions run 50859839646 SUCCESS；修正 content_items RLS，允許啟用帳號新增、主管跨部門修改刪除、業務／SDR 僅修改刪除本部門資料；更新既有三模組員工權限列。 | Supabase migration department_scoped_content_permissions 已成功套用並確認 policies；前端操作按鈕與 migration source 文件待補；Cloudflare 部署未確認。 |
 
 | 2026-12-22 | GPT-6 | 前端部門內容權限第一階段 | 新增內容入口開放給所有已登入同仁；一般內容卡片與新人教學步驟改為依角色及資料部門逐筆判斷編輯／刪除顯示，主管公告維持主管限定。 | Commits 74670f3、26281be；CI 與瀏覽器端／RLS E2E 驗收待完成 |
+
+| 2026-12-22 | GPT-6 | 前端權限 Build 驗收與登入盤點 | 修正部門權限元件 props；run 50956295080 Build SUCCESS。查核 custom_data／system_custom_fields schema，並確認 user_profiles 目前空表；bootstrap-first-manager v2 仍依賴 Owner JWT，尚未符合免 Owner 密碼的安全初始化要求。 | Commit 26281be；CI SUCCESS；登入與自訂欄位仍未完成 |
