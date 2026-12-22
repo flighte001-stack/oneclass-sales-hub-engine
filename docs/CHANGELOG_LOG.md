@@ -83,3 +83,6 @@
 
 
 | 2026-12-22 | GPT-6 | 自訂欄位 CI 錯誤修正 | 修正 App.tsx 第 85 行錯誤字元造成的 TS1127／TS1434，並補齊 ContentList／OnboardingView 的 fieldLabels props 型別。 | Commit 61d7d65；新 Actions Build 尚待確認；eason Auth 帳號尚未建立。 |
+
+
+| 2026-12-22 | GPT-6 | 自訂欄位 Build 通過 | 補齊 ContentList 的 fieldLabels props 型別；GitHub Actions run #177 成功。 | Commit 8deb601；選單管理及 eason 帳號初始化仍未完成。 |
