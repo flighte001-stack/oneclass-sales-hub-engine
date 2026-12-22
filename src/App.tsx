@@ -82,7 +82,8 @@ export default function App(){
   const loadSystemModules=useCallback(async()=>{if(!profile)return;const {data,error}=await supabase.from("system_modules").select("*").order("sort_order").order("title");if(error)throw error;setSystemModules((data??[]) as SystemModule[]);},[profile]);
   useEffect(()=>{if(profile)loadSystemModules().catch(e=>setNotice(errorText(e)));},[profile,loadSystemModules]);
   const createSystemModule=async(e:FormEvent)=>{e.preventDefault();if(!isManager)return;const key=moduleKey.trim().toLowerCase().replace(/[^a-z0-9_]/g,"_");if(!/^[a-z][a-z0-9_]{1,47}$/.test(key)){setNotice("模組代碼需以小寫英文字母開頭，只能包含英數字與底線，至少 2 碼。");return;}setBusy(true);try{const {data,error}=await supabase.from("system_modules").insert({module_key:key,title:moduleTitle.trim(),description:moduleDescription.trim(),icon:"Folder",sort_order:systemModules.length*10+40,created_by:profile?.id,updated_by:profile?.id}).select("*").single();if(error)throw error;const {error:menuError}=await supabase.from("system_menu_items").insert({label:data.title,route_key:key,module_id:data.id,sort_order:data.sort_order,visibility_roles:["director","manager","business","sdr"]});if(menuError)throw menuError;const perms=["director","manager","business","sdr"].map(role=>({role,module:key,can_read:true,can_create:role==="director"||role==="manager",can_update:role==="director"||role==="manager",can_delete:role==="director"||role==="manager"}));const {error:permError}=await supabase.from("role_permissions").insert(perms);if(permError)throw permError;setModuleTitle("");setModuleKey("");setModuleDescription("");await loadSystemModules();setNotice("模組已建立，已加入左側功能列。");}catch(err){setNotice(errorText(err));}finally{setBusy(false);}};
-  const activeModuleId=systemModules.find(m=>m.module_key===activeModule)?.id??(selectedConfigModuleId||systemModules[0]?.id||null);\n  const customFieldLabels=Object.fromEntries(customFields.map(field=>[field.field_key,field.label]));
+  const activeModuleId=systemModules.find(m=>m.module_key===activeModule)?.id??(selectedConfigModuleId||systemModules[0]?.id||null);
+  const customFieldLabels=Object.fromEntries(customFields.map(field=>[field.field_key,field.label]));
   const loadCustomFields=useCallback(async()=>{
     if(!activeModuleId){setCustomFields([]);return;}
     const {data,error}=await supabase.from("system_custom_fields").select("*").eq("module_id",activeModuleId).order("sort_order").order("label");
@@ -288,7 +289,7 @@ function AttachmentItem({file,onOpen}:{file:Attachment;onOpen:(file:Attachment)=
   return <button className="attachment-link" onClick={()=>onOpen(file)}>{file.name}</button>;
 }
 
-function OnboardingView({items,canManage,onEdit,onDelete,bookmarkedIds,onToggleBookmark,onOpenAttachment,fieldLabels={}}:{items:Content[];canManage:(item:Content)=>boolean;onEdit:(item:Content)=>void;onDelete:(item:Content)=>void;bookmarkedIds:string[];onToggleBookmark:(item:Content)=>void;onOpenAttachment:(file:Attachment)=>void}){
+function OnboardingView({items,canManage,onEdit,onDelete,bookmarkedIds,onToggleBookmark,onOpenAttachment,fieldLabels={}}:{items:Content[];canManage:(item:Content)=>boolean;onEdit:(item:Content)=>void;onDelete:(item:Content)=>void;bookmarkedIds:string[];onToggleBookmark:(item:Content)=>void;onOpenAttachment:(file:Attachment)=>void;fieldLabels?:Record<string,string>}){
   const ordered=[...items].sort((a,b)=>(a.sort_order??0)-(b.sort_order??0));
   const [selectedId,setSelectedId]=useState<string|null>(ordered[0]?.id??null);
   useEffect(()=>{if(!ordered.some(item=>item.id===selectedId))setSelectedId(ordered[0]?.id??null);},[items,selectedId]);
