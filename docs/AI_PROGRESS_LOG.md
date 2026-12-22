@@ -226,3 +226,15 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 已讀取 `bootstrap-first-manager` v2 原始碼，確認仍要求先以已驗證專案 Owner JWT 登入才可初始化。這不符合使用者不需提供／使用 Owner 密碼的要求；目前 Supabase connector 未提供設定 Edge Function secret 的操作，因此尚不能安全改成一次性 bootstrap secret。不得關閉 JWT、公開無驗證 bootstrap 或把 service_role 放前端。
 - 未完成：自訂欄位 CRUD／表單渲染／custom_data 寫入；menu_items 真正驅動選單；page_config 設計器；Cloudflare production deployment 驗證；登入初始化安全改造及端到端登入。
 - 下一步：先完成自訂欄位管理及內容表單資料讀寫；另尋安全可用的 Supabase secret 設定路徑，不要求使用者提供 Owner 密碼。
+
+
+## 2026-12-22｜自訂欄位管理第一階段實作
+- [x] 核對 Supabase schema：system_custom_fields 欄位包含 module_id、field_key、label、field_type、options、is_required、sort_order、is_enabled；RLS 已限制主管管理，啟用欄位可供 active user 讀取。
+- [x] 前端新增自訂欄位管理介面：依模組設定欄位名稱／代碼／類型（text、textarea、number、date、select、checkbox、url）、選項、必填、排序、啟用及刪除。
+- [x] 新增／編輯內容表單依目前模組的啟用欄位動態產生欄位；儲存至 content_items.custom_data，編輯時載入既有值。
+- [x] 內容卡片及新人教學詳細頁顯示已儲存的 custom_data。
+- [x] GitHub main commits：6110440、22d28aa、6d1034a、59a362e。
+- [ ] 最新 GitHub Actions run 50957549075（commit 59a362e）目前 queued；TypeScript／Build 尚未驗收。
+- [ ] 尚未登入瀏覽器實測欄位 CRUD、必填驗證、資料保存及不同角色 RLS；Cloudflare production deployment 未確認。
+- [ ] 目前內容顯示 custom_data 使用 field_key 作為標籤，後續可改善為顯示欄位 label；欄位管理 UI 尚未加入編輯欄位名稱／類型／選項的完整編輯流程（目前支援新增、必填、排序、啟用、刪除）。
+- 下一步：追蹤 run 50957549075；修正 Build 問題後補齊欄位編輯及 label 顯示，再繼續 system_menu_items 選單設計器。
