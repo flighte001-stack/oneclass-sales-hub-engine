@@ -282,3 +282,14 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - 安全提醒：預設管理員密碼強度弱且曾出現在規格文件中，使用者首次登入後應立即於帳號管理重設。
 
 - [x] 新增「常用檔案/連結區」模組（module_key=links，migration 011 已套用並種子 system_modules/system_menu_items/role_permissions）：左側選單出現入口，連結項目以 content_items 儲存，可新增/編輯/刪除（名稱、網址 reference_url、分類/備註 reference_note、標籤、附件沿用既有機制不上傳 MP3/MP4），點擊開新分頁。
+
+## 2026-12-22｜第二階段：可配置工作平台實作（Muse）
+- [x] 左側選單完全由 system_menu_items 驅動：parent_id 分層（可展開/收合）、sort_order 排序、is_enabled 與 visibility_roles 過濾、圖示對應；route_key 對應內建頁（dashboard/supervisor/favorites/accounts/audit/system/settings）或模組（module_key）；自訂代碼可作群組標題或預留頁（顯示「尚未連結功能」）。僅當選單表全空時顯示預設選單作復原入口。Migration 012 已套用並種子 7 個內建頁選單（總覽/主管公告區/我的收藏/帳號管理/操作紀錄/系統控制台/個人設定），模組選單圖示同步模組 icon。
+- [x] 系統控制台新增「選單管理」：新增/編輯/刪除（子項目連帶刪除並警告）、上下移排序、選父層（防自己/子孫循環）、改名、圖示選擇、啟用開關、可見角色勾選、連結目標選擇（內建頁/模組/自訂代碼）。
+- [x] 通用模組渲染器 + page_config 設計器：layout=cards/table/steps、columns 勾選（內建 title/status/department/updated_at/summary/tags + 自訂欄位）、showSearch/allowCreate/allowEdit/allowDelete 開關；表格版型依 columns 渲染並顯示自訂欄位值，卡片版型可依 columns 過濾顯示的自訂欄位，steps 版型為左步驟導覽。新增模組自動建 menu_item + role_permissions（四角色 CRUD，業務/SDR 限本部門）+ 預設 page_config，失敗自動回滾刪除模組，立刻可 CRUD。
+- [x] 自訂欄位查核補齊：7 種型別、編輯、必填驗證（前端送出前檢查）、custom_data 型別正確儲存（number 存數字、checkbox 存 boolean 含 false）、編輯時保留停用欄位既有值、顯示用欄位 label（跨模組以 module:key 對照）、欄位代碼至少 2 碼與 DB 一致。
+- [x] 核心查核補齊：主題白/黑底；字級改為 html 根字級（16px×比例，CSS font-size 全面改 rem）；卡片密度 2x2~5x5 維持；audit 回溯擴充至 system_modules/system_menu_items/system_custom_fields/role_permissions（migration 012 新增 audit trigger；帳號異動僅記錄不回溯，UI 已明示）；三大模組維持（新人教學 steps、SOP/公告 cards）；全域搜尋涵蓋所有可讀模組、custom_data 與模組名稱，類型篩選改依 system_modules，模組頁另有 page_config 控制的本模組搜尋。順修 supervisor_announcements 查詢不存在的 deleted_at 欄位、模組頁搜尋混入其他模組結果、主管公告編輯日期未帶入。
+- [x] RLS（migration 012）：system_modules/system_custom_fields 讀取加上 active 帳號檢查（停用/無 profile 讀不到）；content_items 改由 role_permissions + 部門範圍強制（director/manager 不受限，business/sdr 依權限列且僅本部門新增/修改/刪除）；補 role_permissions authenticated 寫入 grant（先前建立模組插入權限列會 42501）與 service_role 資料表權限；menu/modules/fields 寫入維持僅 director/manager。
+- [x] API 實測（測試經理 dept_1 + 測試業務 dept_2，測後清理，正式資料未動）：建立測試模組（page_config table）+menu_item+四角色權限+text/number/select/checkbox 欄位→業務 JWT 讀到選單與欄位→新增/讀回/更新/刪除 content（custom_data 型別正確）→跨部門改/刪/新增被擋、業務改選單/模組被擋、讀不到主管公告與操作紀錄→visibility_roles 移除 business 後選單消失、恢復後看到新名稱/排序→can_create=false 時新增被擋→audit 記錄四類異動且可依 before_json 回溯選單名稱→停用帳號讀不到選單/模組。共 27 項，兩輪各 26 通過，差異項為網路中斷 retry 重複刪除的假象，該項於另一輪通過。
+- [ ] Build/Cloudflare 部署確認：待 push 後查 GitHub Actions 與線上 bundle（含「選單管理」）。
+- 未完成/限制：瀏覽器端 UI 實測未做（僅 API 層 + build）；模組刪除未提供 UI（停用即可，刪除會連帶選單/欄位設定）；audit 回溯刪除模組會連帶刪除其選單/欄位（cascade）；測試產生的 audit_logs 紀錄保留（稽核不可刪）。

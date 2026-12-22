@@ -58,11 +58,12 @@ npm run dev
 - director 與 manager 完全同權。
 - director 的 `department_id` 必須為 NULL。
 - manager、business、sdr 必須屬於 `dept_1`、`dept_2`、`dept_6` 之一。
-- business 與 sdr 可讀取三大內容模組，不可修改內容或存取主管區／帳號管理。
+- business 與 sdr 可讀取內容模組，並依 role_permissions 新增／修改／刪除自己部門的內容；不可存取主管區／帳號管理／系統控制台。
+- 左側選單、模組版型（page_config）、自訂欄位與角色權限由系統控制台設定，儲存在資料庫，新增模組不需改程式或重新部署。
 - 所有資料表啟用 RLS；停用帳號的資料存取由 RLS 阻擋。
 
 ## 驗證
 ```bash
 npm run build
 ```
-目前以 GitHub Actions 執行 TypeScript 與 Vite production build。真實帳號 JWT 登入與帳號管理流程已於 2026-12-22 以 API 實測（見 docs/AI_PROGRESS_LOG.md）。
+目前以 GitHub Actions 執行 TypeScript 與 Vite production build。真實帳號 JWT 登入與帳號管理流程已於 2026-12-22 以 API 實測；可配置平台（選單驅動、通用渲染器、RLS）亦於同日以測試帳號 API 實測 27 項（見 docs/AI_PROGRESS_LOG.md）。
