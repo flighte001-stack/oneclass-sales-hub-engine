@@ -29,7 +29,13 @@ export default function App(){
   const [rows,setRows]=useState<Content[]>([]);
   const [accounts,setAccounts]=useState<Profile[]>([]);
   const [systemModules,setSystemModules]=useState<SystemModule[]>([]);
-  const [customFields,setCustomFields]=useState<CustomField[]>([]);\n  const [selectedConfigModuleId,setSelectedConfigModuleId]=useState("");\n  const [fieldLabel,setFieldLabel]=useState("");\n  const [fieldKey,setFieldKey]=useState("");\n  const [fieldType,setFieldType]=useState<CustomField["field_type"]>("text");\n  const [fieldOptions,setFieldOptions]=useState("");\n  const [fieldRequired,setFieldRequired]=useState(false);
+  const [customFields,setCustomFields]=useState<CustomField[]>([]);
+  const [selectedConfigModuleId,setSelectedConfigModuleId]=useState("");
+  const [fieldLabel,setFieldLabel]=useState("");
+  const [fieldKey,setFieldKey]=useState("");
+  const [fieldType,setFieldType]=useState<CustomField["field_type"]>("text");
+  const [fieldOptions,setFieldOptions]=useState("");
+  const [fieldRequired,setFieldRequired]=useState(false);
   const [moduleTitle,setModuleTitle]=useState("");
   const [moduleKey,setModuleKey]=useState("");
   const [moduleDescription,setModuleDescription]=useState("");
@@ -75,7 +81,7 @@ export default function App(){
   const loadSystemModules=useCallback(async()=>{if(!profile)return;const {data,error}=await supabase.from("system_modules").select("*").order("sort_order").order("title");if(error)throw error;setSystemModules((data??[]) as SystemModule[]);},[profile]);
   useEffect(()=>{if(profile)loadSystemModules().catch(e=>setNotice(errorText(e)));},[profile,loadSystemModules]);
   const createSystemModule=async(e:FormEvent)=>{e.preventDefault();if(!isManager)return;const key=moduleKey.trim().toLowerCase().replace(/[^a-z0-9_]/g,"_");if(!/^[a-z][a-z0-9_]{1,47}$/.test(key)){setNotice("模組代碼需以小寫英文字母開頭，只能包含英數字與底線，至少 2 碼。");return;}setBusy(true);try{const {data,error}=await supabase.from("system_modules").insert({module_key:key,title:moduleTitle.trim(),description:moduleDescription.trim(),icon:"Folder",sort_order:systemModules.length*10+40,created_by:profile?.id,updated_by:profile?.id}).select("*").single();if(error)throw error;const {error:menuError}=await supabase.from("system_menu_items").insert({label:data.title,route_key:key,module_id:data.id,sort_order:data.sort_order,visibility_roles:["director","manager","business","sdr"]});if(menuError)throw menuError;const perms=["director","manager","business","sdr"].map(role=>({role,module:key,can_read:true,can_create:role==="director"||role==="manager",can_update:role==="director"||role==="manager",can_delete:role==="director"||role==="manager"}));const {error:permError}=await supabase.from("role_permissions").insert(perms);if(permError)throw permError;setModuleTitle("");setModuleKey("");setModuleDescription("");await loadSystemModules();setNotice("模組已建立，已加入左側功能列。");}catch(err){setNotice(errorText(err));}finally{setBusy(false);}};
-  const activeModuleId=systemModules.find(m=>m.module_key===activeModule)?.id??selectedConfigModuleId||systemModules[0]?.id??null;
+  const activeModuleId=systemModules.find(m=>m.module_key===activeModule)?.id??(selectedConfigModuleId||systemModules[0]?.id||null);
   const loadCustomFields=useCallback(async()=>{
     if(!activeModuleId){setCustomFields([]);return;}
     const {data,error}=await supabase.from("system_custom_fields").select("*").eq("module_id",activeModuleId).order("sort_order").order("label");
