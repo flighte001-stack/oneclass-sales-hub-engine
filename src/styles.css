@@ -49,3 +49,13 @@ td input[type=number]{width:84px}
 .custom-data-preview strong{color:var(--text)}
 .audit-json{max-width:520px;max-height:320px;overflow:auto;font-size:.625rem;white-space:pre-wrap;word-break:break-word}
 @media(max-width:720px){.form-grid{grid-template-columns:1fr}}
+
+/* 2026-12-23 總覽檢視：頂列搜尋置中、字體放大、部門下拉內移 */
+.topbar{height:76px;position:sticky}
+.crumb{font-size:1rem}
+.top-actions{margin-left:auto;margin-right:min(6vw,90px)}
+.searchbox{position:absolute;left:50%;transform:translateX(-50%);width:min(420px,36vw)}
+.searchbox input{height:44px;font-size:1rem}
+.topbar .filter-select,.topbar .filter-date{height:44px;font-size:0.875rem;max-width:160px}
+@media(max-width:1100px){.searchbox{width:min(340px,32vw)}.top-actions{margin-right:0}}
+@media(max-width:720px){.topbar{height:68px}.searchbox{position:static;transform:none;width:min(55vw,300px)}.searchbox input{height:40px;font-size:0.9375rem}.top-actions{margin-right:0}.topbar .filter-select{height:40px}}
