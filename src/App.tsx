@@ -53,8 +53,7 @@ export default function App(){
   const [moduleIcon,setModuleIcon]=useState("Folder");
   const [localQuery,setLocalQuery]=useState("");
   const [expandedMenus,setExpandedMenus]=useState<Record<string,boolean>>({});
-  const [editingMenuId,setEditingMenuId]=useState<string|null>(null);
-  const [menuForm,setMenuForm]=useState({label:"",route_key:"",icon:"Folder",parent_id:"",sort_order:100,is_enabled:true,visibility_roles:[...allRoles]});
+  const [areaType,setAreaType]=useState<"content"|"group">("content");
   const [pageDraft,setPageDraft]=useState<PageConfig>(defaultPageConfig);
   const [customFields,setCustomFields]=useState<CustomField[]>([]);
   const [selectedConfigModuleId,setSelectedConfigModuleId]=useState("");
@@ -145,6 +144,17 @@ export default function App(){
     setBusy(true);let createdId:string|null=null;
     try{
       const parentId=moduleParentId||null;
+      if(areaType==="group"){
+        const menuSortOrder=Math.max(0,...menuItems.filter(m=>(m.parent_id??null)===parentId).map(m=>m.sort_order))+10;
+        const {error:groupError}=await supabase.from("system_menu_items").insert({label:moduleTitle.trim(),route_key:key,module_id:null,parent_id:parentId,icon:moduleIcon,sort_order:menuSortOrder,visibility_roles:[...allRoles]});
+        if(groupError)throw groupError;
+        const parentLabel=parentId?menuItems.find(m=>m.id===parentId)?.label:"";
+        if(parentId)setExpandedMenus(prev=>({...prev,[parentId]:true}));
+        setModuleTitle("");setModuleDescription("");setModuleIcon("Folder");setModuleParentId("");
+        await loadSystemModules();
+        setNotice(parentLabel?`群組標題「${moduleTitle.trim()}」已建立，放在「${parentLabel}」底下。之後新增區域時在「放在哪裡」選它，就能把支線收進來。`:`群組標題「${moduleTitle.trim()}」已建立，出現在左邊。之後新增區域時在「放在哪裡」選它，就能把支線收進來。`);
+        return;
+      }
       const sortOrder=Math.max(0,...systemModules.map(m=>m.sort_order),...menuItems.map(m=>m.sort_order))+10;
       const menuSortOrder=Math.max(0,...menuItems.filter(m=>(m.parent_id??null)===parentId).map(m=>m.sort_order))+10;
       const {data,error}=await supabase.from("system_modules").insert({module_key:key,title:moduleTitle.trim(),description:moduleDescription.trim(),icon:moduleIcon,sort_order:sortOrder,page_config:defaultPageConfig,created_by:profile?.id,updated_by:profile?.id}).select("*").single();
@@ -158,7 +168,7 @@ export default function App(){
       if(parentId)setExpandedMenus(prev=>({...prev,[parentId]:true}));
       setModuleTitle("");setModuleDescription("");setModuleIcon("Folder");setModuleParentId("");
       await loadSystemModules();setSelectedConfigModuleId(data.id);
-      setNotice(parentLabel?`模組「${data.title}」已建立（代碼 ${key}），已放在「${parentLabel}」底下成為支線，點左邊「${parentLabel}」旁的箭頭展開就能看到，可立即新增內容。`:`模組「${data.title}」已建立（代碼 ${key}），已加入左側選單，可立即新增內容。`);
+      setNotice(parentLabel?`區域「${data.title}」已建立，已放在「${parentLabel}」底下成為支線，點左邊「${parentLabel}」旁的箭頭展開就能看到，可立即新增內容。`:`區域「${data.title}」已建立，已加入左邊，可立即新增內容。`);
     }catch(err){
       if(createdId)await supabase.from("system_modules").delete().eq("id",createdId);
       setNotice(errorText(err));
@@ -206,43 +216,68 @@ export default function App(){
   };
   const menuDescendants=(id:string):string[]=>{const out:string[]=[];const walk=(pid:string)=>{menuItems.filter(m=>m.parent_id===pid).forEach(m=>{out.push(m.id);walk(m.id);});};walk(id);return out;};
   const sortedMenuSiblings=(parentId:string|null)=>menuItems.filter(m=>(m.parent_id??null)===parentId).sort((a,b)=>a.sort_order-b.sort_order||a.label.localeCompare(b.label));
-  const resetMenuForm=()=>{setEditingMenuId(null);setMenuForm({label:"",route_key:"",icon:"Folder",parent_id:"",sort_order:Math.max(0,...menuItems.map(m=>m.sort_order))+10,is_enabled:true,visibility_roles:[...allRoles]});};
-  const editMenuItem=(item:MenuItem)=>{setEditingMenuId(item.id);setMenuForm({label:item.label,route_key:item.route_key,icon:item.icon,parent_id:item.parent_id??"",sort_order:item.sort_order,is_enabled:item.is_enabled,visibility_roles:[...item.visibility_roles]});};
-  const saveMenuItem=async(e:FormEvent)=>{
-    e.preventDefault();if(!isManager)return;
-    if(!menuForm.label.trim()){setNotice("請輸入左邊顯示的名稱。");return;}
-    // 系統代碼自動產生：選了現有區域就用該區域代碼；群組標題依名稱自動翻英文，重複加 _001、_002
-    const editingItem=editingMenuId?menuItems.find(m=>m.id===editingMenuId):undefined;
-    const isCustomTarget=menuForm.route_key==="__custom"||!menuForm.route_key;
-    let routeKey=isCustomTarget?"":menuForm.route_key.trim().toLowerCase();
-    if(isCustomTarget){
-      const editingIsCustom=editingItem&&!builtinRoutes[editingItem.route_key]&&!systemModules.some(m=>m.module_key===editingItem.route_key);
-      if(editingIsCustom){routeKey=editingItem.route_key;}
-      else{const taken=new Set([...Object.keys(builtinRoutes),...systemModules.map(m=>m.module_key),...menuItems.filter(m=>m.id!==editingMenuId).map(m=>m.route_key)]);routeKey=uniqueModuleKey(menuForm.label.trim(),taken);}
+  const updateMenuItem=async(id:string,patch:Partial<MenuItem>):Promise<boolean>=>{const {error}=await supabase.from("system_menu_items").update(patch).eq("id",id);if(error){setNotice(errorText(error));return false;}await loadSystemModules();return true;};
+  const renameArea=async(item:MenuItem,label:string)=>{
+    const name=label.trim();if(!name||name===item.label){await loadSystemModules();return;}
+    if(await updateMenuItem(item.id,{label:name})){
+      const mod=item.module_id?systemModules.find(m=>m.id===item.module_id):undefined;
+      if(mod&&mod.title!==name)await updateModule(mod.id,{title:name});
+      setNotice(`左邊名稱已改為「${name}」。`);
     }
-    if(menuItems.some(m=>m.route_key===routeKey&&m.id!==editingMenuId)){setNotice("這個區域在左邊已經有入口了，不用再新增；想改名稱或順序，請用下方清單的「編輯」。");return;}
-    if(!menuForm.visibility_roles.length){setNotice("請至少勾選一個哪些人看得到。");return;}
-    const parentId=menuForm.parent_id||null;
-    if(editingMenuId&&parentId&&(parentId===editingMenuId||menuDescendants(editingMenuId).includes(parentId))){setNotice("不能放在自己或自己下面的項目底下。");return;}
-    const moduleId=systemModules.find(m=>m.module_key===routeKey)?.id??null;
-    const payload={label:menuForm.label.trim(),route_key:routeKey,icon:menuForm.icon,parent_id:parentId,module_id:moduleId,sort_order:Number(menuForm.sort_order)||100,is_enabled:menuForm.is_enabled,visibility_roles:menuForm.visibility_roles};
-    setBusy(true);
-    const result=editingMenuId?await supabase.from("system_menu_items").update(payload).eq("id",editingMenuId):await supabase.from("system_menu_items").insert(payload);
-    setBusy(false);
-    if(result.error){setNotice(errorText(result.error));return;}
-    setNotice(editingMenuId?"左邊選單已更新。":"左邊選單已新增。");
-    await loadSystemModules();resetMenuForm();
   };
-  const updateMenuItem=async(id:string,patch:Partial<MenuItem>)=>{const {error}=await supabase.from("system_menu_items").update(patch).eq("id",id);if(error){setNotice(errorText(error));return;}await loadSystemModules();};
-  const deleteMenuItem=async(item:MenuItem)=>{
-    const childCount=menuDescendants(item.id).length;
-    if(!confirm(`確定刪除左邊入口「${item.label}」？這只是拿掉門牌，裡面的內容不會被刪除。${childCount?`它底下 ${childCount} 個支線入口也會一起拿掉（內容一樣保留）。`:""}`))return;
-    const {error}=await supabase.from("system_menu_items").delete().eq("id",item.id);
+  const changeAreaIcon=async(item:MenuItem,icon:string)=>{
+    if(await updateMenuItem(item.id,{icon})){
+      const mod=item.module_id?systemModules.find(m=>m.id===item.module_id):undefined;
+      if(mod&&mod.icon!==icon)await updateModule(mod.id,{icon});
+    }
+  };
+  const toggleAreaVisible=async(item:MenuItem,visible:boolean)=>{
+    if(!visible&&item.route_key==="system"&&!confirm("隱藏「系統控制台」後，左邊就點不進來了（要用網址或請管理員處理）。確定要隱藏嗎？")){await loadSystemModules();return;}
+    if(await updateMenuItem(item.id,{is_enabled:visible})){
+      const mod=item.module_id?systemModules.find(m=>m.id===item.module_id):undefined;
+      if(mod&&mod.is_enabled!==visible)await updateModule(mod.id,{is_enabled:visible});
+      setNotice(visible?`「${item.label}」已顯示在左邊。`:`「${item.label}」已隱藏，資料都還在，勾回來就恢復。`);
+    }
+  };
+  const toggleAreaRole=async(item:MenuItem,role:string,checked:boolean)=>{
+    const roles=checked?[...new Set([...item.visibility_roles,role])]:item.visibility_roles.filter(r=>r!==role);
+    if(!roles.length){setNotice("至少要留一個看得到的人，全部取消就沒人看得到了。");await loadSystemModules();return;}
+    await updateMenuItem(item.id,{visibility_roles:roles});
+  };
+  const moveAreaParent=async(item:MenuItem,parentId:string)=>{
+    const pid=parentId||null;
+    if(pid&&(pid===item.id||menuDescendants(item.id).includes(pid))){setNotice("不能放在自己或自己下面的支線底下。");await loadSystemModules();return;}
+    const sortOrder=Math.max(0,...menuItems.filter(m=>(m.parent_id??null)===pid&&m.id!==item.id).map(m=>m.sort_order))+10;
+    if(await updateMenuItem(item.id,{parent_id:pid,sort_order:sortOrder})){
+      if(pid)setExpandedMenus(prev=>({...prev,[pid]:true}));
+      setNotice(pid?`「${item.label}」已搬到「${menuItems.find(m=>m.id===pid)?.label}」底下成為支線。`:`「${item.label}」已搬回最上層，左邊直接顯示。`);
+    }
+  };
+  const deleteGroupTitle=async(item:MenuItem)=>{
+    const children=menuItems.filter(m=>m.parent_id===item.id);
+    if(children.length){
+      if(!confirm(`「${item.label}」底下還有 ${children.length} 個支線。刪除標題時，支線會搬到「${item.parent_id?menuItems.find(m=>m.id===item.parent_id)?.label??"上一層":"最上層"}」，內容不會被刪。確定要刪除這個群組標題嗎？`))return;
+    }else if(!confirm(`確定刪除群組標題「${item.label}」？它自己沒有內容，刪除後左邊就少這一行。`))return;
+    setBusy(true);
+    try{
+      for(const child of children){
+        const {error}=await supabase.from("system_menu_items").update({parent_id:item.parent_id??null}).eq("id",child.id);
+        if(error)throw error;
+      }
+      const {error}=await supabase.from("system_menu_items").delete().eq("id",item.id);
+      if(error)throw error;
+      setNotice(children.length?`群組標題「${item.label}」已刪除，${children.length} 個支線已搬到上一層，內容都還在。`:`群組標題「${item.label}」已刪除。`);
+      await loadSystemModules();
+    }catch(err){setNotice(errorText(err));}finally{setBusy(false);}
+  };
+  const restoreOrphanModule=async(m:SystemModule)=>{
+    const sortOrder=Math.max(0,...menuItems.filter(x=>!x.parent_id).map(x=>x.sort_order))+10;
+    const {error}=await supabase.from("system_menu_items").insert({label:m.title,route_key:m.module_key,module_id:m.id,parent_id:null,icon:m.icon,sort_order:sortOrder,visibility_roles:[...allRoles]});
     if(error){setNotice(errorText(error));return;}
-    setNotice("選單項目已刪除。");if(editingMenuId===item.id)resetMenuForm();await loadSystemModules();
+    setNotice(`「${m.title}」已加回左邊最上層。`);await loadSystemModules();
   };
   const openDeleteModule=async(m:SystemModule)=>{
-    if(m.is_system||coreModuleKeys.includes(m.module_key)){setNotice(`「${m.title}」是系統內建區域，不能刪除，只能停用（取消勾選「啟用」就會隱藏）。`);return;}
+    if(m.is_system||coreModuleKeys.includes(m.module_key)){setNotice(`「${m.title}」是系統內建區域，不能刪除，只能隱藏（在區域清單取消勾選「顯示」）。`);return;}
     const {count,error}=await supabase.from("content_items").select("id",{count:"exact",head:true}).eq("module",m.module_key);
     if(error){setNotice(errorText(error));return;}
     const ownMenuIds=menuItems.filter(x=>x.module_id===m.id).map(x=>x.id);
@@ -482,53 +517,29 @@ export default function App(){
         {tab==="favorites"&&<><div className="page-heading"><div><p className="eyebrow">BOOKMARKS</p><h1>我的收藏</h1><p className="muted">只顯示自己收藏的內容。</p></div></div><ContentList items={visibleRows} canEdit={canEditContent} canDelete={canDeleteContent} onEdit={item=>{setEditing(item);setTab(item.module as Tab);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onOpenAttachment={openAttachment} fieldLabels={customFieldLabels}/></>}
         {tab==="accounts"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">ACCESS CONTROL</p><h1>帳號管理</h1><p className="muted">建立、調整、停用及恢復系統帳號。</p></div><button className="primary" onClick={()=>setAccountForm(true)}><Plus size={17}/> 新增帳號</button></div><div className="table-wrap"><table><thead><tr><th>同仁</th><th>登入帳號</th><th>部門</th><th>職務</th><th>狀態</th><th>管理</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td><strong>{a.chinese_name}({a.english_name})</strong></td><td>{a.username}</td><td>{a.department_id?deptLabels[a.department_id]:"跨部門"}</td><td>{roleLabels[a.role]}</td><td><span className={a.status==="active"?"status active":"status disabled"}>{a.status==="active"?"啟用":"停用"}</span></td><td><div className="row-actions"><button onClick={()=>setEditingAccount(a)}>編輯</button><button onClick={()=>setResetAccount(a)}>重設密碼</button>{a.status==="disabled"&&<button className="danger-text" onClick={()=>removeAccount(a)}>移除</button>}<button onClick={()=>changeStatus(a)}>{a.status==="active"?"停用":"恢復"}</button></div></td></tr>)}</tbody></table></div></>}
         {tab==="audit"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">AUDIT TRAIL</p><h1>操作紀錄</h1><p className="muted">最近 100 筆異動。內容、主管公告、模組、選單、自訂欄位、權限與本人偏好可回溯；帳號異動僅記錄、不回溯。</p></div><button className="ghost" onClick={()=>loadAuditLogs()}>重新整理</button></div><div className="table-wrap"><table><thead><tr><th>時間</th><th>操作</th><th>資料表</th><th>目標 ID</th><th>操作者 ID</th><th>變更內容</th><th>回溯</th></tr></thead><tbody>{auditLogs.map(log=><tr key={log.id}><td>{new Date(log.changed_at).toLocaleString("zh-TW")}</td><td>{log.action}</td><td>{log.target_table}</td><td>{log.target_id}</td><td>{log.changed_by??"系統"}</td><td><details><summary>檢視</summary><pre className="audit-json">{JSON.stringify({before:log.before_json,after:log.after_json},null,2)}</pre></details></td><td>{(["content_items","supervisor_announcements","system_modules","system_menu_items","system_custom_fields","role_permissions"].includes(log.target_table)||(log.target_table==="user_preferences"&&log.changed_by===profile.id))&&["insert","update","delete"].includes(log.action)?<button className="danger-text" onClick={()=>rollbackAudit(log)}>回復</button>:<span className="muted">—</span>}</td></tr>)}</tbody></table></div></>}
-        {tab==="system"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">SYSTEM BUILDER</p><h1>系統控制台</h1><p className="muted">左側選單、模組、頁面版型、自訂欄位與權限都儲存在資料庫，調整後立即生效，不需修改程式碼。</p></div></div>
+        {tab==="system"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">SYSTEM BUILDER</p><h1>系統控制台</h1><p className="muted">左邊區域、頁面版型、自訂欄位與權限都在這裡調整，改完立即生效，所有人看到的都是最新版，不用找 AI 改程式。</p></div></div>
 
-        <div className="panel"><h2>新增功能模組</h2><p className="muted">只要填功能名稱就好，代碼系統會自動產生（例如「報價管理」→ quotation_management）。建立後自動加入左側選單（可以選放在最上層，或放在某個區域底下成為支線）、套用預設權限與卡片版型，可立即新增內容；之後可在下方調整版型、欄位與權限。這裡是「蓋一間新房間」；下方「選單管理」只是調整左邊門牌的名稱、順序和誰看得到，不會新增功能。</p>
+        <div className="panel"><h2>新增區域</h2><p className="muted">左邊想多一個區域就在這裡建，只要填名稱，系統代碼自動產生不用管。可以選「放內容的區域」（點進去可以放資料）或「只是群組標題」（自己沒內容，專門把支線收在一起，例如「處班表」底下收一部、二部班表）。建好自動出現在左邊，之後在下方「區域清單」改名、排序、隱藏、搬位置。</p>
           <form className="form-grid" onSubmit={createSystemModule}>
-            <label>功能名稱<Req/><input value={moduleTitle} onChange={e=>setModuleTitle(e.target.value)} placeholder="例如：報價管理" required/></label>
+            <label>區域名稱<Req/><input value={moduleTitle} onChange={e=>setModuleTitle(e.target.value)} placeholder="例如：報價管理" required/></label>
+            <label>這是什麼<Req/><select value={areaType} onChange={e=>setAreaType(e.target.value as "content"|"group")}><option value="content">放內容的區域（點進去可以放資料）</option><option value="group">只是群組標題（收支線用，自己沒內容）</option></select></label>
             <label>放在哪裡<Req/><select value={moduleParentId} onChange={e=>setModuleParentId(e.target.value)}>
               <option value="">最上層（左邊直接顯示）</option>
               {menuParentOptions().map(o=><option key={o.id} value={o.id}>放在「{o.label.trim().replace(/^└ /,"")}」底下（支線）</option>)}
             </select></label>
             <div className="wide icon-picker-field"><span>圖示（點選圖案）</span><IconPicker value={moduleIcon} onChange={setModuleIcon}/></div>
-            <label className="wide">功能說明<input value={moduleDescription} onChange={e=>setModuleDescription(e.target.value)} placeholder="描述這個模組的用途"/></label>
-            <button className="primary" type="submit" disabled={busy||!moduleTitle.trim()}><Plus size={16}/>建立模組並加入左側選單</button>
+            {areaType==="content"&&<label className="wide">區域說明<input value={moduleDescription} onChange={e=>setModuleDescription(e.target.value)} placeholder="一句話說明這個區域是放什麼的（可不填）"/></label>}
+            <button className="primary" type="submit" disabled={busy||!moduleTitle.trim()}><Plus size={16}/>{areaType==="group"?"建立群組標題":"建立區域並加入左邊"}</button>
           </form>
         </div>
 
-        <div className="section"><div className="section-title"><div><h2>選單管理</h2><p className="muted">新增功能請用上面的「新增功能模組」，會自動出現在左邊。這裡是調整左邊選單的名稱、順序、誰看得到；上面的表單是做群組標題，或幫同一個區域多掛一個入口。改現有項目請用下方清單的「編輯」。</p></div></div>
-          <form className="form-grid" onSubmit={saveMenuItem}>
-            <label>左邊顯示的名稱<Req/><input value={menuForm.label} onChange={e=>setMenuForm({...menuForm,label:e.target.value})} placeholder="例如：業務工具" required/></label>
-            <label>點下去打開哪個區域<Req/><select value={builtinRoutes[menuForm.route_key]||systemModules.some(m=>m.module_key===menuForm.route_key)?menuForm.route_key:"__custom"} onChange={e=>setMenuForm({...menuForm,route_key:e.target.value})}>
-              <option value="__custom">不打開任何區域，只做群組標題</option>
-              {Object.entries(builtinRoutes).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-              {systemModules.map(m=><option key={m.id} value={m.module_key}>{m.title}</option>)}
-            </select></label>
-            <label>系統代碼（自動產生，不用填）<input value={menuForm.route_key&&menuForm.route_key!=="__custom"?menuForm.route_key:"儲存時依名稱自動產生"} readOnly disabled/></label>
-            <div className="wide icon-picker-field"><span>圖示（點選圖案）</span><IconPicker value={menuForm.icon} onChange={name=>setMenuForm({...menuForm,icon:name})}/></div>
-            <label>放在哪個區域／群組下面（支線）<select value={menuForm.parent_id} onChange={e=>setMenuForm({...menuForm,parent_id:e.target.value})}>
-              <option value="">不放群組，直接顯示在左邊</option>
-              {menuParentOptions(editingMenuId??undefined).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
-            </select></label>
-            <label>排列順序（數字越小越上面）<input type="number" value={menuForm.sort_order} onChange={e=>setMenuForm({...menuForm,sort_order:Number(e.target.value)})}/></label>
-            <div className="check-group"><span>哪些人看得到</span>{allRoles.map(role=><label key={role} className="check-label"><input type="checkbox" checked={menuForm.visibility_roles.includes(role)} onChange={e=>setMenuForm({...menuForm,visibility_roles:e.target.checked?[...menuForm.visibility_roles,role]:menuForm.visibility_roles.filter(r=>r!==role)})}/> {roleLabels[role]}</label>)}</div>
-            <label className="check-label"><input type="checkbox" checked={menuForm.is_enabled} onChange={e=>setMenuForm({...menuForm,is_enabled:e.target.checked})}/> 顯示在左邊選單</label>
-            <button className="primary" type="submit" disabled={busy}>{editingMenuId?"儲存修改":"新增到左邊選單"}</button>
-            {editingMenuId&&<button type="button" className="ghost" onClick={resetMenuForm}>取消編輯</button>}
-          </form>
-          <div className="table-wrap"><table><thead><tr><th>左邊顯示的名稱</th><th>系統代碼</th><th>圖示</th><th>哪些人看得到</th><th>排列順序</th><th>顯示</th><th>管理</th></tr></thead><tbody>
-            {(()=>{const menuRows:ReactNode[]=[];const walk=(parentId:string|null,depth:number)=>{sortedMenuSiblings(parentId).forEach((item,index,siblings)=>{menuRows.push(<tr key={item.id}><td style={{paddingLeft:16+depth*22}}><strong>{item.label}</strong>{item.module_id&&<span className="muted">（模組）</span>}</td><td>{item.route_key}</td><td>{(()=>{const c=iconChoices.find(x=>x.name===item.icon);const I=c?.Icon??Folder;return <span className="icon-with-label"><I size={16}/>{c?.label??item.icon}</span>;})()}</td><td>{item.visibility_roles.map(r=>roleLabels[r]??r).join("、")}</td><td><div className="row-actions"><button type="button" disabled={index===0} onClick={()=>moveMenuItem(item,-1)}>↑</button><span>{item.sort_order}</span><button type="button" disabled={index===siblings.length-1} onClick={()=>moveMenuItem(item,1)}>↓</button></div></td><td><input type="checkbox" checked={item.is_enabled} onChange={e=>updateMenuItem(item.id,{is_enabled:e.target.checked})}/></td><td><div className="row-actions"><button type="button" onClick={()=>editMenuItem(item)}>編輯</button><button type="button" className="danger-text" onClick={()=>deleteMenuItem(item)}>刪除</button></div></td></tr>);walk(item.id,depth+1);});};walk(null,0);return menuRows;})()}
-          </tbody></table>{menuItems.length===0&&<p className="muted">尚無選單項目，左側暫以預設選單顯示；新增後即改依此設定。</p>}</div>
-        </div>
-
-        <div className="section"><div className="section-title"><div><h2>模組設定</h2><p className="muted">選擇模組後設定頁面版型、表格欄位、按鈕開關、自訂欄位與角色權限。</p></div></div>
-          <label>設定所屬模組<Req/><select value={configModuleId??""} onChange={e=>setSelectedConfigModuleId(e.target.value)}>{systemModules.map(m=><option key={m.id} value={m.id}>{m.title}（{m.module_key}）</option>)}</select></label>
+        <div className="section"><div className="section-title"><div><h2>內容區域設定</h2><p className="muted">選一個放內容的區域，設定它的頁面版型、表格欄位、按鈕開關與角色權限（群組標題沒有內容，不用設定）。</p></div></div>
+          <label>選擇內容區域<Req/><select value={configModuleId??""} onChange={e=>setSelectedConfigModuleId(e.target.value)}>{systemModules.map(m=><option key={m.id} value={m.id}>{m.title}（{m.module_key}）</option>)}</select></label>
           {configModule&&<div className="panel config-panel"><h2>頁面版型：{configModule.title}</h2>
             <div className="form-grid">
               <label>版型<Req/><select value={pageDraft.layout} onChange={e=>setPageDraft({...pageDraft,layout:e.target.value as PageConfig["layout"]})}><option value="cards">卡片</option><option value="table">表格</option><option value="steps">步驟導覽</option></select></label>
               <div className="check-group"><span>按鈕與搜尋</span>
-                <label className="check-label"><input type="checkbox" checked={pageDraft.showSearch} onChange={e=>setPageDraft({...pageDraft,showSearch:e.target.checked})}/> 顯示模組搜尋</label>
+                <label className="check-label"><input type="checkbox" checked={pageDraft.showSearch} onChange={e=>setPageDraft({...pageDraft,showSearch:e.target.checked})}/> 顯示這個區域的搜尋框</label>
                 <label className="check-label"><input type="checkbox" checked={pageDraft.allowCreate} onChange={e=>setPageDraft({...pageDraft,allowCreate:e.target.checked})}/> 允許新增</label>
                 <label className="check-label"><input type="checkbox" checked={pageDraft.allowEdit} onChange={e=>setPageDraft({...pageDraft,allowEdit:e.target.checked})}/> 允許編輯</label>
                 <label className="check-label"><input type="checkbox" checked={pageDraft.allowDelete} onChange={e=>setPageDraft({...pageDraft,allowDelete:e.target.checked})}/> 允許刪除</label>
@@ -547,7 +558,7 @@ export default function App(){
           </div>}
         </div>
 
-        <div className="section"><div className="section-title"><div><h2>自訂欄位管理</h2><p className="muted">欄位會自動套用於「{configModule?.title??""}」的新增／編輯表單，值儲存在每筆內容的 custom_data。</p></div></div>
+        <div className="section"><div className="section-title"><div><h2>自訂欄位管理</h2><p className="muted">欄位會自動出現在「{configModule?.title??""}」的新增／編輯表單裡，每筆內容填的值會存起來。</p></div></div>
           <form className="form-grid" onSubmit={saveCustomField}>
             <label>欄位名稱<Req/><input value={fieldLabel} onChange={e=>setFieldLabel(e.target.value)} required placeholder="例如：客戶姓名"/></label>
             <label>欄位代碼<Req/><input value={fieldKey} onChange={e=>setFieldKey(e.target.value)} required placeholder="例如：customer_name"/></label>
@@ -562,20 +573,40 @@ export default function App(){
           </tbody></table>{configFields.length===0&&<p className="muted">目前模組尚無自訂欄位。</p>}</div>
         </div>
 
-        <div className="section"><div className="section-title"><div><h2>功能模組清單</h2><p className="muted">可改名、改圖示、調整說明與排序、啟用／停用；停用後左側選單與內容頁一併隱藏。自己新增的區域可以真的刪除（會連內容一起刪、無法復原）；系統內建區域不能刪除，只能停用。</p></div></div>
-          <div className="table-wrap"><table><thead><tr><th>名稱</th><th>模組代碼</th><th>圖示</th><th>說明</th><th>版型</th><th>排序</th><th>啟用</th><th>刪除</th></tr></thead><tbody>
-            {systemModules.map(m=><tr key={m.id}><td><input value={m.title} onChange={e=>setSystemModules(prev=>prev.map(x=>x.id===m.id?{...x,title:e.target.value}:x))} onBlur={e=>updateModule(m.id,{title:e.target.value})}/></td><td><small className="muted">{m.module_key}</small></td><td><IconPicker compact value={m.icon} onChange={name=>updateModule(m.id,{icon:name})}/></td><td><input value={m.description} onChange={e=>setSystemModules(prev=>prev.map(x=>x.id===m.id?{...x,description:e.target.value}:x))} onBlur={e=>updateModule(m.id,{description:e.target.value})}/></td><td>{normalizePageConfig(m.page_config).layout}</td><td><input type="number" value={m.sort_order} onChange={e=>setSystemModules(prev=>prev.map(x=>x.id===m.id?{...x,sort_order:Number(e.target.value)}:x))} onBlur={e=>updateModule(m.id,{sort_order:Number(e.target.value)})}/></td><td><input type="checkbox" checked={m.is_enabled} onChange={e=>updateModule(m.id,{is_enabled:e.target.checked})}/></td><td>{(m.is_system||coreModuleKeys.includes(m.module_key))?<span className="muted">系統內建，不能刪除，只能停用</span>:<button type="button" className="danger-text" onClick={()=>openDeleteModule(m)}>刪除</button>}</td></tr>)}
-          </tbody></table></div>
+        <div className="section"><div className="section-title"><div><h2>區域清單</h2><p className="muted">左邊所有區域都在這裡，一行一個，縮排的是支線。直接改名稱、點圖示換圖案、用 ↑↓ 調順序、勾選顯示或隱藏、勾選哪些人看得到、選「放在哪裡」搬位置。自己新增的內容區域可以真的刪除（連內容一起刪、無法復原）；群組標題刪除只刪標題，支線會搬到上一層；系統內建區域和系統頁面不能刪除，只能隱藏。</p></div></div>
+          <div className="table-wrap"><table><thead><tr><th>左邊顯示的名稱</th><th>種類</th><th>圖示</th><th>放在哪裡</th><th>哪些人看得到</th><th>順序</th><th>顯示</th><th>刪除</th></tr></thead><tbody>
+            {(()=>{const rows:ReactNode[]=[];const layoutLabel=(m:SystemModule)=>({cards:"卡片版型",table:"表格版型",steps:"步驟版型"} as Record<string,string>)[normalizePageConfig(m.page_config).layout];
+            const walk=(parentId:string|null,depth:number,seen:Set<string>)=>{sortedMenuSiblings(parentId).filter(item=>!seen.has(item.id)).forEach((item,index,siblings)=>{
+              const mod=item.module_id?systemModules.find(m=>m.id===item.module_id):undefined;
+              const isBuiltinPage=!!builtinRoutes[item.route_key]&&!mod;
+              const isGroup=!mod&&!isBuiltinPage;
+              const isCore=!!mod&&(mod.is_system||coreModuleKeys.includes(mod.module_key));
+              rows.push(<tr key={item.id}>
+                <td style={{paddingLeft:16+depth*22}}><input key={item.label} defaultValue={item.label} onBlur={e=>renameArea(item,e.target.value)}/><div><small className="muted">{item.route_key}{mod?`・${layoutLabel(mod)}`:""}</small></div>{mod&&<input key={mod.description} defaultValue={mod.description} placeholder="區域說明（可不填）" onBlur={e=>{if(e.target.value!==mod.description)updateModule(mod.id,{description:e.target.value});}}/>}</td>
+                <td>{isGroup?"群組標題":isBuiltinPage?"系統頁面":isCore?"內建區域":"內容區域"}</td>
+                <td><IconPicker compact value={item.icon} onChange={name=>changeAreaIcon(item,name)}/></td>
+                <td>{isBuiltinPage?<span className="muted">系統頁面固定在最上層，不能搬成支線</span>:<select value={item.parent_id??""} onChange={e=>moveAreaParent(item,e.target.value)}><option value="">最上層（左邊直接顯示）</option>{menuParentOptions(item.id).map(o=><option key={o.id} value={o.id}>放在「{o.label.trim().replace(/^└ /,"")}」底下（支線）</option>)}</select>}</td>
+                <td><div className="check-group">{allRoles.map(role=><label key={role} className="check-label"><input type="checkbox" checked={item.visibility_roles.includes(role)} onChange={e=>toggleAreaRole(item,role,e.target.checked)}/> {roleLabels[role]}</label>)}</div></td>
+                <td><div className="row-actions"><button type="button" disabled={index===0} onClick={()=>moveMenuItem(item,-1)}>↑</button><button type="button" disabled={index===siblings.length-1} onClick={()=>moveMenuItem(item,1)}>↓</button></div></td>
+                <td><input type="checkbox" checked={item.is_enabled} onChange={e=>toggleAreaVisible(item,e.target.checked)}/></td>
+                <td>{isBuiltinPage||isCore?<span className="muted">系統內建，不能刪除，只能隱藏</span>:isGroup?<button type="button" className="danger-text" onClick={()=>deleteGroupTitle(item)}>刪除標題</button>:mod?<button type="button" className="danger-text" onClick={()=>openDeleteModule(mod)}>刪除</button>:<span className="muted">—</span>}</td>
+              </tr>);
+              walk(item.id,depth+1,new Set([...seen,item.id]));
+            });};
+            walk(null,0,new Set());
+            systemModules.filter(m=>!menuItems.some(x=>x.module_id===m.id)).forEach(m=>{rows.push(<tr key={"orphan-"+m.id}><td><strong>{m.title}</strong><div><small className="muted">{m.module_key}・左邊目前沒有入口</small></div></td><td>內容區域</td><td colSpan={4}><span className="muted">這個區域還在，但左邊看不到。</span></td><td><button type="button" onClick={()=>restoreOrphanModule(m)}>加回左邊</button></td><td>{(m.is_system||coreModuleKeys.includes(m.module_key))?<span className="muted">系統內建，不能刪除</span>:<button type="button" className="danger-text" onClick={()=>openDeleteModule(m)}>刪除</button>}</td></tr>);});
+            return rows;})()}
+          </tbody></table>{menuItems.length===0&&<p className="muted">左邊目前沒有任何區域，請用上面「新增區域」建立。</p>}</div>
         </div>
         </>}
  {tab==="settings"&&<><div className="page-heading"><div><p className="eyebrow">PREFERENCES</p><h1>個人設定</h1><p className="muted">設定只會套用於目前帳號。</p></div></div><div className="settings-grid"><div className="panel"><h2>顯示主題</h2><p className="muted">選擇工作中心的顯示方式。</p><div className="choice-row"><button className={!dark?"choice selected":"choice"} onClick={()=>{setDark(false);savePreferences({theme:"light"});}}><Sun/> 白底主題</button><button className={dark?"choice selected":"choice"} onClick={()=>{setDark(true);savePreferences({theme:"dark"});}}><Moon/> 黑底主題</button></div></div><div className="panel"><h2>全域字體大小</h2><p className="muted">調整 html 根字級，全站文字等比例縮放。</p><input type="range" min="0.8" max="1.4" step="0.05" value={fontScale} onChange={e=>setFontScale(Number(e.target.value))} onMouseUp={()=>savePreferences({font_scale:fontScale})} onTouchEnd={()=>savePreferences({font_scale:fontScale})} onBlur={()=>savePreferences({font_scale:fontScale})}/><strong>{Math.round(fontScale*100)}%</strong></div><div className="panel"><h2>資訊卡片密度</h2><p className="muted">設定卡片排列密度。</p><select value={grid} onChange={e=>{setGrid(e.target.value);savePreferences({card_grid:e.target.value});}}>{["2x2","3x3","4x4","5x5"].map(v=><option key={v}>{v}</option>)}</select></div><div className="panel"><h2>帳號資訊</h2><p>{profile.chinese_name}({profile.english_name})</p><p className="muted">登入帳號：{profile.username}</p><span className="status active">帳號啟用中</span></div>{isManager&&<div className="panel"><h2>附件儲存空間</h2><p className="muted">建立私有附件空間；允許圖片、PDF、Office 文件與文字檔，單檔上限 10 MB。不允許 MP3／MP4。</p><button className="primary" onClick={setupAttachmentStorage} disabled={storageSetupBusy}>{storageSetupBusy?"設定中…":"初始化附件儲存空間"}</button></div>}</div></>}
-        {!activeModule&&!builtinRoutes[tab]&&<div className="empty"><CircleHelp size={26}/><strong>此選單尚未連結功能</strong><span>請主管至系統控制台的「選單管理」將此項目連結到模組或內建頁面，或在其下新增子項目。</span></div>}
+        {!activeModule&&!builtinRoutes[tab]&&<div className="empty"><CircleHelp size={26}/><strong>此選單尚未連結功能</strong><span>這是群組標題，自己沒有內容。請點它旁邊的箭頭展開支線，或請主管在系統控制台的「新增區域」把支線建在它底下。</span></div>}
         {!isManager&&["supervisor","accounts","audit","system"].includes(tab)&&<div className="empty"><Shield size={26}/><strong>此頁面僅限處長與經理</strong><span>如需存取請聯絡主管調整選單可見角色與權限。</span></div>}
       </div>
     </main>
     {showForm&&activeModule&&<div className="modal-backdrop"><form className="modal" onSubmit={saveContent}><div className="modal-head"><h2>{editing?"編輯內容":"新增內容"}</h2><button type="button" className="icon-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>標題<Req/><input name="title" required defaultValue={editing?.title}/></label><label>部門<Req/><select name="department_id" defaultValue={editing?.department_id??profile.department_id??"dept_1"}>{(isManager?Object.entries(deptLabels):Object.entries(deptLabels).filter(([v])=>v===profile.department_id)).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label><label>摘要<input name="summary" defaultValue={editing?.summary??""}/></label>{(activeModule==="onboarding"||activePageConfig.layout==="steps")&&<><label>步驟代碼<input name="step_code" placeholder="例如：01、02、03" defaultValue={editing?.step_code??""}/></label><label>步驟排序<input name="sort_order" type="number" min="1" step="1" defaultValue={editing?.sort_order??1}/></label></>}{activeModule==="sop"&&<><label>版本號<input name="version" placeholder="例如：v1.0" defaultValue={editing?.version??""}/></label><label>生效日期<input name="effective_date" type="date" defaultValue={editing?.effective_date??""}/></label><label>適用階段<input name="stage" placeholder="例如：成交 30 天內／網訊工單" defaultValue={editing?.stage??""}/></label></>}<label>內容摘要／純文字<textarea name="content" rows={4} defaultValue={editing?.content??""}/></label><BlockEditor initialValue={editing?.blocks??[]}/>{activeFields.map(field=><label key={field.id}>{field.label}{field.is_required?<Req/>:null}{field.field_type==="textarea"?<textarea name={"custom_"+field.field_key} rows={3} required={field.is_required} defaultValue={String(editing?.custom_data?.[field.field_key]??"")}/>:field.field_type==="select"?<select name={"custom_"+field.field_key} required={field.is_required} defaultValue={String(editing?.custom_data?.[field.field_key]??"")}><option value="">請選擇</option>{field.options.map(option=><option key={option} value={option}>{option}</option>)}</select>:field.field_type==="checkbox"?<input name={"custom_"+field.field_key} type="checkbox" required={field.is_required} defaultChecked={Boolean(editing?.custom_data?.[field.field_key])}/>:<input name={"custom_"+field.field_key} type={field.field_type==="number"?"number":field.field_type==="date"?"date":field.field_type==="url"?"url":"text"} required={field.is_required} defaultValue={String(editing?.custom_data?.[field.field_key]??"")}/>}</label>)}<label>標籤（以逗號分隔）<input name="tags" defaultValue={editing?.tags?.join(", ")}/></label><label>附件（圖片／PDF／Office／文字，單檔上限 10 MB）<input name="attachments" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"/></label><label>連結網址（Google 試算表／表單／外部參考）<input name="reference_url" type="url" placeholder="https://…" defaultValue={editing?.reference_url??""}/></label><label>分類／備註<input name="reference_note" placeholder="例如：業績表單、排班" defaultValue={editing?.reference_note??""}/></label>{activeModule==="announcement"&&<><label>開始日期<input name="start_date" type="date" defaultValue={editing?.start_date??""}/></label><label>結束日期<input name="end_date" type="date" defaultValue={editing?.end_date??""}/></label><label>會議日期（會議紀錄適用）<input name="meeting_date" type="date" defaultValue={editing?.meeting_date??""}/></label><label>決議摘要<textarea name="resolution_summary" rows={3} defaultValue={editing?.resolution_summary??""}/></label></>}<label>狀態<Req/><select name="status" defaultValue={editing?.status??"ongoing"}><option value="ongoing">進行中</option><option value="upcoming">尚未開始</option><option value="expired">已過期</option></select></label><label className="check-label"><input type="checkbox" name="is_pinned" defaultChecked={editing?.is_pinned}/> 置頂</label><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setShowForm(false)}>取消</button><button className="primary" disabled={busy}>儲存</button></div></form></div>}
     {showSupervisorForm&&tab==="supervisor"&&<div className="modal-backdrop"><form className="modal" onSubmit={saveSupervisor}><div className="modal-head"><h2>{editing?"編輯主管公告":"新增主管公告"}</h2><button type="button" className="icon-btn" onClick={()=>setShowSupervisorForm(false)}><X/></button></div><label>標題<Req/><input name="title" required defaultValue={editing?.title}/></label><label>部門<Req/><select name="department_id" defaultValue={editing?.department_id??"dept_1"}>{Object.entries(deptLabels).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label><label>公告內容<textarea name="content" rows={7} defaultValue={editing?.content??""}/></label><label>開始日期<input name="start_date" type="date" defaultValue={editing?.start_date??""}/></label><label>結束日期<input name="end_date" type="date" defaultValue={editing?.end_date??""}/></label><label>標籤（以逗號分隔）<input name="tags" defaultValue={editing?.tags?.join(", ")}/></label><label>附件（圖片／PDF／Office／文字，單檔上限 10 MB）<input name="attachments" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"/></label><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setShowSupervisorForm(false)}>取消</button><button className="primary" disabled={busy}>儲存</button></div></form></div>}
-    {deleteModuleTarget&&<div className="modal-backdrop"><div className="modal"><div className="modal-head"><h2>真的刪除「{deleteModuleTarget.module.title}」？</h2><button type="button" className="icon-btn" onClick={()=>setDeleteModuleTarget(null)}><X/></button></div><p className="muted">這是永久刪除，刪了就救不回來。會一併刪除：裡面 {deleteModuleTarget.contentCount} 筆內容、{deleteModuleTarget.fieldCount} 個自訂欄位、這個區域的權限設定、左邊 {deleteModuleTarget.menuCount} 個入口{deleteModuleTarget.childMenuCount?`和它底下 ${deleteModuleTarget.childMenuCount} 個支線入口`:""}。刪除紀錄會留在「操作紀錄」裡。如果只是暫時不想看到，取消後改用停用就好。</p><label>請輸入區域名稱「{deleteModuleTarget.module.title}」確認刪除<Req/><input value={deleteModuleConfirmName} onChange={e=>setDeleteModuleConfirmName(e.target.value)} placeholder={deleteModuleTarget.module.title}/></label><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setDeleteModuleTarget(null)}>取消</button><button type="button" className="primary danger-btn" disabled={busy||deleteModuleConfirmName.trim()!==deleteModuleTarget.module.title} onClick={confirmDeleteModule}>永久刪除</button></div></div></div>}
+    {deleteModuleTarget&&<div className="modal-backdrop"><div className="modal"><div className="modal-head"><h2>真的刪除「{deleteModuleTarget.module.title}」？</h2><button type="button" className="icon-btn" onClick={()=>setDeleteModuleTarget(null)}><X/></button></div><p className="muted">這是永久刪除，刪了就救不回來。會一併刪除：裡面 {deleteModuleTarget.contentCount} 筆內容、{deleteModuleTarget.fieldCount} 個自訂欄位、這個區域的權限設定、左邊 {deleteModuleTarget.menuCount} 個入口{deleteModuleTarget.childMenuCount?`和它底下 ${deleteModuleTarget.childMenuCount} 個支線入口`:""}。刪除紀錄會留在「操作紀錄」裡。如果只是暫時不想看到，取消後在區域清單取消勾選「顯示」隱藏就好。</p><label>請輸入區域名稱「{deleteModuleTarget.module.title}」確認刪除<Req/><input value={deleteModuleConfirmName} onChange={e=>setDeleteModuleConfirmName(e.target.value)} placeholder={deleteModuleTarget.module.title}/></label><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setDeleteModuleTarget(null)}>取消</button><button type="button" className="primary danger-btn" disabled={busy||deleteModuleConfirmName.trim()!==deleteModuleTarget.module.title} onClick={confirmDeleteModule}>永久刪除</button></div></div></div>}
     {accountForm&&<div className="modal-backdrop"><form className="modal" onSubmit={createAccount}><div className="modal-head"><h2>建立同仁帳號</h2><button type="button" className="icon-btn" onClick={()=>setAccountForm(false)}><X/></button></div><label>登入帳號（英文字母與數字）<Req/><input name="username" pattern="[A-Za-z0-9]+" autoComplete="off" required/></label><label>初始密碼（至少 6 碼）<Req/><input name="password" type="password" minLength={6} required/></label><label>中文姓名<Req/><input name="chinese_name" required/></label><label>英文姓名<Req/><input name="english_name" required/></label><label>職務<Req/><select name="role"><option value="business">業務</option><option value="sdr">SDR</option><option value="manager">經理</option><option value="director">處長</option></select></label><label>部門<Req/><select name="department_id"><option value="dept_1">業務一部</option><option value="dept_2">業務二部</option><option value="dept_6">業務六部</option></select></label><p className="muted tiny">處長帳號會自動設定為不隸屬單一部門。</p><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setAccountForm(false)}>取消</button><button className="primary" disabled={busy}>建立帳號</button></div></form></div>}
     {editingAccount&&<div className="modal-backdrop"><form className="modal" onSubmit={submitEditAccount}><div className="modal-head"><h2>編輯帳號</h2><button type="button" className="icon-btn" onClick={()=>setEditingAccount(null)}><X/></button></div><label>登入帳號（英文字母與數字）<Req/><input name="username" pattern="[A-Za-z0-9]+" defaultValue={editingAccount.username} required/></label><label>中文姓名<Req/><input name="chinese_name" defaultValue={editingAccount.chinese_name} required/></label><label>英文姓名<Req/><input name="english_name" defaultValue={editingAccount.english_name} required/></label><label>職務<Req/><select name="role" defaultValue={editingAccount.role}><option value="business">業務</option><option value="sdr">SDR</option><option value="manager">經理</option><option value="director">處長</option></select></label><label>部門<Req/><select name="department_id" defaultValue={editingAccount.department_id??"dept_1"}><option value="dept_1">業務一部</option><option value="dept_2">業務二部</option><option value="dept_6">業務六部</option></select></label><p className="muted tiny">處長帳號會自動設定為不隸屬單一部門。</p><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setEditingAccount(null)}>取消</button><button className="primary" disabled={busy}>儲存</button></div></form></div>}
     {resetAccount&&<div className="modal-backdrop"><form className="modal" onSubmit={submitResetPassword}><div className="modal-head"><h2>重設密碼</h2><button type="button" className="icon-btn" onClick={()=>setResetAccount(null)}><X/></button></div><p className="muted">{resetAccount.chinese_name}({resetAccount.english_name})</p><label>新密碼（至少 6 碼）<Req/><input name="password" type="password" minLength={6} autoComplete="new-password" required/></label><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setResetAccount(null)}>取消</button><button className="primary" disabled={busy}>重設密碼</button></div></form></div>}
