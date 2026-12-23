@@ -59,3 +59,14 @@ td input[type=number]{width:84px}
 .topbar .filter-select,.topbar .filter-date{height:44px;font-size:0.875rem;max-width:160px}
 @media(max-width:1100px){.searchbox{width:min(340px,32vw)}.top-actions{margin-right:0}}
 @media(max-width:720px){.topbar{height:68px}.searchbox{position:static;transform:none;width:min(55vw,300px)}.searchbox input{height:40px;font-size:0.9375rem}.top-actions{margin-right:0}.topbar .filter-select{height:40px}}
+
+/* 圖示格子點選（2026-12-23） */
+.icon-picker-field{display:grid;gap:7px;font-size:.6875rem;color:var(--muted)}
+.icon-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.icon-cell{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--muted);font-size:.625rem}
+.icon-cell:hover{border-color:var(--accent);color:var(--text)}
+.icon-cell.selected{border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:700;padding:9px 3px}
+.icon-picker.compact{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;min-width:220px}
+.icon-picker.compact .icon-cell{padding:6px 2px;font-size:.5625rem;border-radius:8px}
+.icon-picker.compact .icon-cell.selected{padding:5px 1px}
+.icon-with-label{display:inline-flex;align-items:center;gap:6px}
