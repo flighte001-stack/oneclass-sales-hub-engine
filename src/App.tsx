@@ -64,6 +64,7 @@ export default function App(){
   const [fieldRequired,setFieldRequired]=useState(false);
   const [editingFieldId,setEditingFieldId]=useState<string|null>(null);
   const [moduleTitle,setModuleTitle]=useState("");
+  const [moduleParentId,setModuleParentId]=useState("");
   const [moduleDescription,setModuleDescription]=useState("");
   const [auditLogs,setAuditLogs]=useState<any[]>([]);
   const [bookmarkedIds,setBookmarkedIds]=useState<string[]>([]);
@@ -125,23 +126,34 @@ export default function App(){
     setRolePermissions((perms.data??[]) as RolePermission[]);
   },[profile]);
   useEffect(()=>{if(profile)loadSystemModules().catch(e=>setNotice(errorText(e)));},[profile,loadSystemModules]);
+  const menuParentOptions=(excludeId?:string)=>{
+    const excluded=new Set<string>();
+    if(excludeId){excluded.add(excludeId);const walk=(pid:string)=>menuItems.filter(m=>m.parent_id===pid).forEach(m=>{excluded.add(m.id);walk(m.id);});walk(excludeId);}
+    const out:{id:string;label:string}[]=[];
+    const walk=(parentId:string|null,depth:number)=>{menuItems.filter(m=>(m.parent_id??null)===parentId&&!excluded.has(m.id)).sort((a,b)=>a.sort_order-b.sort_order||a.label.localeCompare(b.label)).forEach(m=>{out.push({id:m.id,label:`${"　".repeat(depth)}${depth?"└ ":""}${m.label}`});walk(m.id,depth+1);});};
+    walk(null,0);return out;
+  };
   const createSystemModule=async(e:FormEvent)=>{
     e.preventDefault();if(!isManager)return;
     const taken=new Set([...Object.keys(builtinRoutes),...systemModules.map(m=>m.module_key),...menuItems.map(m=>m.route_key)]);
     const key=uniqueModuleKey(moduleTitle,taken);
     setBusy(true);let createdId:string|null=null;
     try{
+      const parentId=moduleParentId||null;
       const sortOrder=Math.max(0,...systemModules.map(m=>m.sort_order),...menuItems.map(m=>m.sort_order))+10;
+      const menuSortOrder=Math.max(0,...menuItems.filter(m=>(m.parent_id??null)===parentId).map(m=>m.sort_order))+10;
       const {data,error}=await supabase.from("system_modules").insert({module_key:key,title:moduleTitle.trim(),description:moduleDescription.trim(),icon:moduleIcon,sort_order:sortOrder,page_config:defaultPageConfig,created_by:profile?.id,updated_by:profile?.id}).select("*").single();
       if(error)throw error;createdId=data.id;
-      const {error:menuError}=await supabase.from("system_menu_items").insert({label:data.title,route_key:key,module_id:data.id,icon:moduleIcon,sort_order:sortOrder,visibility_roles:[...allRoles]});
+      const {error:menuError}=await supabase.from("system_menu_items").insert({label:data.title,route_key:key,module_id:data.id,parent_id:parentId,icon:moduleIcon,sort_order:menuSortOrder,visibility_roles:[...allRoles]});
       if(menuError)throw menuError;
       const perms=allRoles.map(role=>({role,module:key,can_read:true,can_create:true,can_update:true,can_delete:true}));
       const {error:permError}=await supabase.from("role_permissions").insert(perms);
       if(permError)throw permError;
-      setModuleTitle("");setModuleDescription("");setModuleIcon("Folder");
+      const parentLabel=parentId?menuItems.find(m=>m.id===parentId)?.label:"";
+      if(parentId)setExpandedMenus(prev=>({...prev,[parentId]:true}));
+      setModuleTitle("");setModuleDescription("");setModuleIcon("Folder");setModuleParentId("");
       await loadSystemModules();setSelectedConfigModuleId(data.id);
-      setNotice(`模組「${data.title}」已建立（代碼 ${key}），已加入左側選單，可立即新增內容。`);
+      setNotice(parentLabel?`模組「${data.title}」已建立（代碼 ${key}），已放在「${parentLabel}」底下成為支線，點左邊「${parentLabel}」旁的箭頭展開就能看到，可立即新增內容。`:`模組「${data.title}」已建立（代碼 ${key}），已加入左側選單，可立即新增內容。`);
     }catch(err){
       if(createdId)await supabase.from("system_modules").delete().eq("id",createdId);
       setNotice(errorText(err));
@@ -409,15 +421,17 @@ export default function App(){
     const Icon=iconMap[item.icon]??Folder;
     const children=menuChildren(item.id);
     const expanded=expandedMenus[item.id]!==false;
+    const hasActiveChild=(()=>{const walk=(pid:string):boolean=>menuChildren(pid).some(c=>c.route_key===tab||walk(c.id));return walk(item.id);})();
     return <div key={item.id}>
       <div className="nav-row" style={{paddingLeft:depth*16}}>
-        <button className={tab===item.route_key?"nav-item active":"nav-item"} onClick={()=>openMenuItem(item)}><Icon size={18}/><span>{item.label}</span>{tab===item.route_key&&<ChevronRight size={15}/>}</button>
+        <button className={tab===item.route_key?"nav-item active":hasActiveChild?"nav-item parent-active":"nav-item"} onClick={()=>openMenuItem(item)}><Icon size={18}/><span>{item.label}</span>{tab===item.route_key&&<ChevronRight size={15}/>}</button>
         {children.length>0&&<button className="nav-toggle" aria-label={expanded?"收合子選單":"展開子選單"} onClick={()=>setExpandedMenus(prev=>({...prev,[item.id]:!expanded}))}>{expanded?"▾":"▸"}</button>}
       </div>
       {expanded&&children.length>0&&renderMenu(item.id,depth+1)}
     </div>;
   });
   const fallbackNav:[Tab,string,typeof LayoutDashboard][]=[["dashboard","總覽",LayoutDashboard],...systemModules.filter(m=>m.is_enabled).map(m=>[m.module_key,m.title,iconMap[m.icon]??Folder] as [Tab,string,typeof LayoutDashboard]),...(isManager?[["supervisor","主管公告區",Shield],["accounts","帳號管理",Users],["audit","操作紀錄",Activity],["system","系統控制台",Settings]] as [Tab,string,typeof LayoutDashboard][]:[]),["favorites","我的收藏",Bookmark],["settings","個人設定",Settings]];
+  useEffect(()=>{const cur=menuItems.find(m=>m.route_key===tab);if(!cur)return;const ancestors:string[]=[];let pid=cur.parent_id;while(pid){ancestors.push(pid);pid=menuItems.find(m=>m.id===pid)?.parent_id??null;}if(ancestors.length)setExpandedMenus(prev=>{const next={...prev};let changed=false;ancestors.forEach(id=>{if(next[id]===false){next[id]=true;changed=true;}});return changed?next:prev;});},[tab,menuItems]);
   const currentLabel=menuItems.find(m=>m.route_key===tab)?.label??builtinRoutes[tab]??systemModules.find(m=>m.module_key===tab)?.title??tab;
   return <div className={`${dark?"app dark":"app light"} grid-${grid}`} style={{"--font-scale":fontScale} as CSSProperties}>
     <aside className={mobileNav?"sidebar open":"sidebar"}><div className="brand"><div className="brand-mark small">O</div><div><strong>OneClass</strong><span>SALES HUB ENGINE</span></div><button className="icon-btn mobile-close" onClick={()=>setMobileNav(false)}><X size={18}/></button></div>
@@ -444,9 +458,13 @@ export default function App(){
         {tab==="audit"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">AUDIT TRAIL</p><h1>操作紀錄</h1><p className="muted">最近 100 筆異動。內容、主管公告、模組、選單、自訂欄位、權限與本人偏好可回溯；帳號異動僅記錄、不回溯。</p></div><button className="ghost" onClick={()=>loadAuditLogs()}>重新整理</button></div><div className="table-wrap"><table><thead><tr><th>時間</th><th>操作</th><th>資料表</th><th>目標 ID</th><th>操作者 ID</th><th>變更內容</th><th>回溯</th></tr></thead><tbody>{auditLogs.map(log=><tr key={log.id}><td>{new Date(log.changed_at).toLocaleString("zh-TW")}</td><td>{log.action}</td><td>{log.target_table}</td><td>{log.target_id}</td><td>{log.changed_by??"系統"}</td><td><details><summary>檢視</summary><pre className="audit-json">{JSON.stringify({before:log.before_json,after:log.after_json},null,2)}</pre></details></td><td>{(["content_items","supervisor_announcements","system_modules","system_menu_items","system_custom_fields","role_permissions"].includes(log.target_table)||(log.target_table==="user_preferences"&&log.changed_by===profile.id))&&["insert","update","delete"].includes(log.action)?<button className="danger-text" onClick={()=>rollbackAudit(log)}>回復</button>:<span className="muted">—</span>}</td></tr>)}</tbody></table></div></>}
         {tab==="system"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">SYSTEM BUILDER</p><h1>系統控制台</h1><p className="muted">左側選單、模組、頁面版型、自訂欄位與權限都儲存在資料庫，調整後立即生效，不需修改程式碼。</p></div></div>
 
-        <div className="panel"><h2>新增功能模組</h2><p className="muted">只要填功能名稱就好，代碼系統會自動產生（例如「報價管理」→ quotation_management）。建立後自動加入左側選單、套用預設權限與卡片版型，可立即新增內容；之後可在下方調整版型、欄位與權限。這裡是「蓋一間新房間」；下方「選單管理」只是調整左邊門牌的名稱、順序和誰看得到，不會新增功能。</p>
+        <div className="panel"><h2>新增功能模組</h2><p className="muted">只要填功能名稱就好，代碼系統會自動產生（例如「報價管理」→ quotation_management）。建立後自動加入左側選單（可以選放在最上層，或放在某個區域底下成為支線）、套用預設權限與卡片版型，可立即新增內容；之後可在下方調整版型、欄位與權限。這裡是「蓋一間新房間」；下方「選單管理」只是調整左邊門牌的名稱、順序和誰看得到，不會新增功能。</p>
           <form className="form-grid" onSubmit={createSystemModule}>
             <label>功能名稱<Req/><input value={moduleTitle} onChange={e=>setModuleTitle(e.target.value)} placeholder="例如：報價管理" required/></label>
+            <label>放在哪裡<Req/><select value={moduleParentId} onChange={e=>setModuleParentId(e.target.value)}>
+              <option value="">最上層（左邊直接顯示）</option>
+              {menuParentOptions().map(o=><option key={o.id} value={o.id}>放在「{o.label.trim().replace(/^└ /,"")}」底下（支線）</option>)}
+            </select></label>
             <div className="wide icon-picker-field"><span>圖示（點選圖案）</span><IconPicker value={moduleIcon} onChange={setModuleIcon}/></div>
             <label className="wide">功能說明<input value={moduleDescription} onChange={e=>setModuleDescription(e.target.value)} placeholder="描述這個模組的用途"/></label>
             <button className="primary" type="submit" disabled={busy||!moduleTitle.trim()}><Plus size={16}/>建立模組並加入左側選單</button>
@@ -463,9 +481,9 @@ export default function App(){
             </select></label>
             <label>系統代碼（自動產生，不用填）<input value={menuForm.route_key&&menuForm.route_key!=="__custom"?menuForm.route_key:"儲存時依名稱自動產生"} readOnly disabled/></label>
             <div className="wide icon-picker-field"><span>圖示（點選圖案）</span><IconPicker value={menuForm.icon} onChange={name=>setMenuForm({...menuForm,icon:name})}/></div>
-            <label>放在哪個群組下面<select value={menuForm.parent_id} onChange={e=>setMenuForm({...menuForm,parent_id:e.target.value})}>
+            <label>放在哪個區域／群組下面（支線）<select value={menuForm.parent_id} onChange={e=>setMenuForm({...menuForm,parent_id:e.target.value})}>
               <option value="">不放群組，直接顯示在左邊</option>
-              {menuItems.filter(m=>m.id!==editingMenuId&&!(editingMenuId&&menuDescendants(editingMenuId).includes(m.id))).map(m=><option key={m.id} value={m.id}>{m.label}</option>)}
+              {menuParentOptions(editingMenuId??undefined).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
             </select></label>
             <label>排列順序（數字越小越上面）<input type="number" value={menuForm.sort_order} onChange={e=>setMenuForm({...menuForm,sort_order:Number(e.target.value)})}/></label>
             <div className="check-group"><span>哪些人看得到</span>{allRoles.map(role=><label key={role} className="check-label"><input type="checkbox" checked={menuForm.visibility_roles.includes(role)} onChange={e=>setMenuForm({...menuForm,visibility_roles:e.target.checked?[...menuForm.visibility_roles,role]:menuForm.visibility_roles.filter(r=>r!==role)})}/> {roleLabels[role]}</label>)}</div>
