@@ -336,4 +336,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 選單管理「放在哪個區域／群組下面（支線）」父層選項改階層縮排顯示（└），排除自己與子孫防循環（既有邏輯保留）。
 - [x] 左邊選單階層呈現：父層有子項目顯示展開／收合箭頭、子項目縮排（既有）；新增目前所在支線高亮、父層自動展開、父層加 parent-active 強調樣式。
 - [x] 資料庫實測：建測試群組＋支線模組，查核子項目 parent 正確指向群組且 module_id 已連結，測後清理（left_test=0）；正式資料與帳號未動。教學文件同步更新支線做法並修正舊段落（模組代碼／圖示）。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 89bff76，本機 build 通過，線上站 200，線上程式含「放在哪裡／底下（支線）」，新版已部署。
