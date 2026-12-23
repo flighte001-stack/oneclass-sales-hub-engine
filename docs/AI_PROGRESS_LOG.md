@@ -377,4 +377,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 閱讀視窗檔案呈現：連結顯示名稱按鈕＋完整網址；圖片附件縮圖預覽、點開大圖；PDF 附件視窗內 iframe 預覽（可捲動）＋「另開分頁看 PDF」；PPT/Word/Excel/文字檔顯示類型圖示＋檔名＋大小＋「下載／開啟」，白話註明瀏覽器不能直接預覽、不假裝預覽。步驟版型附件同步套用新呈現。
 - [x] 表單標籤白話化：「上傳檔案（圖片／PDF／PPT／Word／Excel，單檔上限 10 MB，可多選；不用上傳就留空）」「連結網址（貼 Google 試算表／表單或任何網址；沒有就留空）」；編輯時顯示已有附件清單、再選檔案是新增不取代。附件儲存空間未初始化時錯誤改白話提示去個人設定初始化（查核：knowledge-attachments bucket 已存在，10MB 上限與允許類型正確）。
 - [x] 實測：本機 build（tsc+vite）通過，bundle 含「點這一列打開完整內容／檔案／連結／另開分頁看 PDF」；附件類型判斷（副檔名＋mime 雙重）涵蓋圖片/PDF/試算表/簡報/文件/文字。正式內容未動。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 6046b30，線上站 200，bundle 含「點這一列打開完整內容／另開分頁看 PDF／檔案／連結」，新版已部署。
