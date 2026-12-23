@@ -343,4 +343,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] Migration 013 已套用新專案：system_modules 加 is_system 標記（onboarding/sop/announcement/links 內建保護，只能停用）；public.delete_system_module RPC 僅 director/manager 可執行，一次刪 content_items、role_permissions、模組（cascade 自訂欄位與選單入口含支線），audit_logs 留 delete_module 彙總紀錄（操作者、時間、模組名稱/代碼、內容/欄位/權限/入口筆數）；before delete trigger 直接刪內建模組也擋下。
 - [x] 選單項目刪除維持真刪（只刪門牌），確認文字白話化（內容保留、支線入口一併拿掉）。
 - [x] 實測（測試資料測後全清、正式資料未動）：建測試模組含 2 筆內容、1 自訂欄位、2 權限列、入口+支線入口，經理身分 RPC 刪除回報各筆數正確，查核模組/內容/選單/權限皆 0，audit delete_module 有紀錄且操作者正確；業務測試帳號刪除被擋（只有處長與經理）；內建模組 RPC 與直接 delete 皆被擋，4 個內建模組完好。本機 build（tsc+vite）通過。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit b485c50，線上站 200，bundle 含「永久刪除／系統內建，不能刪除」，新版已部署。
