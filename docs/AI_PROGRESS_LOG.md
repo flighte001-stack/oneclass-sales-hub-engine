@@ -369,4 +369,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 工作總覽改「近期工作摘要」：近 3 天新增公告數/會議紀錄數/其他區域新增數，公告與會議紀錄、其他區域分區依時間列標題/區域/部門/時間，點標題開閱讀視窗；沒有顯示「近 3 天沒有新增…」。移除統計卡片牆與「最近更新」可操作卡片區（摘要清單不可移動/標色/釘選）。頂列全域搜尋保留（結果改清單列）、全部部門篩選保留且摘要依部門過濾。
 - [x] 登入後彈「今日工作摘要」：近 3 天三類計數＋最新資訊清單（最多 10 筆，點開閱讀），底部「進入系統」關閉；migration 015 user_preferences 加 last_summary_date，關閉時寫入當天（Asia/Taipei），同一天只自動彈一次、重新整理不重彈；總覽「查看今日工作摘要」可手動打開。
 - [x] 實測：migration 015 已套用新專案並查核欄位存在；近 3 天分類查詢實測（公告 1、會議 0、其他 5，與前端分類邏輯一致：announcement 且有 meeting_date 為會議紀錄）；本機 build（tsc+vite）通過。正式內容未動。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 4241cc1，線上站 200，bundle 含「近期工作摘要／今日工作摘要／進入系統」且無「最近更新」，新版已部署。
