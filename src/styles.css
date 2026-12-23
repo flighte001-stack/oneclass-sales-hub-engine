@@ -147,3 +147,6 @@ td input[type=number]{width:84px}
 .attachment-thumb-placeholder{height:90px;display:grid;place-items:center;color:var(--muted);border:1px dashed var(--border);border-radius:8px}
 .attachment-meta strong{display:block;font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.attachment-meta span{display:block;font-size:.625rem;color:var(--muted);margin-top:3px;line-height:1.5}
 .attachment-open{align-self:flex-start;padding:7px 12px}
+
+/* 提示訊息浮在視窗上方，儲存失敗時看得到原因 */
+.notice-bar{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(640px,92vw);box-shadow:0 12px 40px #0006}

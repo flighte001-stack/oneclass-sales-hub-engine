@@ -378,3 +378,10 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 表單標籤白話化：「上傳檔案（圖片／PDF／PPT／Word／Excel，單檔上限 10 MB，可多選；不用上傳就留空）」「連結網址（貼 Google 試算表／表單或任何網址；沒有就留空）」；編輯時顯示已有附件清單、再選檔案是新增不取代。附件儲存空間未初始化時錯誤改白話提示去個人設定初始化（查核：knowledge-attachments bucket 已存在，10MB 上限與允許類型正確）。
 - [x] 實測：本機 build（tsc+vite）通過，bundle 含「點這一列打開完整內容／檔案／連結／另開分頁看 PDF」；附件類型判斷（副檔名＋mime 雙重）涵蓋圖片/PDF/試算表/簡報/文件/文字。正式內容未動。
 - [x] Build／Cloudflare 部署確認：commit 6046b30，線上站 200，bundle 含「點這一列打開完整內容／另開分頁看 PDF／檔案／連結」，新版已部署。
+
+## 2026-12-23｜緊急修復新增內容儲存無反應（附件上傳 instanceof 錯誤）
+- [x] 根因：lucide-react 圖示 `File`（及 `Image`）與瀏覽器全域 `File` 同名，import 後蓋掉全域，`value instanceof File` 對圖示元件判斷拋出 "Right-hand side of 'instanceof' is not callable"，儲存流程中斷、看起來點儲存沒反應。已改名 import 為 `FileIcon`／`ImageIcon`，全域 File 恢復正常。
+- [x] 錯誤訊息白話化：errorText 不再顯示英文程式錯誤，依類型翻成中文提示（權限、網路、檔案太大、格式不支援、重複資料等），未知錯誤顯示請重新整理/截圖給管理員；儲存空間錯誤同樣白話。提示條改浮在視窗上方，儲存失敗看得到原因。
+- [x] 儲存中狀態：新增/編輯內容與主管公告儲存按鈕顯示「儲存中…上傳檔案請稍候，不要重複點」，取消按鈕同步停用，saveContent/saveSupervisor 加 busy 防重複送出。
+- [x] 實測：本機 build（tsc+vite）通過；Node 驗證 FormData 附件 `instanceof File` 過濾正常（1 個 PDF）；查核 knowledge-attachments bucket 存在（私有、10MB 上限）；資料庫建測試內容（含附件 metadata）成功後刪除清理（left_test=0），正式資料未動。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
