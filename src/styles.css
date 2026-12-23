@@ -70,3 +70,4 @@ td input[type=number]{width:84px}
 .icon-picker.compact .icon-cell{padding:6px 2px;font-size:.5625rem;border-radius:8px}
 .icon-picker.compact .icon-cell.selected{padding:5px 1px}
 .icon-with-label{display:inline-flex;align-items:center;gap:6px}
+.required-mark{color:#d64545;font-weight:700;margin-left:4px}
