@@ -73,3 +73,29 @@ td input[type=number]{width:84px}
 .required-mark{color:#d64545;font-weight:700;margin-left:4px}
 .nav-item.parent-active{color:var(--accent);font-weight:700}
 .danger-btn{background:var(--danger)!important;border-color:var(--danger)!important;color:#fff!important}.danger-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* 卡片只呈現標題＋個人標色/釘選/排序（2026-12-23） */
+.title-card{cursor:pointer;display:flex;flex-direction:column;gap:6px;position:relative}
+.title-card h3{margin:8px 0 4px;line-height:1.5;flex:1}
+.card-toolbar{display:flex;align-items:center;gap:4px;border-top:1px solid var(--border);padding-top:10px;margin-top:8px;flex-wrap:wrap}
+.card-tool{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);border-radius:8px;padding:6px 8px;font-size:.6875rem}
+.card-tool:hover{color:var(--accent);border-color:var(--accent)}
+.card-tool.active{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.card-tool.danger:hover{color:var(--danger);border-color:var(--danger)}
+.card-tool:disabled{opacity:.3;cursor:default}
+.color-dot{width:12px;height:12px;border-radius:50%;border:2px solid;display:inline-block}
+.color-picker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;background:var(--surface2);padding:10px;margin-top:6px}
+.color-cancel{border:0;background:transparent;color:var(--muted);font-size:.6875rem;padding:4px 2px}
+.color-cancel:hover{color:var(--text)}
+.color-swatch{width:28px;height:28px;border-radius:50%;border:2px solid transparent;padding:0}
+.color-swatch:hover{transform:scale(1.12)}
+.color-swatch.selected{border-color:var(--text);box-shadow:0 0 0 2px var(--surface2),0 0 0 4px var(--text)}
+.pinned{display:inline-flex;align-items:center;gap:3px}
+.reading-modal{width:min(1100px,92vw);height:min(88vh,100%);max-height:88vh;padding:28px 34px;overflow:auto}
+.reading-title{font-size:1.625rem;line-height:1.4;margin:6px 0 4px}
+.reading-summary{font-size:.875rem;color:var(--muted);line-height:1.8;margin:10px 0}
+.reading-content{font-size:.9375rem;line-height:1.9;white-space:pre-wrap;word-break:break-word;margin:14px 0}
+.reading-link{text-decoration:none}
+.reading-actions{display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:16px;margin-top:18px}
+.reading-actions .primary{margin-left:auto}
+@media(max-width:720px){.reading-modal{width:96vw;height:92vh;max-height:92vh;padding:20px 18px}.reading-title{font-size:1.25rem}}
