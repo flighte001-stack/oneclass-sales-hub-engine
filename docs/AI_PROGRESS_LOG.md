@@ -320,7 +320,7 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 ## 2026-12-23｜模組代碼自動生成（使用者逐頁檢視）
 - [x] 新增功能模組表單移除「模組代碼」輸入格；使用者只填中文功能名稱，系統以內建工作詞彙中英對照表（src/lib/moduleKey.ts，約 150 詞）逐詞最長優先翻譯組裝代碼，重複（含既有模組/選單/內建頁）自動加 _001、_002；認不得的字略過、全認不得用 module、數字開頭加 module_ 前綴。建立成功提示會顯示代碼，模組清單代碼改唯讀小字。選單連結代碼、自訂欄位代碼本次不動。
 - [x] 實測：翻譯邏輯驗證 13 例全合法（報價管理→quotation_management、連建同名→_001/_002、公告與既有 announcement 重複→announcement_001、神秘區域→area、2026專案→module_2026_project、CRM客戶→crm_customer）；資料庫實建兩個同名測試模組代碼不同且已刪除清理；本機 build（tsc+vite）通過。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 8a1ceba，線上站 bundle 含「儲存中…上傳檔案請稍候」，新版已部署。
 - [x] 圖示選擇改格子點選（使用者問題二）：控制台三處圖示選擇（新增功能模組、選單管理、功能模組清單）由英文下拉改為圖案格子＋中文名稱（資料夾/書本/鈴鐺等），選中格子綠框標示；圖示集合由 12 擴充至 35 個常用圖示並附中文名，左側選單與選單清單同步支援顯示；本機 build 通過。
 - [x] 全站必填標示（使用者問題三）：所有表單必填欄位標題後加紅色「*（必填）」（登入、控制台新增模組/選單/自訂欄位、新增編輯內容、主管公告、帳號建立/編輯/重設密碼、必填自訂欄位；下拉預設值不能選空者亦標），非必填不標；下拉選項欄位補上 required 驗證與標示一致；本機 build 通過。
 
@@ -384,4 +384,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 錯誤訊息白話化：errorText 不再顯示英文程式錯誤，依類型翻成中文提示（權限、網路、檔案太大、格式不支援、重複資料等），未知錯誤顯示請重新整理/截圖給管理員；儲存空間錯誤同樣白話。提示條改浮在視窗上方，儲存失敗看得到原因。
 - [x] 儲存中狀態：新增/編輯內容與主管公告儲存按鈕顯示「儲存中…上傳檔案請稍候，不要重複點」，取消按鈕同步停用，saveContent/saveSupervisor 加 busy 防重複送出。
 - [x] 實測：本機 build（tsc+vite）通過；Node 驗證 FormData 附件 `instanceof File` 過濾正常（1 個 PDF）；查核 knowledge-attachments bucket 存在（私有、10MB 上限）；資料庫建測試內容（含附件 metadata）成功後刪除清理（left_test=0），正式資料未動。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 8a1ceba，線上站 bundle 含「儲存中…上傳檔案請稍候」，新版已部署。
