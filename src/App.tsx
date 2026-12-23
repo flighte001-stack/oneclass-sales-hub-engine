@@ -193,20 +193,27 @@ export default function App(){
   const editMenuItem=(item:MenuItem)=>{setEditingMenuId(item.id);setMenuForm({label:item.label,route_key:item.route_key,icon:item.icon,parent_id:item.parent_id??"",sort_order:item.sort_order,is_enabled:item.is_enabled,visibility_roles:[...item.visibility_roles]});};
   const saveMenuItem=async(e:FormEvent)=>{
     e.preventDefault();if(!isManager)return;
-    const routeKey=menuForm.route_key.trim().toLowerCase();
-    if(!menuForm.label.trim()){setNotice("請輸入選單名稱。");return;}
-    if(!/^[a-z][a-z0-9_]{1,63}$/.test(routeKey)){setNotice("連結代碼需以小寫英文字母開頭，只能包含英數字與底線，至少 2 碼。");return;}
-    if(menuItems.some(m=>m.route_key===routeKey&&m.id!==editingMenuId)){setNotice("此連結代碼已被其他選單項目使用。");return;}
-    if(!menuForm.visibility_roles.length){setNotice("請至少勾選一個可見角色。");return;}
+    if(!menuForm.label.trim()){setNotice("請輸入左邊顯示的名稱。");return;}
+    // 系統代碼自動產生：選了現有區域就用該區域代碼；群組標題依名稱自動翻英文，重複加 _001、_002
+    const editingItem=editingMenuId?menuItems.find(m=>m.id===editingMenuId):undefined;
+    const isCustomTarget=menuForm.route_key==="__custom"||!menuForm.route_key;
+    let routeKey=isCustomTarget?"":menuForm.route_key.trim().toLowerCase();
+    if(isCustomTarget){
+      const editingIsCustom=editingItem&&!builtinRoutes[editingItem.route_key]&&!systemModules.some(m=>m.module_key===editingItem.route_key);
+      if(editingIsCustom){routeKey=editingItem.route_key;}
+      else{const taken=new Set([...Object.keys(builtinRoutes),...systemModules.map(m=>m.module_key),...menuItems.filter(m=>m.id!==editingMenuId).map(m=>m.route_key)]);routeKey=uniqueModuleKey(menuForm.label.trim(),taken);}
+    }
+    if(menuItems.some(m=>m.route_key===routeKey&&m.id!==editingMenuId)){setNotice("這個區域在左邊已經有入口了，不用再新增；想改名稱或順序，請用下方清單的「編輯」。");return;}
+    if(!menuForm.visibility_roles.length){setNotice("請至少勾選一個哪些人看得到。");return;}
     const parentId=menuForm.parent_id||null;
-    if(editingMenuId&&parentId&&(parentId===editingMenuId||menuDescendants(editingMenuId).includes(parentId))){setNotice("父層不能是自己或自己的子項目。");return;}
+    if(editingMenuId&&parentId&&(parentId===editingMenuId||menuDescendants(editingMenuId).includes(parentId))){setNotice("不能放在自己或自己下面的項目底下。");return;}
     const moduleId=systemModules.find(m=>m.module_key===routeKey)?.id??null;
     const payload={label:menuForm.label.trim(),route_key:routeKey,icon:menuForm.icon,parent_id:parentId,module_id:moduleId,sort_order:Number(menuForm.sort_order)||100,is_enabled:menuForm.is_enabled,visibility_roles:menuForm.visibility_roles};
     setBusy(true);
     const result=editingMenuId?await supabase.from("system_menu_items").update(payload).eq("id",editingMenuId):await supabase.from("system_menu_items").insert(payload);
     setBusy(false);
     if(result.error){setNotice(errorText(result.error));return;}
-    setNotice(editingMenuId?"選單項目已更新。":"選單項目已新增。");
+    setNotice(editingMenuId?"左邊選單已更新。":"左邊選單已新增。");
     await loadSystemModules();resetMenuForm();
   };
   const updateMenuItem=async(id:string,patch:Partial<MenuItem>)=>{const {error}=await supabase.from("system_menu_items").update(patch).eq("id",id);if(error){setNotice(errorText(error));return;}await loadSystemModules();};
@@ -437,7 +444,7 @@ export default function App(){
         {tab==="audit"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">AUDIT TRAIL</p><h1>操作紀錄</h1><p className="muted">最近 100 筆異動。內容、主管公告、模組、選單、自訂欄位、權限與本人偏好可回溯；帳號異動僅記錄、不回溯。</p></div><button className="ghost" onClick={()=>loadAuditLogs()}>重新整理</button></div><div className="table-wrap"><table><thead><tr><th>時間</th><th>操作</th><th>資料表</th><th>目標 ID</th><th>操作者 ID</th><th>變更內容</th><th>回溯</th></tr></thead><tbody>{auditLogs.map(log=><tr key={log.id}><td>{new Date(log.changed_at).toLocaleString("zh-TW")}</td><td>{log.action}</td><td>{log.target_table}</td><td>{log.target_id}</td><td>{log.changed_by??"系統"}</td><td><details><summary>檢視</summary><pre className="audit-json">{JSON.stringify({before:log.before_json,after:log.after_json},null,2)}</pre></details></td><td>{(["content_items","supervisor_announcements","system_modules","system_menu_items","system_custom_fields","role_permissions"].includes(log.target_table)||(log.target_table==="user_preferences"&&log.changed_by===profile.id))&&["insert","update","delete"].includes(log.action)?<button className="danger-text" onClick={()=>rollbackAudit(log)}>回復</button>:<span className="muted">—</span>}</td></tr>)}</tbody></table></div></>}
         {tab==="system"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">SYSTEM BUILDER</p><h1>系統控制台</h1><p className="muted">左側選單、模組、頁面版型、自訂欄位與權限都儲存在資料庫，調整後立即生效，不需修改程式碼。</p></div></div>
 
-        <div className="panel"><h2>新增功能模組</h2><p className="muted">只要填功能名稱就好，代碼系統會自動產生（例如「報價管理」→ quotation_management）。建立後自動加入左側選單、套用預設權限與卡片版型，可立即新增內容；之後可在下方調整版型、欄位與權限。</p>
+        <div className="panel"><h2>新增功能模組</h2><p className="muted">只要填功能名稱就好，代碼系統會自動產生（例如「報價管理」→ quotation_management）。建立後自動加入左側選單、套用預設權限與卡片版型，可立即新增內容；之後可在下方調整版型、欄位與權限。這裡是「蓋一間新房間」；下方「選單管理」只是調整左邊門牌的名稱、順序和誰看得到，不會新增功能。</p>
           <form className="form-grid" onSubmit={createSystemModule}>
             <label>功能名稱<Req/><input value={moduleTitle} onChange={e=>setModuleTitle(e.target.value)} placeholder="例如：報價管理" required/></label>
             <div className="wide icon-picker-field"><span>圖示（點選圖案）</span><IconPicker value={moduleIcon} onChange={setModuleIcon}/></div>
@@ -446,27 +453,27 @@ export default function App(){
           </form>
         </div>
 
-        <div className="section"><div className="section-title"><div><h2>選單管理</h2><p className="muted">左側選單完全依此設定顯示：名稱、圖示、順序、父子層級、啟用狀態與可見角色。連結目標可選內建頁面或模組；自訂代碼可作群組標題（下掛子項目）或預留頁面。</p></div></div>
+        <div className="section"><div className="section-title"><div><h2>選單管理</h2><p className="muted">新增功能請用上面的「新增功能模組」，會自動出現在左邊。這裡是調整左邊選單的名稱、順序、誰看得到；上面的表單是做群組標題，或幫同一個區域多掛一個入口。改現有項目請用下方清單的「編輯」。</p></div></div>
           <form className="form-grid" onSubmit={saveMenuItem}>
-            <label>選單名稱<Req/><input value={menuForm.label} onChange={e=>setMenuForm({...menuForm,label:e.target.value})} placeholder="例如：業務工具" required/></label>
-            <label>連結目標<Req/><select value={builtinRoutes[menuForm.route_key]||systemModules.some(m=>m.module_key===menuForm.route_key)?menuForm.route_key:"__custom"} onChange={e=>{if(e.target.value!=="__custom")setMenuForm({...menuForm,route_key:e.target.value});}}>
-              <option value="__custom">自訂代碼（群組／預留）</option>
-              {Object.entries(builtinRoutes).map(([key,label])=><option key={key} value={key}>{label}（{key}）</option>)}
-              {systemModules.map(m=><option key={m.id} value={m.module_key}>{m.title}（{m.module_key}）</option>)}
+            <label>左邊顯示的名稱<Req/><input value={menuForm.label} onChange={e=>setMenuForm({...menuForm,label:e.target.value})} placeholder="例如：業務工具" required/></label>
+            <label>點下去打開哪個區域<Req/><select value={builtinRoutes[menuForm.route_key]||systemModules.some(m=>m.module_key===menuForm.route_key)?menuForm.route_key:"__custom"} onChange={e=>setMenuForm({...menuForm,route_key:e.target.value})}>
+              <option value="__custom">不打開任何區域，只做群組標題</option>
+              {Object.entries(builtinRoutes).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+              {systemModules.map(m=><option key={m.id} value={m.module_key}>{m.title}</option>)}
             </select></label>
-            <label>連結代碼<Req/><input value={menuForm.route_key} onChange={e=>setMenuForm({...menuForm,route_key:e.target.value})} placeholder="例如：sales_tools" required/></label>
+            <label>系統代碼（自動產生，不用填）<input value={menuForm.route_key&&menuForm.route_key!=="__custom"?menuForm.route_key:"儲存時依名稱自動產生"} readOnly disabled/></label>
             <div className="wide icon-picker-field"><span>圖示（點選圖案）</span><IconPicker value={menuForm.icon} onChange={name=>setMenuForm({...menuForm,icon:name})}/></div>
-            <label>父層選單<select value={menuForm.parent_id} onChange={e=>setMenuForm({...menuForm,parent_id:e.target.value})}>
-              <option value="">（頂層）</option>
-              {menuItems.filter(m=>m.id!==editingMenuId&&!(editingMenuId&&menuDescendants(editingMenuId).includes(m.id))).map(m=><option key={m.id} value={m.id}>{m.label}（{m.route_key}）</option>)}
+            <label>放在哪個群組下面<select value={menuForm.parent_id} onChange={e=>setMenuForm({...menuForm,parent_id:e.target.value})}>
+              <option value="">不放群組，直接顯示在左邊</option>
+              {menuItems.filter(m=>m.id!==editingMenuId&&!(editingMenuId&&menuDescendants(editingMenuId).includes(m.id))).map(m=><option key={m.id} value={m.id}>{m.label}</option>)}
             </select></label>
-            <label>排序<input type="number" value={menuForm.sort_order} onChange={e=>setMenuForm({...menuForm,sort_order:Number(e.target.value)})}/></label>
-            <div className="check-group"><span>可見角色</span>{allRoles.map(role=><label key={role} className="check-label"><input type="checkbox" checked={menuForm.visibility_roles.includes(role)} onChange={e=>setMenuForm({...menuForm,visibility_roles:e.target.checked?[...menuForm.visibility_roles,role]:menuForm.visibility_roles.filter(r=>r!==role)})}/> {roleLabels[role]}</label>)}</div>
-            <label className="check-label"><input type="checkbox" checked={menuForm.is_enabled} onChange={e=>setMenuForm({...menuForm,is_enabled:e.target.checked})}/> 啟用顯示</label>
-            <button className="primary" type="submit" disabled={busy}>{editingMenuId?"儲存選單修改":"新增選單項目"}</button>
+            <label>排列順序（數字越小越上面）<input type="number" value={menuForm.sort_order} onChange={e=>setMenuForm({...menuForm,sort_order:Number(e.target.value)})}/></label>
+            <div className="check-group"><span>哪些人看得到</span>{allRoles.map(role=><label key={role} className="check-label"><input type="checkbox" checked={menuForm.visibility_roles.includes(role)} onChange={e=>setMenuForm({...menuForm,visibility_roles:e.target.checked?[...menuForm.visibility_roles,role]:menuForm.visibility_roles.filter(r=>r!==role)})}/> {roleLabels[role]}</label>)}</div>
+            <label className="check-label"><input type="checkbox" checked={menuForm.is_enabled} onChange={e=>setMenuForm({...menuForm,is_enabled:e.target.checked})}/> 顯示在左邊選單</label>
+            <button className="primary" type="submit" disabled={busy}>{editingMenuId?"儲存修改":"新增到左邊選單"}</button>
             {editingMenuId&&<button type="button" className="ghost" onClick={resetMenuForm}>取消編輯</button>}
           </form>
-          <div className="table-wrap"><table><thead><tr><th>選單名稱</th><th>連結代碼</th><th>圖示</th><th>可見角色</th><th>排序</th><th>啟用</th><th>管理</th></tr></thead><tbody>
+          <div className="table-wrap"><table><thead><tr><th>左邊顯示的名稱</th><th>系統代碼</th><th>圖示</th><th>哪些人看得到</th><th>排列順序</th><th>顯示</th><th>管理</th></tr></thead><tbody>
             {(()=>{const menuRows:ReactNode[]=[];const walk=(parentId:string|null,depth:number)=>{sortedMenuSiblings(parentId).forEach((item,index,siblings)=>{menuRows.push(<tr key={item.id}><td style={{paddingLeft:16+depth*22}}><strong>{item.label}</strong>{item.module_id&&<span className="muted">（模組）</span>}</td><td>{item.route_key}</td><td>{(()=>{const c=iconChoices.find(x=>x.name===item.icon);const I=c?.Icon??Folder;return <span className="icon-with-label"><I size={16}/>{c?.label??item.icon}</span>;})()}</td><td>{item.visibility_roles.map(r=>roleLabels[r]??r).join("、")}</td><td><div className="row-actions"><button type="button" disabled={index===0} onClick={()=>moveMenuItem(item,-1)}>↑</button><span>{item.sort_order}</span><button type="button" disabled={index===siblings.length-1} onClick={()=>moveMenuItem(item,1)}>↓</button></div></td><td><input type="checkbox" checked={item.is_enabled} onChange={e=>updateMenuItem(item.id,{is_enabled:e.target.checked})}/></td><td><div className="row-actions"><button type="button" onClick={()=>editMenuItem(item)}>編輯</button><button type="button" className="danger-text" onClick={()=>deleteMenuItem(item)}>刪除</button></div></td></tr>);walk(item.id,depth+1);});};walk(null,0);return menuRows;})()}
           </tbody></table>{menuItems.length===0&&<p className="muted">尚無選單項目，左側暫以預設選單顯示；新增後即改依此設定。</p>}</div>
         </div>
