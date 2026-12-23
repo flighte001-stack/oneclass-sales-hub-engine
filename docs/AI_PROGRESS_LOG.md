@@ -344,3 +344,9 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 選單項目刪除維持真刪（只刪門牌），確認文字白話化（內容保留、支線入口一併拿掉）。
 - [x] 實測（測試資料測後全清、正式資料未動）：建測試模組含 2 筆內容、1 自訂欄位、2 權限列、入口+支線入口，經理身分 RPC 刪除回報各筆數正確，查核模組/內容/選單/權限皆 0，audit delete_module 有紀錄且操作者正確；業務測試帳號刪除被擋（只有處長與經理）；內建模組 RPC 與直接 delete 皆被擋，4 個內建模組完好。本機 build（tsc+vite）通過。
 - [x] Build／Cloudflare 部署確認：commit b485c50，線上站 200，bundle 含「永久刪除／系統內建，不能刪除」，新版已部署。
+
+## 2026-12-23｜緊急修復黑屏
+- [x] 原因：支線功能新增的「自動展開父層」useEffect 放在提早 return（載入中／未登入／無 profile）之後，登入前後 hook 數量不一致，React 拋錯整頁空白（根底色深色故呈黑屏）。已將該 useEffect 移到所有提早 return 之前。
+- [x] 防呆：選單階層循環偵測（renderMenu seen 集合＋深度上限、父層展開 while 加 seen）；main.tsx 加 ErrorBoundary，啟動錯誤顯示白話訊息＋重新整理按鈕，不再黑屏。
+- [x] 查核資料：system_menu_items 無循環（parent_id 全為 null 或正常）、模組與內容資料正常，未動使用者資料/帳號。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。

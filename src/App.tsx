@@ -129,6 +129,8 @@ export default function App(){
     setRolePermissions((perms.data??[]) as RolePermission[]);
   },[profile]);
   useEffect(()=>{if(profile)loadSystemModules().catch(e=>setNotice(errorText(e)));},[profile,loadSystemModules]);
+  // 目前所在支線：自動展開父層（必須放在所有提早 return 之前，否則登入前後 hook 數量不一致會整頁黑屏；seen 防選單階層循環）
+  useEffect(()=>{const cur=menuItems.find(m=>m.route_key===tab);if(!cur)return;const ancestors:string[]=[];const seen=new Set<string>([cur.id]);let pid=cur.parent_id;while(pid&&!seen.has(pid)){seen.add(pid);ancestors.push(pid);pid=menuItems.find(m=>m.id===pid)?.parent_id??null;}if(ancestors.length)setExpandedMenus(prev=>{const next={...prev};let changed=false;ancestors.forEach(id=>{if(next[id]===false){next[id]=true;changed=true;}});return changed?next:prev;});},[tab,menuItems]);
   const menuParentOptions=(excludeId?:string)=>{
     const excluded=new Set<string>();
     if(excludeId){excluded.add(excludeId);const walk=(pid:string)=>menuItems.filter(m=>m.parent_id===pid).forEach(m=>{excluded.add(m.id);walk(m.id);});walk(excludeId);}
@@ -442,21 +444,20 @@ export default function App(){
     if(known||menuChildren(item.id).length===0){setTab(item.route_key);setMobileNav(false);}
     else setExpandedMenus(prev=>({...prev,[item.id]:prev[item.id]===false}));
   };
-  const renderMenu=(parentId:string|null,depth:number):ReactNode=>menuChildren(parentId).map(item=>{
+  const renderMenu=(parentId:string|null,depth:number,seen:Set<string>=new Set()):ReactNode=>depth>10?null:menuChildren(parentId).filter(item=>!seen.has(item.id)).map(item=>{
     const Icon=iconMap[item.icon]??Folder;
-    const children=menuChildren(item.id);
+    const children=menuChildren(item.id).filter(c=>!seen.has(c.id)&&c.id!==item.id);
     const expanded=expandedMenus[item.id]!==false;
-    const hasActiveChild=(()=>{const walk=(pid:string):boolean=>menuChildren(pid).some(c=>c.route_key===tab||walk(c.id));return walk(item.id);})();
+    const hasActiveChild=(()=>{const visited=new Set<string>(seen);const walk=(pid:string):boolean=>menuChildren(pid).some(c=>{if(visited.has(c.id))return false;visited.add(c.id);return c.route_key===tab||walk(c.id);});return walk(item.id);})();
     return <div key={item.id}>
       <div className="nav-row" style={{paddingLeft:depth*16}}>
         <button className={tab===item.route_key?"nav-item active":hasActiveChild?"nav-item parent-active":"nav-item"} onClick={()=>openMenuItem(item)}><Icon size={18}/><span>{item.label}</span>{tab===item.route_key&&<ChevronRight size={15}/>}</button>
         {children.length>0&&<button className="nav-toggle" aria-label={expanded?"收合子選單":"展開子選單"} onClick={()=>setExpandedMenus(prev=>({...prev,[item.id]:!expanded}))}>{expanded?"▾":"▸"}</button>}
       </div>
-      {expanded&&children.length>0&&renderMenu(item.id,depth+1)}
+      {expanded&&children.length>0&&renderMenu(item.id,depth+1,new Set([...seen,item.id]))}
     </div>;
   });
   const fallbackNav:[Tab,string,typeof LayoutDashboard][]=[["dashboard","總覽",LayoutDashboard],...systemModules.filter(m=>m.is_enabled).map(m=>[m.module_key,m.title,iconMap[m.icon]??Folder] as [Tab,string,typeof LayoutDashboard]),...(isManager?[["supervisor","主管公告區",Shield],["accounts","帳號管理",Users],["audit","操作紀錄",Activity],["system","系統控制台",Settings]] as [Tab,string,typeof LayoutDashboard][]:[]),["favorites","我的收藏",Bookmark],["settings","個人設定",Settings]];
-  useEffect(()=>{const cur=menuItems.find(m=>m.route_key===tab);if(!cur)return;const ancestors:string[]=[];let pid=cur.parent_id;while(pid){ancestors.push(pid);pid=menuItems.find(m=>m.id===pid)?.parent_id??null;}if(ancestors.length)setExpandedMenus(prev=>{const next={...prev};let changed=false;ancestors.forEach(id=>{if(next[id]===false){next[id]=true;changed=true;}});return changed?next:prev;});},[tab,menuItems]);
   const currentLabel=menuItems.find(m=>m.route_key===tab)?.label??builtinRoutes[tab]??systemModules.find(m=>m.module_key===tab)?.title??tab;
   return <div className={`${dark?"app dark":"app light"} grid-${grid}`} style={{"--font-scale":fontScale} as CSSProperties}>
     <aside className={mobileNav?"sidebar open":"sidebar"}><div className="brand"><div className="brand-mark small">O</div><div><strong>OneClass</strong><span>SALES HUB ENGINE</span></div><button className="icon-btn mobile-close" onClick={()=>setMobileNav(false)}><X size={18}/></button></div>
