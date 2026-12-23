@@ -362,4 +362,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 個人標色：七色固定（黃/藍/綠/紅/橘/粉紅/灰）＋取消標色，只改卡片外框（3px 整圈）；個人釘選（圖釘圖示，釘選在自己畫面排最前面）；個人排序（卡片上↑↓移動，釘選與未釘選分開排序不跨組）。三者皆存 user_card_prefs（migration 014 已套用新專案，user_id+content_item_id 唯一、color check 七色、RLS 本人讀寫＋啟用帳號檢查）；content_item_id 不設 FK 以支援主管公告（另一張表）。適用所有卡片版型區域與總覽/主管公告/收藏；表格/步驟版型維持；搜尋、部門篩選、卡片密度維持，篩選後仍套用釘選與個人順序。
 - [x] 卡片操作精簡為圖示按鈕（標色/釘選/收藏星號/往前移/往後移/編輯/刪除）附中文提示，點按鈕不觸發開卡。
 - [x] 實測：API 建兩個測試帳號，A 標紅+釘選+排序10、B 標藍+未釘選+排序99，各自只讀到自己的偏好；A 寫 B 的偏好被 RLS 擋（403）、改 B 的列影響 0 列、非法顏色被擋（400）；測試帳號/內容/偏好測後全清（查核皆 0），正式資料未動。本機 build（tsc+vite）通過。
-- [ ] Build／Cloudflare 部署確認：待 push 後查核線上站。
+- [x] Build／Cloudflare 部署確認：commit b8016e0，線上站 200，bundle 含「取消標色／已釘選／user_card_prefs」，新版已部署。
