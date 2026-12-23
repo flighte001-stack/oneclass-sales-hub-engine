@@ -337,3 +337,10 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 左邊選單階層呈現：父層有子項目顯示展開／收合箭頭、子項目縮排（既有）；新增目前所在支線高亮、父層自動展開、父層加 parent-active 強調樣式。
 - [x] 資料庫實測：建測試群組＋支線模組，查核子項目 parent 正確指向群組且 module_id 已連結，測後清理（left_test=0）；正式資料與帳號未動。教學文件同步更新支線做法並修正舊段落（模組代碼／圖示）。
 - [x] Build／Cloudflare 部署確認：commit 89bff76，本機 build 通過，線上站 200，線上程式含「放在哪裡／底下（支線）」，新版已部署。
+
+## 2026-12-23｜真的刪除功能模組（使用者逐頁檢視）
+- [x] 使用者測試新增模組/選單後反映刪除只是隱藏，確認加上真的刪除、刪前跳確認。功能模組清單新增「刪除」欄：自己新增的區域可刪，跳確認視窗白話寫明連同幾筆內容、自訂欄位、權限、左邊入口（含支線入口數量）永久刪除無法復原，須輸入區域名稱才能按「永久刪除」。
+- [x] Migration 013 已套用新專案：system_modules 加 is_system 標記（onboarding/sop/announcement/links 內建保護，只能停用）；public.delete_system_module RPC 僅 director/manager 可執行，一次刪 content_items、role_permissions、模組（cascade 自訂欄位與選單入口含支線），audit_logs 留 delete_module 彙總紀錄（操作者、時間、模組名稱/代碼、內容/欄位/權限/入口筆數）；before delete trigger 直接刪內建模組也擋下。
+- [x] 選單項目刪除維持真刪（只刪門牌），確認文字白話化（內容保留、支線入口一併拿掉）。
+- [x] 實測（測試資料測後全清、正式資料未動）：建測試模組含 2 筆內容、1 自訂欄位、2 權限列、入口+支線入口，經理身分 RPC 刪除回報各筆數正確，查核模組/內容/選單/權限皆 0，audit delete_module 有紀錄且操作者正確；業務測試帳號刪除被擋（只有處長與經理）；內建模組 RPC 與直接 delete 皆被擋，4 個內建模組完好。本機 build（tsc+vite）通過。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
