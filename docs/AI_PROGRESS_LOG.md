@@ -316,3 +316,8 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 區域頁（新人教學、同仁工作 SOP、公告與會議紀錄、常用檔案/連結區及日後自訂模組）拿掉頂列搜尋框，只留頁內搜尋該區域；部門下拉保留在頂列。總覽頁保留頂列全部區域搜尋+部門。
 - [x] 頂列搜尋字串在區域頁不生效，避免隱形篩選擋內容；規則已更新 docs/SPEC.md。其他頁本次不動。
 - [x] Build／Cloudflare 部署確認：commit 983aa8d，GitHub Actions success，線上站 200，線上程式已含區域頁隱藏頂列搜尋的條件，新版已部署。
+
+## 2026-12-23｜模組代碼自動生成（使用者逐頁檢視）
+- [x] 新增功能模組表單移除「模組代碼」輸入格；使用者只填中文功能名稱，系統以內建工作詞彙中英對照表（src/lib/moduleKey.ts，約 150 詞）逐詞最長優先翻譯組裝代碼，重複（含既有模組/選單/內建頁）自動加 _001、_002；認不得的字略過、全認不得用 module、數字開頭加 module_ 前綴。建立成功提示會顯示代碼，模組清單代碼改唯讀小字。選單連結代碼、自訂欄位代碼本次不動。
+- [x] 實測：翻譯邏輯驗證 13 例全合法（報價管理→quotation_management、連建同名→_001/_002、公告與既有 announcement 重複→announcement_001、神秘區域→area、2026專案→module_2026_project、CRM客戶→crm_customer）；資料庫實建兩個同名測試模組代碼不同且已刪除清理；本機 build（tsc+vite）通過。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。

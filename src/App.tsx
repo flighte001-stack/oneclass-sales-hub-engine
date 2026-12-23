@@ -3,6 +3,7 @@ import type { CSSProperties, FormEvent, ReactNode } from "react";
 import { Activity, BookOpen, Bookmark, Bell, BriefcaseBusiness, ChevronRight, CircleHelp, FileText, Folder, LayoutDashboard, LogOut, Menu, Moon, Plus, Search, Settings, Shield, Sun, Users, X } from "lucide-react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import { uniqueModuleKey } from "./lib/moduleKey";
 
 type ContentBlock = { id:string; type:"heading"|"text"|"callout"|"list"; title:string; content:string };
 type Attachment = { name:string; path:string; mime_type:string; size:number; uploaded_at:string; uploaded_by:string };
@@ -57,7 +58,6 @@ export default function App(){
   const [fieldRequired,setFieldRequired]=useState(false);
   const [editingFieldId,setEditingFieldId]=useState<string|null>(null);
   const [moduleTitle,setModuleTitle]=useState("");
-  const [moduleKey,setModuleKey]=useState("");
   const [moduleDescription,setModuleDescription]=useState("");
   const [auditLogs,setAuditLogs]=useState<any[]>([]);
   const [bookmarkedIds,setBookmarkedIds]=useState<string[]>([]);
@@ -121,11 +121,8 @@ export default function App(){
   useEffect(()=>{if(profile)loadSystemModules().catch(e=>setNotice(errorText(e)));},[profile,loadSystemModules]);
   const createSystemModule=async(e:FormEvent)=>{
     e.preventDefault();if(!isManager)return;
-    const key=moduleKey.trim().toLowerCase().replace(/[^a-z0-9_]/g,"_");
-    if(!/^[a-z][a-z0-9_]{1,47}$/.test(key)){setNotice("模組代碼需以小寫英文字母開頭，只能包含英數字與底線，至少 2 碼。");return;}
-    if(builtinRoutes[key]){setNotice("此代碼為系統內建頁面，不能作為模組代碼。");return;}
-    if(systemModules.some(m=>m.module_key===key)){setNotice("此模組代碼已存在。");return;}
-    if(menuItems.some(m=>m.route_key===key)){setNotice("此代碼已被選單項目使用，請換一個代碼或先調整選單管理。");return;}
+    const taken=new Set([...Object.keys(builtinRoutes),...systemModules.map(m=>m.module_key),...menuItems.map(m=>m.route_key)]);
+    const key=uniqueModuleKey(moduleTitle,taken);
     setBusy(true);let createdId:string|null=null;
     try{
       const sortOrder=Math.max(0,...systemModules.map(m=>m.sort_order),...menuItems.map(m=>m.sort_order))+10;
@@ -136,9 +133,9 @@ export default function App(){
       const perms=allRoles.map(role=>({role,module:key,can_read:true,can_create:true,can_update:true,can_delete:true}));
       const {error:permError}=await supabase.from("role_permissions").insert(perms);
       if(permError)throw permError;
-      setModuleTitle("");setModuleKey("");setModuleDescription("");setModuleIcon("Folder");
+      setModuleTitle("");setModuleDescription("");setModuleIcon("Folder");
       await loadSystemModules();setSelectedConfigModuleId(data.id);
-      setNotice("模組已建立，已加入左側選單並套用預設權限，可立即新增內容。");
+      setNotice(`模組「${data.title}」已建立（代碼 ${key}），已加入左側選單，可立即新增內容。`);
     }catch(err){
       if(createdId)await supabase.from("system_modules").delete().eq("id",createdId);
       setNotice(errorText(err));
@@ -434,13 +431,12 @@ export default function App(){
         {tab==="audit"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">AUDIT TRAIL</p><h1>操作紀錄</h1><p className="muted">最近 100 筆異動。內容、主管公告、模組、選單、自訂欄位、權限與本人偏好可回溯；帳號異動僅記錄、不回溯。</p></div><button className="ghost" onClick={()=>loadAuditLogs()}>重新整理</button></div><div className="table-wrap"><table><thead><tr><th>時間</th><th>操作</th><th>資料表</th><th>目標 ID</th><th>操作者 ID</th><th>變更內容</th><th>回溯</th></tr></thead><tbody>{auditLogs.map(log=><tr key={log.id}><td>{new Date(log.changed_at).toLocaleString("zh-TW")}</td><td>{log.action}</td><td>{log.target_table}</td><td>{log.target_id}</td><td>{log.changed_by??"系統"}</td><td><details><summary>檢視</summary><pre className="audit-json">{JSON.stringify({before:log.before_json,after:log.after_json},null,2)}</pre></details></td><td>{(["content_items","supervisor_announcements","system_modules","system_menu_items","system_custom_fields","role_permissions"].includes(log.target_table)||(log.target_table==="user_preferences"&&log.changed_by===profile.id))&&["insert","update","delete"].includes(log.action)?<button className="danger-text" onClick={()=>rollbackAudit(log)}>回復</button>:<span className="muted">—</span>}</td></tr>)}</tbody></table></div></>}
         {tab==="system"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">SYSTEM BUILDER</p><h1>系統控制台</h1><p className="muted">左側選單、模組、頁面版型、自訂欄位與權限都儲存在資料庫，調整後立即生效，不需修改程式碼。</p></div></div>
 
-        <div className="panel"><h2>新增功能模組</h2><p className="muted">建立後自動加入左側選單、套用預設權限與卡片版型，可立即新增內容；之後可在下方調整版型、欄位與權限。</p>
+        <div className="panel"><h2>新增功能模組</h2><p className="muted">只要填功能名稱就好，代碼系統會自動產生（例如「報價管理」→ quotation_management）。建立後自動加入左側選單、套用預設權限與卡片版型，可立即新增內容；之後可在下方調整版型、欄位與權限。</p>
           <form className="form-grid" onSubmit={createSystemModule}>
             <label>功能名稱<input value={moduleTitle} onChange={e=>setModuleTitle(e.target.value)} placeholder="例如：報價管理" required/></label>
-            <label>模組代碼<input value={moduleKey} onChange={e=>setModuleKey(e.target.value)} placeholder="例如：quotation" required/></label>
             <label>圖示<select value={moduleIcon} onChange={e=>setModuleIcon(e.target.value)}>{iconNames.map(name=><option key={name} value={name}>{name}</option>)}</select></label>
             <label className="wide">功能說明<input value={moduleDescription} onChange={e=>setModuleDescription(e.target.value)} placeholder="描述這個模組的用途"/></label>
-            <button className="primary" type="submit" disabled={busy||!moduleTitle.trim()||!moduleKey.trim()}><Plus size={16}/>建立模組並加入左側選單</button>
+            <button className="primary" type="submit" disabled={busy||!moduleTitle.trim()}><Plus size={16}/>建立模組並加入左側選單</button>
           </form>
         </div>
 
@@ -511,7 +507,7 @@ export default function App(){
 
         <div className="section"><div className="section-title"><div><h2>功能模組清單</h2><p className="muted">可改名、改圖示、調整說明與排序、啟用／停用；停用後左側選單與內容頁一併隱藏。</p></div></div>
           <div className="table-wrap"><table><thead><tr><th>名稱</th><th>模組代碼</th><th>圖示</th><th>說明</th><th>版型</th><th>排序</th><th>啟用</th></tr></thead><tbody>
-            {systemModules.map(m=><tr key={m.id}><td><input value={m.title} onChange={e=>setSystemModules(prev=>prev.map(x=>x.id===m.id?{...x,title:e.target.value}:x))} onBlur={e=>updateModule(m.id,{title:e.target.value})}/></td><td>{m.module_key}</td><td><select value={m.icon} onChange={e=>updateModule(m.id,{icon:e.target.value})}>{iconNames.map(name=><option key={name} value={name}>{name}</option>)}</select></td><td><input value={m.description} onChange={e=>setSystemModules(prev=>prev.map(x=>x.id===m.id?{...x,description:e.target.value}:x))} onBlur={e=>updateModule(m.id,{description:e.target.value})}/></td><td>{normalizePageConfig(m.page_config).layout}</td><td><input type="number" value={m.sort_order} onChange={e=>setSystemModules(prev=>prev.map(x=>x.id===m.id?{...x,sort_order:Number(e.target.value)}:x))} onBlur={e=>updateModule(m.id,{sort_order:Number(e.target.value)})}/></td><td><input type="checkbox" checked={m.is_enabled} onChange={e=>updateModule(m.id,{is_enabled:e.target.checked})}/></td></tr>)}
+            {systemModules.map(m=><tr key={m.id}><td><input value={m.title} onChange={e=>setSystemModules(prev=>prev.map(x=>x.id===m.id?{...x,title:e.target.value}:x))} onBlur={e=>updateModule(m.id,{title:e.target.value})}/></td><td><small className="muted">{m.module_key}</small></td><td><select value={m.icon} onChange={e=>updateModule(m.id,{icon:e.target.value})}>{iconNames.map(name=><option key={name} value={name}>{name}</option>)}</select></td><td><input value={m.description} onChange={e=>setSystemModules(prev=>prev.map(x=>x.id===m.id?{...x,description:e.target.value}:x))} onBlur={e=>updateModule(m.id,{description:e.target.value})}/></td><td>{normalizePageConfig(m.page_config).layout}</td><td><input type="number" value={m.sort_order} onChange={e=>setSystemModules(prev=>prev.map(x=>x.id===m.id?{...x,sort_order:Number(e.target.value)}:x))} onBlur={e=>updateModule(m.id,{sort_order:Number(e.target.value)})}/></td><td><input type="checkbox" checked={m.is_enabled} onChange={e=>updateModule(m.id,{is_enabled:e.target.checked})}/></td></tr>)}
           </tbody></table></div>
         </div>
         </>}
