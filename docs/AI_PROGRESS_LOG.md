@@ -392,4 +392,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 步驟導覽版型：左邊依 sort_order 分類導覽 01、02…，右邊顯示選中內容的網頁（或積木/附件），符合使用者 SOP 範例呈現；步驟標題改「步驟導覽」。
 - [x] 上傳檔案加入 .html/.htm（附件區辨識為「網頁」，開啟後在附件區內嵌檢視）；migration 016 附件 bucket allowed_mime_types 加 text/html（已套用新專案查核），setup-attachment-storage 函式清單同步。
 - [x] 實測：以使用者範例 workspace/user/files/2026_12_14_12_21.html 寫入測試內容（html 長度 20982、kind=html）與 SOP 網址型測試內容，查核後刪除清理（left_test=0），正式內容未動；本機 build（tsc+vite）通過。
-- [x] Build／Cloudflare 部署確認：commit ac72d52，線上站 200，bundle 含「匯入網頁／檢視網頁」與 sandbox 設定，新版已部署。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+
+## 2026-12-24｜網頁內嵌空白修復（網址抓取存入）
+- [x] 排查：SOP 網址 https://oneclass-20261211sop.oneononetutoring.workers.dev/ 回應無 X-Frame-Options/CSP frame-ancestors，未禁止內嵌；直接 iframe 內嵌在使用者瀏覽器仍空白破圖，改走後端抓取最穩。
+- [x] 新增 Edge Function fetch-webpage（已部署 ACTIVE、verify_jwt）：僅啟用帳號可呼叫；SSRF 防護（僅 http/https、擋 localhost/.local/.internal/私有 IP、DNS 解析檢查、轉址逐跳重查）；上限 5MB、僅 HTML；相對路徑 src/href/srcset/url() 改絕對網址並注入 base。
+- [x] 前端：貼網址儲存時呼叫 fetch-webpage 把 HTML 存入 custom_data.__webpage（kind=html 保留原始 url），抓不到退回 kind=url 並白話提示；舊有網址型內容開啟時自動抓取顯示（不改使用者資料，他已建 SOP 那筆開啟即顯示），抓不到顯示白話說明＋另開分頁。安全隔離維持 sandbox 不給 allow-same-origin。
+- [x] 實測：測試帳號呼叫 fetch-webpage 抓 SOP 網址回 200 且內容含作業守則；127.0.0.1 被擋（422 不支援內部網址）；未登入 401；測試帳號清理。本機 build（tsc+vite）通過。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。

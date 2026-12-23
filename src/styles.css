@@ -165,3 +165,4 @@ td input[type=number]{width:84px}
 .webpage-frame{border:0;background:#fff;transform-origin:top left;display:block}
 .step-detail .webpage-frame-box{height:min(78vh,820px)}
 .webpage-tag{font-size:.6875rem;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--accent);border:1px solid var(--border)}
+.webpage-loading{display:flex;align-items:center;justify-content:center;min-height:320px;padding:32px;text-align:center;color:#64748b;line-height:1.7}
