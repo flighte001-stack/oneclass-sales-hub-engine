@@ -73,6 +73,8 @@ export default function App(){
   const [bookmarkedIds,setBookmarkedIds]=useState<string[]>([]);
   const [cardPrefs,setCardPrefs]=useState<Record<string,CardPref>>({});
   const [readingItem,setReadingItem]=useState<Content|null>(null);
+  const [showSummary,setShowSummary]=useState(false);
+  const [summaryReady,setSummaryReady]=useState(false);
   const [query,setQuery]=useState("");
   const [filterDepartment,setFilterDepartment]=useState("all");
   const [filterStatus,setFilterStatus]=useState("all");
@@ -108,6 +110,8 @@ export default function App(){
     setProfile(data as Profile);
     const {data:prefs}=await supabase.from("user_preferences").select("*").eq("user_id",data.id).maybeSingle();
     if(prefs){setDark(prefs.theme==="dark");setFontScale(Number(prefs.font_scale));setGrid(prefs.card_grid);}
+    const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    if(prefs?.last_summary_date!==today)setShowSummary(true);
   },[]);
 
   useEffect(()=>{
@@ -321,15 +325,15 @@ export default function App(){
   };
   const loadContent=useCallback(async()=>{
     if(!profile)return;
-    if(tab==="favorites"){if(!bookmarkedIds.length){setRows([]);return;}const {data,error}=await supabase.from("content_items").select("*").in("id",bookmarkedIds).order("updated_at",{ascending:false});if(error)throw error;setRows((data??[]) as Content[]);return;}
+    if(tab==="favorites"){if(!bookmarkedIds.length){setRows([]);return;}const {data,error}=await supabase.from("content_items").select("*").in("id",bookmarkedIds).order("updated_at",{ascending:false});if(error)throw error;setRows((data??[]) as Content[]);setSummaryReady(true);return;}
     if(tab==="supervisor"){
       const {data,error}=await supabase.from("supervisor_announcements").select("*").order("created_at",{ascending:false});
-      if(error)throw error;setRows((data??[]).map((x:any)=>({...x,module:"supervisor",status:"ongoing",is_pinned:false})) as Content[]);return;
+      if(error)throw error;setRows((data??[]).map((x:any)=>({...x,module:"supervisor",status:"ongoing",is_pinned:false})) as Content[]);setSummaryReady(true);return;
     }
     let req=supabase.from("content_items").select("*").order("is_pinned",{ascending:false}).order("sort_order",{ascending:true}).order("updated_at",{ascending:false});
     if(activeModule)req=req.eq("module",activeModule);
     const {data,error}=await req;
-    if(error)throw error;setRows((data??[]) as Content[]);
+    if(error)throw error;setRows((data??[]) as Content[]);setSummaryReady(true);
   },[profile,tab,activeModule,bookmarkedIds]);
 
   const loadBookmarks=useCallback(async()=>{
@@ -393,13 +397,24 @@ export default function App(){
   const canDeleteContent=(item:Content)=>item.module==="supervisor"?!!isManager:(permissionFor(item.module).can_delete&&(isManager||profile?.department_id===item.department_id));
   const visibleRows=useMemo(()=>rows.filter(r=>{const haystack=[r.title,r.summary??"",r.content,moduleTitleByKey(r.module),r.stage??"",r.version??"",r.resolution_summary??"",r.reference_note??"",r.reference_url??"",JSON.stringify(r.blocks??[]),JSON.stringify(r.attachments??[]),JSON.stringify(r.custom_data??{}),(r.tags??[]).join(" ")].join(" ").toLowerCase();const date=(r.meeting_date??r.start_date??r.effective_date??r.created_at?.slice(0,10)??"");const local=activeModule?localQuery.trim().toLowerCase():"";const globalQuery=activeModule?"":query.trim().toLowerCase();return (!globalQuery||haystack.includes(globalQuery))&&(!local||haystack.includes(local))&&(filterDepartment==="all"||r.department_id===filterDepartment)&&((tab==="dashboard"||activeModule)||((filterStatus==="all"||r.status===filterStatus)&&(filterType==="all"||r.module===filterType)&&(!filterFrom||date>=filterFrom)&&(!filterTo||date<=filterTo)));}),[rows,query,localQuery,activeModule,tab,systemModules,filterDepartment,filterStatus,filterType,filterFrom,filterTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 近期工作摘要：近 3 天新增（依建立時間），公告/會議紀錄分開計，其他區域另外列
+  const recentCutoff=Date.now()-3*24*60*60*1000;
+  const recentAll=rows.filter(r=>new Date(r.created_at).getTime()>=recentCutoff).sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
+  const recentRows=recentAll.filter(r=>filterDepartment==="all"||r.department_id===filterDepartment);
+  const isMeeting=(r:Content)=>r.module==="announcement"&&!!r.meeting_date;
+  const recentAnnounce=recentRows.filter(r=>r.module==="announcement"&&!isMeeting(r));
+  const recentMeeting=recentRows.filter(isMeeting);
+  const recentOther=recentRows.filter(r=>r.module!=="announcement");
+  const summaryCounts={announce:recentAll.filter(r=>r.module==="announcement"&&!isMeeting(r)).length,meeting:recentAll.filter(isMeeting).length,other:recentAll.filter(r=>r.module!=="announcement").length};
+  const closeSummary=()=>{setShowSummary(false);const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());savePreferences({last_summary_date:today});};
+  const summaryRow=(item:Content)=><button type="button" className="summary-row" key={item.id} onClick={()=>setReadingItem(item)}><span className="summary-row-main"><strong>{item.title}</strong><small>{isMeeting(item)?"會議紀錄":moduleTitleByKey(item.module)} · {deptLabels[item.department_id]??"主管區"}</small></span><time>{new Date(item.created_at).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</time></button>;
   async function signIn(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setNotice("");const fd=new FormData(e.currentTarget);const username=String(fd.get("username")).trim().toLowerCase();const authEmail=/^[a-z0-9]+$/.test(username)?username+"@accounts.oneclass.invalid":null;if(!authEmail){setNotice("公司帳號只能使用英文字母與數字。");setBusy(false);return;}const {error}=await supabase.auth.signInWithPassword({email:authEmail,password:String(fd.get("password"))});if(error)setNotice("帳號或密碼錯誤");setBusy(false);}
   async function signOut(){await supabase.auth.signOut();setSession(null);setProfile(null);}
   async function setupAttachmentStorage(){setStorageSetupBusy(true);const {data,error}=await supabase.functions.invoke("setup-attachment-storage",{body:{}});setNotice(error?.message??data?.error??(data?.already_exists?"附件儲存空間已存在。":"附件儲存空間已建立。"));setStorageSetupBusy(false);}
 
   async function toggleBookmark(item:Content){if(!profile||item.module==="supervisor")return;const exists=bookmarkedIds.includes(item.id);const result=exists?await supabase.from("user_bookmarks").delete().eq("user_id",profile.id).eq("content_id",item.id):await supabase.from("user_bookmarks").insert({user_id:profile.id,content_id:item.id});if(result.error)setNotice(result.error.message);else{setBookmarkedIds(prev=>exists?prev.filter(id=>id!==item.id):[...prev,item.id]);if(tab==="favorites"&&exists)setRows(prev=>prev.filter(row=>row.id!==item.id));}}
 
-  async function savePreferences(next:Partial<{theme:string;font_scale:number;card_grid:string}>){if(!profile)return;const value={user_id:profile.id,theme:next.theme??(dark?"dark":"light"),font_scale:next.font_scale??fontScale,card_grid:next.card_grid??grid};const {error}=await supabase.from("user_preferences").upsert(value);if(error)setNotice(error.message);}
+  async function savePreferences(next:Partial<{theme:string;font_scale:number;card_grid:string;last_summary_date:string}>){if(!profile)return;const value={user_id:profile.id,theme:next.theme??(dark?"dark":"light"),font_scale:next.font_scale??fontScale,card_grid:next.card_grid??grid,...(next.last_summary_date?{last_summary_date:next.last_summary_date}:{})};const {error}=await supabase.from("user_preferences").upsert(value);if(error)setNotice(error.message);}
 
   async function uploadAttachments(fd:FormData,existing:Attachment[]=[]):Promise<Attachment[]>{
     if(!profile)return existing;
@@ -546,9 +561,11 @@ export default function App(){
     <main className="main"><header className="topbar"><button className="icon-btn mobile-menu" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div className="crumb">OneClass <span>/</span> {currentLabel}</div><div className="top-actions">{!activeModule&&<div className="searchbox"><Search size={16}/><input value={query} onChange={e=>{setQuery(e.target.value);if(e.target.value&&["supervisor","accounts","audit","system","settings"].includes(tab))setTab("dashboard");}} placeholder="搜尋標題、內容、標籤…" /></div>}<select className="filter-select" aria-label="部門" value={filterDepartment} onChange={e=>setFilterDepartment(e.target.value)}><option value="all">全部部門</option>{Object.entries(deptLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>{tab!=="dashboard"&&!activeModule&&<><select className="filter-select" value={filterStatus} onChange={e=>setFilterStatus(e.target.value)}><option value="all">全部狀態</option><option value="ongoing">進行中</option><option value="upcoming">尚未開始</option><option value="expired">已過期</option></select><select className="filter-select" value={filterType} onChange={e=>setFilterType(e.target.value)}><option value="all">全部類型</option>{systemModules.map(m=><option key={m.module_key} value={m.module_key}>{m.title}</option>)}<option value="supervisor">主管公告區</option></select><input className="filter-date" type="date" aria-label="起始日期" value={filterFrom} onChange={e=>setFilterFrom(e.target.value)}/><input className="filter-date" type="date" aria-label="結束日期" value={filterTo} onChange={e=>setFilterTo(e.target.value)}/><button className="icon-btn" onClick={()=>{setDark(!dark);savePreferences({theme:dark?"light":"dark"});}} title="切換主題">{dark?<Sun size={18}/>:<Moon size={18}/>}</button></>}</div></header>
       <div className="page">
         {notice&&<div className="notice-bar">{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
-        {tab==="dashboard"&&<><div className="page-heading"><div><h1>工作總覽</h1><p className="muted">集中管理新人訓練、工作 SOP、團隊公告與自訂模組。</p></div></div>
-        <div className="stat-grid">{systemModules.filter(m=>m.is_enabled).slice(0,3).map(m=><div className="stat-card" key={m.id}><span>{m.title}</span><strong>{rows.filter(r=>r.module===m.module_key&&(filterDepartment==="all"||r.department_id===filterDepartment)).length}</strong><small>目前可閱讀內容</small></div>)}</div>
-        <section className="section"><div className="section-title"><div><h2>{query?"全部區域搜尋結果":"最近更新"}</h2><p className="muted">{query?`「${query}」共 ${visibleRows.length} 筆（涵蓋所有可讀模組與自訂欄位）`:"依最近修改時間排序"}</p></div></div><ContentList items={query?sortCards(visibleRows):sortCards(visibleRows).slice(0,3)} canEdit={canEditContent} canDelete={canDeleteContent} onEdit={item=>{setEditing(item);setTab(item.module as Tab);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} cardPrefs={cardPrefs} onOpenCard={setReadingItem} onSetCardColor={(item,color)=>saveCardPref(item,{color})} onToggleCardPin={item=>saveCardPref(item,{pinned:!cardPrefs[item.id]?.pinned})} onMoveCard={moveCard}/></section></>}
+        {tab==="dashboard"&&<><div className="page-heading"><div><h1>近期工作摘要</h1><p className="muted">近 3 天新增的公告、會議紀錄與其他區域內容，點標題打開閱讀。</p></div><button className="ghost" onClick={()=>setShowSummary(true)}>查看今日工作摘要</button></div>
+        {query?<section className="section summary-section"><div className="section-title"><div><h2>全部區域搜尋結果</h2><p className="muted">「{query}」共 {visibleRows.length} 筆（涵蓋所有可讀區域與自訂欄位）</p></div></div>{visibleRows.length?<div className="summary-list">{visibleRows.map(summaryRow)}</div>:<p className="muted summary-empty">找不到符合的內容。</p>}</section>
+        :<><div className="summary-counts"><div className="summary-count"><strong>{recentAnnounce.length}</strong><span>近 3 天新增公告</span></div><div className="summary-count"><strong>{recentMeeting.length}</strong><span>近 3 天新增會議紀錄</span></div><div className="summary-count"><strong>{recentOther.length}</strong><span>近 3 天其他區域新增</span></div></div>
+        <section className="section summary-section"><div className="section-title"><div><h2>公告與會議紀錄</h2><p className="muted">近 3 天新增，依時間排列</p></div></div>{(recentAnnounce.length+recentMeeting.length)?<div className="summary-list">{[...recentAnnounce,...recentMeeting].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()).map(summaryRow)}</div>:<p className="muted summary-empty">近 3 天沒有新增公告或會議紀錄。</p>}</section>
+        <section className="section summary-section"><div className="section-title"><div><h2>其他區域新增</h2><p className="muted">新人教學、SOP、常用檔案與自訂區域，近 3 天新增</p></div></div>{recentOther.length?<div className="summary-list">{recentOther.map(summaryRow)}</div>:<p className="muted summary-empty">近 3 天沒有其他新增。</p>}</section></>}</>}
         {activeModule&&activeModuleObj&&<><div className="page-heading"><div><p className="eyebrow">{activeModuleObj.module_key.toUpperCase()}</p><h1>{menuItems.find(m=>m.route_key===activeModule)?.label??activeModuleObj.title}</h1><p className="muted">{activeModuleObj.description||"依部門分類瀏覽與搜尋內容。"}</p></div>{activePageConfig.allowCreate&&permissionFor(activeModule).can_create&&<button className="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={17}/> {activeModule==="links"?"新增連結":"新增內容"}</button>}</div>
         {activePageConfig.showSearch&&<div className="module-search"><Search size={16}/><input value={localQuery} onChange={e=>setLocalQuery(e.target.value)} placeholder={`搜尋${activeModuleObj.title}（含自訂欄位）…`} /></div>}
         {activePageConfig.layout==="steps"
@@ -648,21 +665,33 @@ export default function App(){
       </div>
     </main>
 
+    {showSummary&&summaryReady&&<div className="modal-backdrop" onClick={closeSummary}><div className="modal summary-modal" onClick={e=>e.stopPropagation()}>
+      <div className="modal-head"><div><p className="eyebrow">ONE CLASS</p><h2>今日工作摘要</h2><p className="muted">先確認近 3 天新增的重要資訊，再開始工作。</p></div><button type="button" className="icon-btn" title="關閉" aria-label="關閉" onClick={closeSummary}><X/></button></div>
+      <div className="summary-counts"><div className="summary-count"><strong>{summaryCounts.announce}</strong><span>近 3 天新增公告</span></div><div className="summary-count"><strong>{summaryCounts.meeting}</strong><span>近 3 天新增會議紀錄</span></div><div className="summary-count"><strong>{summaryCounts.other}</strong><span>近 3 天其他新增</span></div></div>
+      <h3 className="summary-subtitle">最新資訊</h3>
+      {recentAll.length?<div className="summary-list">{recentAll.slice(0,10).map(summaryRow)}</div>:<p className="muted summary-empty">近 3 天沒有新增內容。</p>}
+      <div className="reading-actions"><span className="muted">摘要一天只自動顯示一次，也可在總覽手動打開。</span><button type="button" className="primary" onClick={closeSummary}>進入系統</button></div>
+    </div></div>}
     {readingItem&&<div className="modal-backdrop" onClick={()=>setReadingItem(null)}><div className="modal reading-modal" onClick={e=>e.stopPropagation()} style={cardColorHex(cardPrefs[readingItem.id]?.color)?{border:`3px solid ${cardColorHex(cardPrefs[readingItem.id]?.color)}`}:undefined}>
-      <div className="modal-head"><div className="content-meta"><span className="dept-tag">{moduleTitleByKey(readingItem.module)}</span><span className="dept-tag">{deptLabels[readingItem.department_id]??"主管區"}</span><span className={readingItem.status==="ongoing"?"status active":"status"}>{statusLabel(readingItem.status)}</span>{cardPrefs[readingItem.id]?.pinned&&<span className="pinned"><Pin size={11}/> 已釘選</span>}</div><button type="button" className="icon-btn" title="關閉" aria-label="關閉" onClick={()=>setReadingItem(null)}><X/></button></div>
+      <div className="modal-head"><div className="content-meta"><span className="dept-tag">{isMeeting(readingItem)?"會議紀錄":moduleTitleByKey(readingItem.module)}</span>{cardPrefs[readingItem.id]?.pinned&&<span className="pinned"><Pin size={11}/> 已釘選</span>}</div><button type="button" className="icon-btn" title="關閉" aria-label="關閉" onClick={()=>setReadingItem(null)}><X/></button></div>
       <h2 className="reading-title">{readingItem.title}</h2>
-      <p className="muted">建立：{new Date(readingItem.created_at).toLocaleString("zh-TW")}　最後更新：{new Date(readingItem.updated_at).toLocaleString("zh-TW")}{readingItem.created_by&&(()=>{const a=accounts.find(x=>x.id===readingItem.created_by)??(profile.id===readingItem.created_by?profile:null);return a?`　建立者：${a.chinese_name}(${a.english_name})`:"";})()}</p>
+      <p className="reading-meta">{deptLabels[readingItem.department_id]??"主管區"} · {statusLabel(readingItem.status)} · 建立 {new Date(readingItem.created_at).toLocaleString("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}{readingItem.created_by&&(()=>{const a=accounts.find(x=>x.id===readingItem.created_by)??(profile.id===readingItem.created_by?profile:null);return a?` · 建立者 ${a.chinese_name}(${a.english_name})`:"";})()}</p>
       {readingItem.summary&&<p className="reading-summary">{readingItem.summary}</p>}
-      {readingItem.meeting_date&&<p className="muted">會議日期：{readingItem.meeting_date}</p>}
-      {(readingItem.start_date||readingItem.end_date)&&<p className="muted">公告期間：{readingItem.start_date??"未設定"} ～ {readingItem.end_date??"未設定"}</p>}
-      {readingItem.resolution_summary&&<p className="reading-summary">決議摘要：{readingItem.resolution_summary}</p>}
-      {readingItem.reference_url&&<p><a className="primary reading-link" href={readingItem.reference_url} target="_blank" rel="noreferrer">{readingItem.module==="links"?"開啟連結（新分頁）":"開啟外部參考資料"}</a></p>}
-      {readingItem.reference_note&&<p className="muted">{readingItem.reference_note}</p>}
+      {(readingItem.meeting_date||readingItem.start_date||readingItem.end_date||readingItem.resolution_summary||readingItem.step_code||readingItem.version||readingItem.stage||readingItem.effective_date)&&<div className="reading-info">
+        {readingItem.meeting_date&&<p><span>會議日期</span>{readingItem.meeting_date}</p>}
+        {(readingItem.start_date||readingItem.end_date)&&<p><span>公告期間</span>{readingItem.start_date??"未設定"} ～ {readingItem.end_date??"未設定"}</p>}
+        {readingItem.resolution_summary&&<p><span>決議摘要</span>{readingItem.resolution_summary}</p>}
+        {readingItem.step_code&&<p><span>步驟</span>{readingItem.step_code}</p>}
+        {readingItem.version&&<p><span>版本</span>{readingItem.version}</p>}
+        {readingItem.stage&&<p><span>適用階段</span>{readingItem.stage}</p>}
+        {readingItem.effective_date&&<p><span>生效日期</span>{readingItem.effective_date}</p>}
+      </div>}
       {readingItem.content&&<div className="reading-content">{readingItem.content}</div>}
-      {readingItem.custom_data&&Object.keys(readingItem.custom_data).length>0&&<div className="custom-data-preview">{Object.entries(readingItem.custom_data).map(([key,value])=><p key={key}><strong>{customFieldLabels[`${readingItem.module}:${key}`]??key}：</strong>{formatCustomValue(value)}</p>)}</div>}
-      {readingItem.blocks&&readingItem.blocks.length>0&&<div className="block-preview">{readingItem.blocks.map(block=><div className={"block-preview-item "+block.type} key={block.id}>{block.title&&<strong>{block.title}</strong>}<p>{block.content}</p></div>)}</div>}
-      {(readingItem.attachments??[]).length>0&&<div className="tag-row">{(readingItem.attachments??[]).map(file=><AttachmentItem key={file.path} file={file} onOpen={openAttachment}/>)}</div>}
-      <div className="tag-row">{readingItem.step_code&&<span>步驟 {readingItem.step_code}</span>}{readingItem.version&&<span>{readingItem.version}</span>}{readingItem.stage&&<span>{readingItem.stage}</span>}{readingItem.effective_date&&<span>生效：{readingItem.effective_date}</span>}{(readingItem.tags??[]).map(t=><span key={t}>#{t}</span>)}</div>
+      {readingItem.blocks&&readingItem.blocks.length>0&&<div className="block-preview reading-blocks">{readingItem.blocks.map(block=><div className={"block-preview-item "+block.type} key={block.id}>{block.title&&<strong>{block.title}</strong>}<p>{block.content}</p></div>)}</div>}
+      {readingItem.custom_data&&Object.keys(readingItem.custom_data).length>0&&<div className="reading-info">{Object.entries(readingItem.custom_data).map(([key,value])=><p key={key}><span>{customFieldLabels[`${readingItem.module}:${key}`]??key}</span>{formatCustomValue(value)}</p>)}</div>}
+      {(readingItem.reference_url||readingItem.reference_note)&&<div className="reading-attach"><h3>連結</h3>{readingItem.reference_note&&<p className="muted">{readingItem.reference_note}</p>}{readingItem.reference_url&&<a className="primary reading-link" href={readingItem.reference_url} target="_blank" rel="noreferrer">{readingItem.module==="links"?"開啟連結（新分頁）":"開啟外部參考資料"}</a>}</div>}
+      {(readingItem.attachments??[]).length>0&&<div className="reading-attach"><h3>附件</h3><div className="tag-row">{(readingItem.attachments??[]).map(file=><AttachmentItem key={file.path} file={file} onOpen={openAttachment}/>)}</div></div>}
+      {(readingItem.tags??[]).length>0&&<div className="tag-row reading-tags">{(readingItem.tags??[]).map(t=><span key={t}>#{t}</span>)}</div>}
       <div className="reading-actions">
         {readingItem.module!=="supervisor"&&<button type="button" className="ghost" onClick={()=>toggleBookmark(readingItem)}><Star size={15} fill={bookmarkedIds.includes(readingItem.id)?"currentColor":"none"}/>{bookmarkedIds.includes(readingItem.id)?"取消收藏":"收藏"}</button>}
         <button type="button" className="ghost" onClick={()=>saveCardPref(readingItem,{pinned:!cardPrefs[readingItem.id]?.pinned})}><Pin size={15} fill={cardPrefs[readingItem.id]?.pinned?"currentColor":"none"}/>{cardPrefs[readingItem.id]?.pinned?"取消釘選":"釘選"}</button>
