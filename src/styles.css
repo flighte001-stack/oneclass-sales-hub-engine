@@ -150,3 +150,18 @@ td input[type=number]{width:84px}
 
 /* 提示訊息浮在視窗上方，儲存失敗時看得到原因 */
 .notice-bar{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(640px,92vw);box-shadow:0 12px 40px #0006}
+
+/* 網頁匯入與檢視 */
+.webpage-import{border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--surface2);display:flex;flex-direction:column;gap:10px}
+.webpage-mode-row{display:flex;flex-wrap:wrap;gap:8px}
+.webpage-mode{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 14px;font-size:.8125rem;cursor:pointer}
+.webpage-mode.selected{background:var(--accent2,#0f766e);color:#fff;border-color:transparent;font-weight:700}
+.webpage-viewer{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface2);margin:14px 0}
+.webpage-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.webpage-tools{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.webpage-tools .ghost{display:inline-flex;align-items:center;gap:4px}
+.webpage-frame-box{height:min(72vh,760px);overflow:hidden;border:1px solid var(--border);border-radius:10px;background:#fff}
+.webpage-frame-box:fullscreen{height:100%;border-radius:0}
+.webpage-frame{border:0;background:#fff;transform-origin:top left;display:block}
+.step-detail .webpage-frame-box{height:min(78vh,820px)}
+.webpage-tag{font-size:.6875rem;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--accent);border:1px solid var(--border)}

@@ -22,7 +22,7 @@ const allowedMimeTypes = [
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "application/vnd.ms-powerpoint",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "text/plain", "text/csv",
+  "text/plain", "text/csv", "text/html",
 ];
 
 Deno.serve(async (req: Request) => {

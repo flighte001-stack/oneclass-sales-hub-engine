@@ -385,3 +385,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 儲存中狀態：新增/編輯內容與主管公告儲存按鈕顯示「儲存中…上傳檔案請稍候，不要重複點」，取消按鈕同步停用，saveContent/saveSupervisor 加 busy 防重複送出。
 - [x] 實測：本機 build（tsc+vite）通過；Node 驗證 FormData 附件 `instanceof File` 過濾正常（1 個 PDF）；查核 knowledge-attachments bucket 存在（私有、10MB 上限）；資料庫建測試內容（含附件 metadata）成功後刪除清理（left_test=0），正式資料未動。
 - [x] Build／Cloudflare 部署確認：commit 8a1ceba，線上站 bundle 含「儲存中…上傳檔案請稍候」，新版已部署。
+
+## 2026-12-24｜匯入 AI 網頁內容（使用者附範例要求）
+- [x] 新增/編輯內容加「匯入網頁」三選一：上傳 .html 檔（10MB 內，讀取內容存 custom_data.__webpage）、貼上 HTML 程式碼、貼上網頁網址；選「不匯入」可移除既有網頁。編輯時帶入既有網頁（檔案方式不選新檔保留原網頁）。
+- [x] 呈現：卡片標「網頁內容」、表格「檔案／連結」欄顯示「檢視網頁」；點卡片/表格列開大閱讀視窗，內嵌 sandbox iframe（allow-scripts allow-popups allow-forms，不給 allow-same-origin，讀不到主站登入狀態、不能跳轉主頁面）；檢視器有縮放（50%–200%）、還原、全螢幕、另開分頁（HTML 另開時加 CSP sandbox 隔離）；網址型被對方禁止內嵌時白話提示按另開分頁。
+- [x] 步驟導覽版型：左邊依 sort_order 分類導覽 01、02…，右邊顯示選中內容的網頁（或積木/附件），符合使用者 SOP 範例呈現；步驟標題改「步驟導覽」。
+- [x] 上傳檔案加入 .html/.htm（附件區辨識為「網頁」，開啟後在附件區內嵌檢視）；migration 016 附件 bucket allowed_mime_types 加 text/html（已套用新專案查核），setup-attachment-storage 函式清單同步。
+- [x] 實測：以使用者範例 workspace/user/files/2026_12_14_12_21.html 寫入測試內容（html 長度 20982、kind=html）與 SOP 網址型測試內容，查核後刪除清理（left_test=0），正式內容未動；本機 build（tsc+vite）通過。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
