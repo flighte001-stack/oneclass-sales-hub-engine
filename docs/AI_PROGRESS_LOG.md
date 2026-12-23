@@ -392,4 +392,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 步驟導覽版型：左邊依 sort_order 分類導覽 01、02…，右邊顯示選中內容的網頁（或積木/附件），符合使用者 SOP 範例呈現；步驟標題改「步驟導覽」。
 - [x] 上傳檔案加入 .html/.htm（附件區辨識為「網頁」，開啟後在附件區內嵌檢視）；migration 016 附件 bucket allowed_mime_types 加 text/html（已套用新專案查核），setup-attachment-storage 函式清單同步。
 - [x] 實測：以使用者範例 workspace/user/files/2026_12_14_12_21.html 寫入測試內容（html 長度 20982、kind=html）與 SOP 網址型測試內容，查核後刪除清理（left_test=0），正式內容未動；本機 build（tsc+vite）通過。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit ac72d52，線上站 200，bundle 含「匯入網頁／檢視網頁」與 sandbox 設定，新版已部署。
