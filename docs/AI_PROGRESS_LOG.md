@@ -407,3 +407,9 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 全螢幕網頁用滿 100vw×100dvh；匯入網頁注入撐寬樣式（.wrap/.container/main 與 body 直接子層取消 max-width），原網頁窄版容器不再置中窄條。
 - [x] 閱讀視窗加寬至 min(1280px,96vw)，PDF 預覽加高。本機 build（tsc+vite）通過，正式資料未動。
 - [x] Build／Cloudflare 部署確認：commit 1d1d9b3，線上 CSS 含新版面寬度設定，新版已部署。
+
+## 2026-12-24｜總覽摘要限量卡片（使用者截圖要求）
+- [x] 總覽「其他區域新增」改為近 3 天最新前 5 件，一排 5 張卡片（標題/區域/部門/時間），點卡片開閱讀視窗；不提供釘選/標色/排序（只是通知）。
+- [x] 「公告與會議紀錄」比照最新 5 件卡片；登入今日工作摘要同步分區各限最新 5 件。計數仍為近 3 天總數，部門篩選維持。
+- [x] 本機 build（tsc+vite）通過，正式資料未動。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。

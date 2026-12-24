@@ -112,6 +112,15 @@ td input[type=number]{width:84px}
 .summary-row-main strong{font-size:.9375rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .summary-row-main small{color:var(--muted);font-size:.75rem}
 .summary-row time{color:var(--muted);font-size:.75rem;white-space:nowrap}
+.summary-card-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.summary-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:132px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;color:var(--text);cursor:pointer}
+.summary-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.summary-card strong{font-size:.9375rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.summary-card small{color:var(--muted);font-size:.75rem;line-height:1.5}
+.summary-card time{margin-top:auto;color:var(--muted);font-size:.75rem;white-space:nowrap}
+@media(max-width:1200px){.summary-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.summary-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-card{min-height:118px;padding:14px}}
+@media(max-width:460px){.summary-card-grid{grid-template-columns:1fr}}
 .summary-empty{border:1px dashed var(--border);border-radius:12px;padding:18px}
 .summary-modal{width:min(860px,94vw);max-height:90vh}
 .summary-subtitle{font-size:1rem;margin:14px 0 10px}
