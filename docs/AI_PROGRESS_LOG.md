@@ -453,3 +453,9 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 根本修法：匯入網頁改 Blob URL 呈現，iframe 為真正獨立文件，段落錨點 href="#id" 瀏覽器原生跳轉，不再注入攔截腳本；呈現前改寫連結（錨點對得到段落一律原生內部跳轉含 Ctrl+S 原站絕對網址、外部連結另開分頁 noopener、相對資源以原始網址補絕對含 srcset、移除 base 與原網頁 CSP meta）；sandbox 維持不給 allow-same-origin（隔離來源、讀不到登入狀態），外部彈窗 allow-popups-to-escape-sandbox。另開分頁開同一 Blob 文件。public/_headers CSP 加 frame-src blob:、img-src 放寬 https:（匯入網頁外部圖片）。
 - [x] 實測：以使用者上傳檔案 OneClass_2026_12_09______SOP.html 驗證改寫判定，10 個快速導覽連結全改原生錨點（#start/#line/#window/#first30/#tickets/#36/#33/#37/#38/#reminder，段落 id 全對應）、2 個 Google 文件連結另開分頁；本機 build（tsc+vite）通過，bundle 含 createObjectURL 且無舊守衛提示字樣；正式資料未動。瀏覽器點擊需使用者實際點快速導覽確認。
 - [x] Build／Cloudflare 部署確認：commit 140180d，線上站 200、CSP 標頭含 frame-src blob:、bundle 含 createObjectURL 且無舊守衛字樣，新版已部署；瀏覽器點擊需使用者實際點快速導覽確認。
+
+## 2026-12-24｜處長帳號建立與建立帳號介面修復
+- [x] 使用者反映無法幫處長建立帳號，請後台代建。已建立處長帳號 kurt（蔡維育(Kurt)、director、部門業務處即不隸屬單一部門 department_id=NULL、active），初始密碼由使用者提供、不記錄於文件；API 實測登入 200、profile 讀取正確、模組與帳號清單可讀（處長權限），audit log 已留 create_account。
+- [x] 無法建立原因排查：後端 manage-users 允許經理建立處長、資料庫規則處長部門必須為 NULL；介面問題在部門下拉只有業務一／二／六部、沒有「業務處」選項，且建立失敗訊息顯示在彈窗後方看不到、錯誤又是英文原文，容易看起來像沒反應或失敗不知原因。
+- [x] 修復：建立帳號選「處長」時部門自動顯示「業務處（處長不隸屬單一部門）」唯讀；失敗原因改顯示在彈窗內中文白話（解析 Edge Function 回傳）；建立中按鈕顯示「建立中…請稍候」；帳號清單與左下角處長部門顯示改「業務處」。
+- [x] 本機 build（tsc+vite）通過。部署確認待 push 後查核。
