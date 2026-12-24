@@ -830,33 +830,59 @@ function ContentTable({items,columns,fields,canEdit,canDelete,onEdit,onDelete,bo
 }
 
 function prepareWebpage(html:string,baseUrl?:string){
-  const style="<style>html,body{width:100%!important;max-width:none!important}body>*{max-width:none!important}.wrap,.container,main{max-width:none!important;width:100%!important;box-sizing:border-box}</style>";
-  // 連結守衛：匯入網頁在隔離 iframe 內，錨點連結（#tickets）若照常導航會跳到主站網址加錨點被拒絕、整頁空白。
-  // 呈現時注入攔截（已存內容也生效，不需重匯）：錨點改頁內捲動、相對連結以原始網址為基準、外部連結另開分頁，iframe 永遠不導航離開。
-  const guard="<script>(function(){var BASE="+JSON.stringify(baseUrl||"")+";"
+  const style="<style>html,body{width:100%!important;max-width:none!important}body>*{max-width:none!important}.wrap,.container,main{max-width:none!important;width:100%!important;box-sizing:border-box}[data-oneclass-anchor]{cursor:pointer}</style>";
+  // 連結改寫（呈現前直接改 HTML，不只靠攔截點擊）：上一版只注入 click 攔截，
+  // 抓回的網頁帶 <base href=原始網址>，錨點被解析成跳去原站；攔截一旦沒跑起來
+  // （例如原網頁自帶 CSP 擋 inline script）就整頁空白。這版把錨點 href 拿掉改
+  // data 屬性、移除 base 與 CSP meta，捲動腳本確保可執行；外部連結另開分頁。
+  const guard="<script>(function(){"
     +"function scrollToId(id){if(!id){window.scrollTo({top:0,behavior:'smooth'});return true;}"
     +"var el=null;try{el=document.getElementById(decodeURIComponent(id));}catch(e){el=document.getElementById(id);}"
     +"if(!el){var named=document.getElementsByName(id);if(named&&named.length)el=named[0];}"
     +"if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return true;}return false;}"
     +"document.addEventListener('click',function(ev){"
+    +"var t=ev.target&&ev.target.closest?ev.target.closest('[data-oneclass-anchor]'):null;"
+    +"if(t){ev.preventDefault();ev.stopPropagation();scrollToId(t.getAttribute('data-oneclass-anchor'));return;}"
     +"var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;"
-    +"var raw=(a.getAttribute('href')||'').trim();if(!raw)return;"
-    +"if(/^javascript:/i.test(raw)){ev.preventDefault();return;}"
-    +"if(/^(mailto:|tel:|sms:)/i.test(raw))return;"
-    +"if(raw.charAt(0)==='#'){ev.preventDefault();ev.stopPropagation();scrollToId(raw.slice(1));return;}"
-    +"var resolved=null;try{resolved=new URL(raw,BASE||undefined);}catch(e){}"
-    +"if(resolved&&/^https?:$/i.test(resolved.protocol)){"
-    +"ev.preventDefault();ev.stopPropagation();"
-    +"if(resolved.hash){var samePage=false;"
-    +"if(BASE){try{var b=new URL(BASE);samePage=resolved.origin===b.origin&&resolved.pathname===b.pathname;}catch(e){}}"
-    +"else if(!/^https?:\\/\\//i.test(raw))samePage=true;"
-    +"if(samePage&&scrollToId(resolved.hash.slice(1)))return;}"
-    +"window.open(resolved.href,'_blank','noopener,noreferrer');return;}"
-    +"ev.preventDefault();ev.stopPropagation();"
-    +"var hashAt=raw.indexOf('#');if(hashAt>=0)scrollToId(raw.slice(hashAt+1));"
+    +"var raw=(a.getAttribute('href')||'').trim();"
+    +"if(raw.charAt(0)==='#'){ev.preventDefault();ev.stopPropagation();scrollToId(raw.slice(1));}"
     +"},true);})();<\/script>";
-  const inject=style+guard;
-  return /<\/head>/i.test(html)?html.replace(/<\/head>/i,inject+"</head>"):inject+html;
+  try{
+    const doc=new DOMParser().parseFromString(html,"text/html");
+    // 移除會擋 inline script 的 CSP 與會把錨點解析去原站的 base
+    doc.querySelectorAll('meta[http-equiv="Content-Security-Policy" i],base').forEach(el=>el.remove());
+    const base=baseUrl||"";
+    const samePage=(u:URL)=>{if(!base)return false;try{const b=new URL(base);return u.origin===b.origin&&u.pathname===b.pathname;}catch{return false;}};
+    doc.querySelectorAll("a[href]").forEach(a=>{
+      const raw=(a.getAttribute("href")||"").trim();
+      if(!raw)return;
+      const toAnchor=(id:string)=>{a.removeAttribute("href");a.removeAttribute("target");a.setAttribute("data-oneclass-anchor",id);a.setAttribute("role","link");a.setAttribute("tabindex","0");};
+      if(raw.startsWith("#")){toAnchor(raw.slice(1));return;}
+      if(/^(mailto:|tel:|sms:)/i.test(raw))return;
+      if(/^javascript:/i.test(raw)){a.removeAttribute("href");return;}
+      let resolved:URL|null=null;
+      try{resolved=new URL(raw,base||undefined);}catch{resolved=null;}
+      if(resolved&&/^https?:$/i.test(resolved.protocol)){
+        if(resolved.hash&&samePage(resolved)){toAnchor(resolved.hash.slice(1));return;}
+        a.setAttribute("href",resolved.href);a.setAttribute("target","_blank");a.setAttribute("rel","noopener noreferrer");return;
+      }
+      const hashAt=raw.indexOf("#");
+      if(hashAt>=0)toAnchor(raw.slice(hashAt+1));else a.removeAttribute("href");
+    });
+    // 相對路徑資源以原始網址為基準補絕對（base 已移除）
+    if(base){
+      doc.querySelectorAll("[src],[poster]").forEach(el=>{
+        for(const attr of ["src","poster"]){const v=el.getAttribute(attr);if(v&&!/^(data:|blob:|https?:|\/\/)/i.test(v.trim())){try{el.setAttribute(attr,new URL(v,base).href);}catch{/* 保留原值 */}}}
+      });
+      doc.querySelectorAll('link[href]').forEach(el=>{const v=el.getAttribute("href");if(v&&!/^(data:|https?:|\/\/)/i.test(v.trim())){try{el.setAttribute("href",new URL(v,base).href);}catch{/* 保留原值 */}}});
+    }
+    const holder=doc.createElement("div");holder.innerHTML=style+guard;
+    while(holder.firstChild)doc.head.appendChild(holder.firstChild);
+    return "<!DOCTYPE html>"+doc.documentElement.outerHTML;
+  }catch{
+    const inject=style+guard;
+    return /<\/head>/i.test(html)?html.replace(/<\/head>/i,()=>inject+"</head>"):inject+html;
+  }
 }
 function WebpageViewer({webpage,title}:{webpage:Webpage;title:string}){
   const [zoom,setZoom]=useState(1);

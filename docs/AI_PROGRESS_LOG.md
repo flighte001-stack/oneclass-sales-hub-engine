@@ -423,3 +423,7 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 修法：呈現匯入網頁時注入連結守衛（prepareWebpage，取代 widenWebpage；已存內容開啟即生效，不需重匯）：錨點連結改頁內平滑捲動到對應 id/name；同頁絕對網址加錨點同樣捲動；相對連結以原始網址為基準、外部連結另開分頁（noopener）；javascript: 連結擋下；無原始網址的相對連結不導航（有錨點則捲動）。iframe 永遠不導航離開匯入內容。另開分頁的 HTML 檢視同套守衛。撐寬樣式保留。
 - [x] 實測：抽出守衛腳本以模擬 DOM 驗證 8 種連結（#tickets 捲動、同頁絕對錨點捲動、相對路徑以原始網址開啟、外部另開、mailto 放行、javascript 擋下、無基準 /#tickets 捲動、無基準相對路徑不導航）全數正確；本機 build（tsc+vite）通過；正式資料未動。
 - [x] Build／Cloudflare 部署確認：commit e2c84da，線上站 200，bundle 含連結守衛（scrollIntoView/getElementsByName），新版已部署。
+
+## 2026-12-24｜匯入網頁錨點修復第二版（使用者實測仍空白）
+- [x] 上一版只注入 click 攔截，實測點快速導覽仍整頁空白。可能原因：抓回網頁帶 <base href=原始網址>，錨點被解析成跳去原站，攔截只要沒跑起來（原網頁自帶 CSP 擋 inline script 等）就導航離開被拒。
+- [x] 修法改呈現前直接改寫 HTML（DOMParser）：錨點連結移除 href 改 data-oneclass-anchor、同頁絕對錨點同樣改寫、外部連結 target=_blank rel=noopener、javascript: 移除 href；移除 base 與 CSP meta 確保捲動腳本可執行；相對資源以原始網址補絕對。已存內容呈現時處理，不需重匯。
