@@ -440,4 +440,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 錨點結構查核：存檔內快速導覽 href 為 #start/#line/#window/#first30/#tickets/#36/#33/#37/#38/#reminder，段落 id 完全對應（另有 filter/ticketTable）。轉存時 fixAnchors 會檢查錨點，段落缺 id 時依連結文字找最接近標題補 id。
 - [x] 前端：貼網址儲存本就抓取存檔（維持預設）；舊網址型內容開啟時帶 content_id 抓取並轉存，之後不再 refetch；文案改「內容已存進系統，開啟不再連外部」。錨點呈現改保留原生 href="#id"（base 已移除，瀏覽器 iframe 內原生捲動），守衛找到目標才攔截捲動、找不到放行原生，不再擋死點擊；文字比對加共同前綴。
 - [x] 本機 build（tsc+vite）通過；Edge Function v2 已部署 ACTIVE；正式資料除該筆 SOP 轉存外未動。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核；瀏覽器點擊捲動需使用者實際點快速導覽確認。
+- [x] Build／Cloudflare 部署確認：commit a01c0e8，線上 bundle 含「整份網頁抓進來存檔／開啟不再連外部」與 content_id 轉存邏輯，新版已部署；瀏覽器點擊捲動需使用者實際點快速導覽確認。
