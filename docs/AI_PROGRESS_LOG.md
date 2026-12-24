@@ -446,4 +446,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 使用者 Ctrl+S 下載 SOP 網頁上傳系統，點快速導覽變成開外部原網站。檢查檔案：導覽連結為原站絕對網址加錨點（workers.dev/#line 等），段落 id 完全對應；舊邏輯只認同頁網址才內部捲動，上傳檔無原始網址基準，絕對連結被當外部另開。
 - [x] 修法：呈現匯入網頁時先收集文件內所有 id/name，任何連結只要錨點找得到對應段落一律改內部捲動（不論網域/相對路徑）；無對應段落的外部連結才另開分頁。守衛點擊一律攔截捲動或提示。已存內容呈現時套用，不需重上傳。
 - [x] 實測：以使用者檔案驗證改寫判定，10 個導覽連結全判內部捲動、2 個 Google 文件連結另開分頁；本機 build（tsc+vite）通過。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 338c55c，線上站 200，bundle 含新錨點判定，新版已部署；瀏覽器點擊需使用者實際點快速導覽確認。
