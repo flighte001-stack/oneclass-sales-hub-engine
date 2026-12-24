@@ -830,22 +830,66 @@ function ContentTable({items,columns,fields,canEdit,canDelete,onEdit,onDelete,bo
 }
 
 function prepareWebpage(html:string,baseUrl?:string){
-  const style="<style>html,body{width:100%!important;max-width:none!important}body>*{max-width:none!important}.wrap,.container,main{max-width:none!important;width:100%!important;box-sizing:border-box}[data-oneclass-anchor]{cursor:pointer}</style>";
+  const style="<style>html,body{width:100%!important;max-width:none!important;overflow-y:auto!important}body>*{max-width:none!important}.wrap,.container,main{max-width:none!important;width:100%!important;box-sizing:border-box}[data-oneclass-anchor]{cursor:pointer}</style>";
   // 連結改寫（呈現前直接改 HTML，不只靠攔截點擊）：上一版只注入 click 攔截，
   // 抓回的網頁帶 <base href=原始網址>，錨點被解析成跳去原站；攔截一旦沒跑起來
   // （例如原網頁自帶 CSP 擋 inline script）就整頁空白。這版把錨點 href 拿掉改
   // data 屬性、移除 base 與 CSP meta，捲動腳本確保可執行；外部連結另開分頁。
+  // 捲動守衛（第三版）：第二版改寫後點了沒反應。可能原因：錨點目標 id 不存在
+  // （導覽 href 與段落 id 對不起來）、或原網頁捲動容器特殊讓 scrollIntoView 無效。
+  // 這版多重保險：id 變體比對、依連結文字找對應標題、手動捲動所有可捲容器與
+  // 視窗本身（即時捲動不用 smooth，避免被原網頁樣式干擾）、目標閃爍標示讓使用者
+  // 看到捲到哪、真的找不到跳白話提示。腳本放 body 最後，確保 DOM 已就緒。
   const guard="<script>(function(){"
-    +"function scrollToId(id){if(!id){window.scrollTo({top:0,behavior:'smooth'});return true;}"
-    +"var el=null;try{el=document.getElementById(decodeURIComponent(id));}catch(e){el=document.getElementById(id);}"
-    +"if(!el){var named=document.getElementsByName(id);if(named&&named.length)el=named[0];}"
-    +"if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return true;}return false;}"
+    +"function norm(s){return (s||'').replace(/\\s+/g,'').replace(/[|｜:：、，,。.·・\\-—_]/g,'').toLowerCase();}"
+    +"function findTarget(id,text){"
+    +"var ids=[];if(id){ids.push(id);try{ids.push(decodeURIComponent(id));}catch(e){}"
+    +"var bare=id.replace(/^(section|sec|chapter|part|step)[-_]?/i,'');"
+    +"ids.push(bare);ids.push('section-'+bare);ids.push('sec-'+bare);ids.push('chapter-'+bare);"
+    +"var num=bare.replace(/^0+(?=\\d)/,'');ids.push(num);ids.push('section-'+num);ids.push('sec-'+num);"
+    +"if(/^\\d+$/.test(num)){var pad=num.length<2?'0'+num:num;ids.push(pad);ids.push('section-'+pad);ids.push('sec-'+pad);}}"
+    +"for(var i=0;i<ids.length;i++){if(!ids[i])continue;var el=document.getElementById(ids[i]);if(el)return el;"
+    +"var named=document.getElementsByName(ids[i]);if(named&&named.length)return named[0];}"
+    +"var want=norm((text||'').replace(/^\\d+\\s*[|｜]?\\s*/,''));"
+    +"if(want.length>=2){var heads=document.querySelectorAll('h1,h2,h3,h4,section[id],article[id],[id]');"
+    +"var best=null,bestScore=0;"
+    +"for(var j=0;j<heads.length;j++){var h=heads[j];if(h.closest&&h.closest('[data-oneclass-anchor]'))continue;"
+    +"var ht=norm(h.textContent);if(!ht)continue;var score=0;"
+    +"if(ht===want)score=100;else if(ht.indexOf(want)===0)score=80;else if(ht.indexOf(want)>=0)score=60;"
+    +"else if(want.indexOf(ht)===0&&ht.length>=4)score=40;"
+    +"if(score>bestScore){bestScore=score;best=h;if(score===100)break;}}"
+    +"if(best&&bestScore>=40)return best;}"
+    +"return null;}"
+    +"function doScroll(el){"
+    +"try{el.scrollIntoView({behavior:'auto',block:'start'});}catch(e){}"
+    +"var node=el.parentElement;"
+    +"while(node&&node!==document.body){"
+    +"if(node.scrollHeight>node.clientHeight+4){var nr=node.getBoundingClientRect();var er=el.getBoundingClientRect();"
+    +"node.scrollTop+=er.top-nr.top-12;}"
+    +"node=node.parentElement;}"
+    +"var rect=el.getBoundingClientRect();"
+    +"window.scrollTo(0,Math.max(0,rect.top+(window.scrollY||document.documentElement.scrollTop||0)-12));"
+    +"var old=el.style.outline;el.style.outline='3px solid #0e9f6e';el.style.outlineOffset='4px';"
+    +"setTimeout(function(){el.style.outline=old;el.style.outlineOffset='';},2200);}"
+    +"function toast(msg){var d=document.createElement('div');d.textContent=msg;"
+    +"d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;"
+    +"padding:10px 18px;border-radius:10px;font-size:15px;z-index:2147483647;box-shadow:0 8px 24px rgba(0,0,0,.35)';"
+    +"document.body.appendChild(d);setTimeout(function(){d.remove();},3200);}"
+    +"function go(id,text){if(!id&&!text){window.scrollTo(0,0);return;}"
+    +"var el=findTarget(id,text);"
+    +"if(el){doScroll(el);requestAnimationFrame(function(){doScroll(el);});return;}"
+    +"toast('找不到對應的段落，請直接往下捲動查看');}"
     +"document.addEventListener('click',function(ev){"
     +"var t=ev.target&&ev.target.closest?ev.target.closest('[data-oneclass-anchor]'):null;"
-    +"if(t){ev.preventDefault();ev.stopPropagation();scrollToId(t.getAttribute('data-oneclass-anchor'));return;}"
+    +"if(t){ev.preventDefault();ev.stopPropagation();go(t.getAttribute('data-oneclass-anchor'),t.getAttribute('data-oneclass-anchor-text')||t.textContent);return;}"
     +"var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;"
     +"var raw=(a.getAttribute('href')||'').trim();"
-    +"if(raw.charAt(0)==='#'){ev.preventDefault();ev.stopPropagation();scrollToId(raw.slice(1));}"
+    +"if(raw.charAt(0)==='#'){ev.preventDefault();ev.stopPropagation();go(raw.slice(1),a.textContent);}"
+    +"},true);"
+    +"document.addEventListener('keydown',function(ev){"
+    +"if(ev.key!=='Enter'&&ev.key!==' ')return;"
+    +"var t=ev.target&&ev.target.closest?ev.target.closest('[data-oneclass-anchor]'):null;"
+    +"if(t){ev.preventDefault();go(t.getAttribute('data-oneclass-anchor'),t.getAttribute('data-oneclass-anchor-text')||t.textContent);}"
     +"},true);})();<\/script>";
   try{
     const doc=new DOMParser().parseFromString(html,"text/html");
@@ -856,7 +900,7 @@ function prepareWebpage(html:string,baseUrl?:string){
     doc.querySelectorAll("a[href]").forEach(a=>{
       const raw=(a.getAttribute("href")||"").trim();
       if(!raw)return;
-      const toAnchor=(id:string)=>{a.removeAttribute("href");a.removeAttribute("target");a.setAttribute("data-oneclass-anchor",id);a.setAttribute("role","link");a.setAttribute("tabindex","0");};
+      const toAnchor=(id:string)=>{a.removeAttribute("href");a.removeAttribute("target");a.setAttribute("data-oneclass-anchor",id);a.setAttribute("data-oneclass-anchor-text",(a.textContent||"").trim());a.setAttribute("role","link");a.setAttribute("tabindex","0");};
       if(raw.startsWith("#")){toAnchor(raw.slice(1));return;}
       if(/^(mailto:|tel:|sms:)/i.test(raw))return;
       if(/^javascript:/i.test(raw)){a.removeAttribute("href");return;}
@@ -876,8 +920,10 @@ function prepareWebpage(html:string,baseUrl?:string){
       });
       doc.querySelectorAll('link[href]').forEach(el=>{const v=el.getAttribute("href");if(v&&!/^(data:|https?:|\/\/)/i.test(v.trim())){try{el.setAttribute("href",new URL(v,base).href);}catch{/* 保留原值 */}}});
     }
-    const holder=doc.createElement("div");holder.innerHTML=style+guard;
-    while(holder.firstChild)doc.head.appendChild(holder.firstChild);
+    const styleHolder=doc.createElement("div");styleHolder.innerHTML=style;
+    while(styleHolder.firstChild)doc.head.appendChild(styleHolder.firstChild);
+    const guardHolder=doc.createElement("div");guardHolder.innerHTML=guard;
+    while(guardHolder.firstChild)(doc.body||doc.documentElement).appendChild(guardHolder.firstChild);
     return "<!DOCTYPE html>"+doc.documentElement.outerHTML;
   }catch{
     const inject=style+guard;

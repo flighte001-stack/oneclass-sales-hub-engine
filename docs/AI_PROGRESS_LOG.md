@@ -427,3 +427,9 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 ## 2026-12-24｜匯入網頁錨點修復第二版（使用者實測仍空白）
 - [x] 上一版只注入 click 攔截，實測點快速導覽仍整頁空白。可能原因：抓回網頁帶 <base href=原始網址>，錨點被解析成跳去原站，攔截只要沒跑起來（原網頁自帶 CSP 擋 inline script 等）就導航離開被拒。
 - [x] 修法改呈現前直接改寫 HTML（DOMParser）：錨點連結移除 href 改 data-oneclass-anchor、同頁絕對錨點同樣改寫、外部連結 target=_blank rel=noopener、javascript: 移除 href；移除 base 與 CSP meta 確保捲動腳本可執行；相對資源以原始網址補絕對。已存內容呈現時處理，不需重匯。
+
+## 2026-12-24｜匯入網頁錨點修復第三版（點了沒反應）
+- [x] 第二版改寫後使用者實測點快速導覽沒反應（不跳走但不捲動）。排查：系統存的是網址型內容、開啟時後端抓取；錨點目標 id 可能與導覽 href 對不起來，或原網頁捲動容器讓 scrollIntoView 無效，舊守衛找不到目標就靜默返回。
+- [x] 修法多重保險：改寫時保存連結文字；點擊時依序比對 id 變體（section-/sec- 前綴、補零）、name、再依連結文字找對應標題（h1-h4/section）；捲動同時處理 scrollIntoView、所有可捲祖先容器、視窗本身（即時捲動），目標綠框閃爍標示；真的找不到跳白話提示「找不到對應的段落，請直接往下捲動查看」。守衛腳本改放 body 最後、注入 overflow-y:auto 確保文件可捲；鍵盤 Enter/空白也可觸發。已存內容呈現時套用，不需重匯。
+- [x] 本機 build（tsc+vite）通過，bundle 含新守衛字樣；正式資料未動。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
