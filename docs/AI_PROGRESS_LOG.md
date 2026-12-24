@@ -399,4 +399,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 新增 Edge Function fetch-webpage（已部署 ACTIVE、verify_jwt）：僅啟用帳號可呼叫；SSRF 防護（僅 http/https、擋 localhost/.local/.internal/私有 IP、DNS 解析檢查、轉址逐跳重查）；上限 5MB、僅 HTML；相對路徑 src/href/srcset/url() 改絕對網址並注入 base。
 - [x] 前端：貼網址儲存時呼叫 fetch-webpage 把 HTML 存入 custom_data.__webpage（kind=html 保留原始 url），抓不到退回 kind=url 並白話提示；舊有網址型內容開啟時自動抓取顯示（不改使用者資料，他已建 SOP 那筆開啟即顯示），抓不到顯示白話說明＋另開分頁。安全隔離維持 sandbox 不給 allow-same-origin。
 - [x] 實測：測試帳號呼叫 fetch-webpage 抓 SOP 網址回 200 且內容含作業守則；127.0.0.1 被擋（422 不支援內部網址）；未登入 401；測試帳號清理。本機 build（tsc+vite）通過。
+- [x] Build／Cloudflare 部署確認：commit c2765f7，線上 bundle 含「正在抓取網頁內容」，新版已部署。
+
+## 2026-12-24｜版面寬度用滿（使用者截圖：左邊空白太多、全螢幕太窄）
+- [x] 主內容區取消 max-width:1440px 置中，貼齊左邊選單欄，只留 24px 小邊距；頂列同步貼齊。卡片/表格/總覽一併用滿寬度。
+- [x] 步驟導覽左欄 270px→240px、右邊閱讀區最大化；網頁檢視區高度加大（步驟頁 calc(100vh-320px)、最低 560px）。
+- [x] 全螢幕網頁用滿 100vw×100dvh；匯入網頁注入撐寬樣式（.wrap/.container/main 與 body 直接子層取消 max-width），原網頁窄版容器不再置中窄條。
+- [x] 閱讀視窗加寬至 min(1280px,96vw)，PDF 預覽加高。本機 build（tsc+vite）通過，正式資料未動。
 - [ ] Build／Cloudflare 部署確認：待本次 push 後查核。

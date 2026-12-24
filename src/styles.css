@@ -166,3 +166,19 @@ td input[type=number]{width:84px}
 .step-detail .webpage-frame-box{height:min(78vh,820px)}
 .webpage-tag{font-size:.6875rem;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--accent);border:1px solid var(--border)}
 .webpage-loading{display:flex;align-items:center;justify-content:center;min-height:320px;padding:32px;text-align:center;color:#64748b;line-height:1.7}
+
+/* 版面寬度用滿（2026-12-24 使用者截圖：左邊空白太多、畫面太窄） */
+.page{max-width:none;margin:0;padding:28px 24px 56px}
+.topbar{padding:0 24px}
+.top-actions{margin-right:0}
+.onboarding-layout{grid-template-columns:240px minmax(0,1fr);gap:14px}
+.step-detail{padding:20px}
+.webpage-viewer{padding:10px}
+.webpage-frame-box{width:100%;height:min(82vh,920px)}
+.step-detail .webpage-frame-box{height:calc(100vh - 320px);min-height:560px}
+.webpage-frame-box:fullscreen{width:100vw;height:100dvh;border:0;border-radius:0;background:#fff}
+.webpage-frame-box:fullscreen .webpage-frame{width:100%!important;height:100%!important}
+.reading-modal{width:min(1280px,96vw)}
+.pdf-preview{height:min(78vh,820px)}
+@media(max-width:1000px){.page{padding:24px 18px 50px}}
+@media(max-width:720px){.page{padding:20px 12px 44px}.onboarding-layout{grid-template-columns:1fr}.step-detail{padding:14px}.step-detail .webpage-frame-box{height:70vh;min-height:420px}}

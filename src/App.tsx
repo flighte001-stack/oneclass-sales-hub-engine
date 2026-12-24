@@ -821,6 +821,7 @@ function ContentTable({items,columns,fields,canEdit,canDelete,onEdit,onDelete,bo
   </tbody></table></div>;
 }
 
+function widenWebpage(html:string){const style="<style>html,body{width:100%!important;max-width:none!important}body>*{max-width:none!important}.wrap,.container,main{max-width:none!important;width:100%!important;box-sizing:border-box}</style>";return /<\/head>/i.test(html)?html.replace(/<\/head>/i,style+"</head>"):style+html;}
 function WebpageViewer({webpage,title}:{webpage:Webpage;title:string}){
   const [zoom,setZoom]=useState(1);
   const [fetchedHtml,setFetchedHtml]=useState<string|null>(null);
@@ -848,7 +849,7 @@ function WebpageViewer({webpage,title}:{webpage:Webpage;title:string}){
     <div className="webpage-frame-box" ref={boxRef}>
       {fetchState==="loading"?<div className="webpage-loading">正在抓取網頁內容到系統內顯示，請稍候…</div>:effectiveHtml?<iframe className="webpage-frame" title={title} sandbox="allow-scripts allow-popups allow-forms" referrerPolicy="no-referrer"
         style={{width:`${100/zoom}%`,height:`${100/zoom}%`,transform:`scale(${zoom})`}}
-        srcDoc={effectiveHtml}/>:<div className="webpage-loading">這個網址目前抓不到內容，可能是對方網站不公開或太大。請按上方「另開分頁」直接開啟，或編輯這筆內容改上傳 .html 檔。</div>}
+        srcDoc={widenWebpage(effectiveHtml)}/>:<div className="webpage-loading">這個網址目前抓不到內容，可能是對方網站不公開或太大。請按上方「另開分頁」直接開啟，或編輯這筆內容改上傳 .html 檔。</div>}
     </div>
     {webpage.url&&<p className="muted tiny">原始網址：{webpage.url}（內容已抓進系統顯示，原始網頁更新後，重新編輯儲存即可更新）</p>}
     <p className="muted tiny">網頁在安全隔離區顯示，互動功能可用，但讀不到你的登入狀態；圖片可用上方＋／－縮放。</p>
