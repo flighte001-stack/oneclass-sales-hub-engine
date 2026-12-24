@@ -487,7 +487,7 @@ export default function App(){
       }
       const webpageMode=String(fd.get("webpage_mode")??"none");let webpageFetchWarning="";
       if(webpageMode==="none")delete customData.__webpage;
-      else if(webpageMode==="url"){const url=String(fd.get("webpage_url")??"").trim();if(!/^https?:\/\/[^\s]+$/i.test(url)){setNotice("網頁網址格式不正確，請貼上完整的 https:// 網址。");setBusy(false);return;}setNotice("正在抓取網頁內容到系統內，請稍候…");const {data:fetched,error:fetchError}=await supabase.functions.invoke("fetch-webpage",{body:{url}});if(!fetchError&&fetched?.html){customData.__webpage={kind:"html",html:fetched.html,url,name:fetched.title||undefined};}else{customData.__webpage={kind:"url",url};webpageFetchWarning=fetched?.error||"這個網址抓不到內容，已先存成連結，開啟時會再嘗試抓取；也可以改上傳 .html 檔。";}}
+      else if(webpageMode==="url"){const url=String(fd.get("webpage_url")??"").trim();if(!/^https?:\/\/[^\s]+$/i.test(url)){setNotice("網頁網址格式不正確，請貼上完整的 https:// 網址。");setBusy(false);return;}setNotice("正在抓取網頁內容到系統內，請稍候…");const {data:fetched,error:fetchError}=await supabase.functions.invoke("fetch-webpage",{body:{url}});if(!fetchError&&fetched?.html){customData.__webpage={kind:"html",html:fetched.html,url,name:fetched.title||undefined};}else{customData.__webpage={kind:"url",url};webpageFetchWarning=fetched?.error||"這個網址這次抓不到內容，已先存成連結，開啟時會再嘗試抓進系統存檔；也可以改上傳 .html 檔。";}}
       else if(webpageMode==="paste"){const html=String(fd.get("webpage_html")??"");if(!html.trim()){setNotice("請貼上 AI 做好的 HTML 程式碼，或改選其他匯入方式。");setBusy(false);return;}if(new Blob([html]).size>10*1024*1024){setNotice("網頁內容超過 10 MB，請縮小後再匯入。");setBusy(false);return;}customData.__webpage={kind:"html",html};}
       else if(webpageMode==="file"){const wf=fd.get("webpage_file");if(wf instanceof File&&wf.size>0){if(!/\.html?$/i.test(wf.name)){setNotice("請選擇 .html 網頁檔案。");setBusy(false);return;}if(wf.size>10*1024*1024){setNotice("網頁檔案超過 10 MB，請換小一點的檔案。");setBusy(false);return;}customData.__webpage={kind:"html",html:await wf.text(),name:wf.name};}else if(!(editing&&getWebpage(editing)?.kind==="html")){setNotice("請選擇要匯入的 .html 網頁檔案。");setBusy(false);return;}}
       const attachments=await uploadAttachments(fd,editing?.attachments??[]);uploaded=attachments.filter(file=>!(editing?.attachments??[]).some(old=>old.path===file.path));
@@ -708,7 +708,7 @@ export default function App(){
         {readingItem.stage&&<p><span>適用階段</span>{readingItem.stage}</p>}
         {readingItem.effective_date&&<p><span>生效日期</span>{readingItem.effective_date}</p>}
       </div>}
-      {getWebpage(readingItem)&&<WebpageViewer webpage={getWebpage(readingItem)!} title={readingItem.title}/>}
+      {getWebpage(readingItem)&&<WebpageViewer webpage={getWebpage(readingItem)!} title={readingItem.title} itemId={readingItem.id}/>}
       {readingItem.content&&<div className="reading-content">{readingItem.content}</div>}
       {readingItem.blocks&&readingItem.blocks.length>0&&<div className="block-preview reading-blocks">{readingItem.blocks.map(block=><div className={"block-preview-item "+block.type} key={block.id}>{block.title&&<strong>{block.title}</strong>}<p>{block.content}</p></div>)}</div>}
       {readingItem.custom_data&&Object.entries(readingItem.custom_data).filter(([k])=>!k.startsWith("__")).length>0&&<div className="reading-info">{Object.entries(readingItem.custom_data).filter(([k])=>!k.startsWith("__")).map(([key,value])=><p key={key}><span>{customFieldLabels[`${readingItem.module}:${key}`]??key}</span>{formatCustomValue(value)}</p>)}</div>}
@@ -755,7 +755,7 @@ function OnboardingView({items,canEdit,canDelete,onEdit,onDelete,bookmarkedIds,o
   useEffect(()=>{if(!ordered.some(item=>item.id===selectedId))setSelectedId(ordered[0]?.id??null);},[items,selectedId]);
   const selected=ordered.find(item=>item.id===selectedId)??ordered[0];
   if(!selected)return <div className="empty"><BookOpen size={26}/><strong>尚無步驟內容</strong><span>新增第一個步驟後，這裡就會顯示內容。</span></div>;
-  return <div className="onboarding-layout"><aside className="step-nav"><div className="step-nav-title">步驟導覽 <span>{ordered.length} 個</span></div>{ordered.map((item,index)=><button key={item.id} className={selected.id===item.id?"step-nav-item active":"step-nav-item"} onClick={()=>setSelectedId(item.id)}><span className="step-number">{String(index+1).padStart(2,"0")}</span><span>{item.title}</span></button>)}</aside><article className="step-detail"><div className="content-meta"><span className="dept-tag">{deptLabels[selected.department_id]}</span><span className={selected.status==="ongoing"?"status active":"status"}>{selected.status==="ongoing"?"進行中":selected.status==="upcoming"?"尚未開始":"已過期"}</span><span className="muted">步驟 {String(ordered.indexOf(selected)+1).padStart(2,"0")}／{ordered.length}</span></div><h2>{selected.title}</h2>{selected.summary&&<p className="summary">{selected.summary}</p>}{getWebpage(selected)&&<WebpageViewer webpage={getWebpage(selected)!} title={selected.title}/>}{selected.content&&<p className="content-preview">{selected.content}</p>}{selected.custom_data&&Object.entries(selected.custom_data).filter(([k])=>!k.startsWith("__")).length>0&&<div className="custom-data-preview">{Object.entries(selected.custom_data).filter(([k])=>!k.startsWith("__")).map(([key,value])=><p key={key}><strong>{fieldLabels[`${selected.module}:${key}`]??key}：</strong>{formatCustomValue(value)}</p>)}</div>}{selected.blocks?.map(block=><section className={"block-preview-item "+block.type} key={block.id}>{block.title&&<strong>{block.title}</strong>}<p>{block.content}</p></section>)}{selected.reference_url&&<p><a className="reference-link" href={selected.reference_url} target="_blank" rel="noreferrer">開啟外部參考資料（新分頁）</a></p>}{(selected.attachments??[]).map(file=><AttachmentItem key={file.path} file={file} onOpen={onOpenAttachment}/>)}<div className="tag-row">{(selected.tags??[]).map(tag=><span key={tag}>#{tag}</span>)}</div><div className="step-detail-actions"><button className="bookmark-action" onClick={()=>onToggleBookmark(selected)}><Bookmark size={14} fill={bookmarkedIds.includes(selected.id)?"currentColor":"none"}/>{bookmarkedIds.includes(selected.id)?"已收藏":"加入收藏"}</button>{canEdit(selected)&&<button onClick={()=>onEdit(selected)}>編輯步驟</button>}{canDelete(selected)&&<button className="danger-text" onClick={()=>onDelete(selected)}>刪除步驟</button>}</div><div className="step-pagination"><button className="ghost" disabled={ordered.indexOf(selected)===0} onClick={()=>setSelectedId(ordered[Math.max(0,ordered.indexOf(selected)-1)].id)}>上一步</button><button className="primary" disabled={ordered.indexOf(selected)===ordered.length-1} onClick={()=>setSelectedId(ordered[Math.min(ordered.length-1,ordered.indexOf(selected)+1)].id)}>下一步</button></div></article></div>;
+  return <div className="onboarding-layout"><aside className="step-nav"><div className="step-nav-title">步驟導覽 <span>{ordered.length} 個</span></div>{ordered.map((item,index)=><button key={item.id} className={selected.id===item.id?"step-nav-item active":"step-nav-item"} onClick={()=>setSelectedId(item.id)}><span className="step-number">{String(index+1).padStart(2,"0")}</span><span>{item.title}</span></button>)}</aside><article className="step-detail"><div className="content-meta"><span className="dept-tag">{deptLabels[selected.department_id]}</span><span className={selected.status==="ongoing"?"status active":"status"}>{selected.status==="ongoing"?"進行中":selected.status==="upcoming"?"尚未開始":"已過期"}</span><span className="muted">步驟 {String(ordered.indexOf(selected)+1).padStart(2,"0")}／{ordered.length}</span></div><h2>{selected.title}</h2>{selected.summary&&<p className="summary">{selected.summary}</p>}{getWebpage(selected)&&<WebpageViewer webpage={getWebpage(selected)!} title={selected.title} itemId={selected.id}/>}{selected.content&&<p className="content-preview">{selected.content}</p>}{selected.custom_data&&Object.entries(selected.custom_data).filter(([k])=>!k.startsWith("__")).length>0&&<div className="custom-data-preview">{Object.entries(selected.custom_data).filter(([k])=>!k.startsWith("__")).map(([key,value])=><p key={key}><strong>{fieldLabels[`${selected.module}:${key}`]??key}：</strong>{formatCustomValue(value)}</p>)}</div>}{selected.blocks?.map(block=><section className={"block-preview-item "+block.type} key={block.id}>{block.title&&<strong>{block.title}</strong>}<p>{block.content}</p></section>)}{selected.reference_url&&<p><a className="reference-link" href={selected.reference_url} target="_blank" rel="noreferrer">開啟外部參考資料（新分頁）</a></p>}{(selected.attachments??[]).map(file=><AttachmentItem key={file.path} file={file} onOpen={onOpenAttachment}/>)}<div className="tag-row">{(selected.tags??[]).map(tag=><span key={tag}>#{tag}</span>)}</div><div className="step-detail-actions"><button className="bookmark-action" onClick={()=>onToggleBookmark(selected)}><Bookmark size={14} fill={bookmarkedIds.includes(selected.id)?"currentColor":"none"}/>{bookmarkedIds.includes(selected.id)?"已收藏":"加入收藏"}</button>{canEdit(selected)&&<button onClick={()=>onEdit(selected)}>編輯步驟</button>}{canDelete(selected)&&<button className="danger-text" onClick={()=>onDelete(selected)}>刪除步驟</button>}</div><div className="step-pagination"><button className="ghost" disabled={ordered.indexOf(selected)===0} onClick={()=>setSelectedId(ordered[Math.max(0,ordered.indexOf(selected)-1)].id)}>上一步</button><button className="primary" disabled={ordered.indexOf(selected)===ordered.length-1} onClick={()=>setSelectedId(ordered[Math.min(ordered.length-1,ordered.indexOf(selected)+1)].id)}>下一步</button></div></article></div>;
 }
 
 function BlockEditor({initialValue}:{initialValue:ContentBlock[]}){
@@ -857,6 +857,7 @@ function prepareWebpage(html:string,baseUrl?:string){
     +"var ht=norm(h.textContent);if(!ht)continue;var score=0;"
     +"if(ht===want)score=100;else if(ht.indexOf(want)===0)score=80;else if(ht.indexOf(want)>=0)score=60;"
     +"else if(want.indexOf(ht)===0&&ht.length>=4)score=40;"
+    +"else{var common=0;while(common<Math.min(ht.length,want.length)&&ht.charAt(common)===want.charAt(common))common++;if(common>=4)score=30+common;}"
     +"if(score>bestScore){bestScore=score;best=h;if(score===100)break;}}"
     +"if(best&&bestScore>=40)return best;}"
     +"return null;}"
@@ -881,7 +882,7 @@ function prepareWebpage(html:string,baseUrl?:string){
     +"toast('找不到對應的段落，請直接往下捲動查看');}"
     +"document.addEventListener('click',function(ev){"
     +"var t=ev.target&&ev.target.closest?ev.target.closest('[data-oneclass-anchor]'):null;"
-    +"if(t){ev.preventDefault();ev.stopPropagation();go(t.getAttribute('data-oneclass-anchor'),t.getAttribute('data-oneclass-anchor-text')||t.textContent);return;}"
+    +"if(t){var el=findTarget(t.getAttribute('data-oneclass-anchor'),t.getAttribute('data-oneclass-anchor-text')||t.textContent);if(el){ev.preventDefault();ev.stopPropagation();doScroll(el);requestAnimationFrame(function(){doScroll(el);});}return;}"
     +"var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;"
     +"var raw=(a.getAttribute('href')||'').trim();"
     +"if(raw.charAt(0)==='#'){ev.preventDefault();ev.stopPropagation();go(raw.slice(1),a.textContent);}"
@@ -900,7 +901,7 @@ function prepareWebpage(html:string,baseUrl?:string){
     doc.querySelectorAll("a[href]").forEach(a=>{
       const raw=(a.getAttribute("href")||"").trim();
       if(!raw)return;
-      const toAnchor=(id:string)=>{a.removeAttribute("href");a.removeAttribute("target");a.setAttribute("data-oneclass-anchor",id);a.setAttribute("data-oneclass-anchor-text",(a.textContent||"").trim());a.setAttribute("role","link");a.setAttribute("tabindex","0");};
+      const toAnchor=(id:string)=>{a.setAttribute("href","#"+id);a.removeAttribute("target");a.setAttribute("data-oneclass-anchor",id);a.setAttribute("data-oneclass-anchor-text",(a.textContent||"").trim());a.setAttribute("role","link");a.setAttribute("tabindex","0");};
       if(raw.startsWith("#")){toAnchor(raw.slice(1));return;}
       if(/^(mailto:|tel:|sms:)/i.test(raw))return;
       if(/^javascript:/i.test(raw)){a.removeAttribute("href");return;}
@@ -930,11 +931,11 @@ function prepareWebpage(html:string,baseUrl?:string){
     return /<\/head>/i.test(html)?html.replace(/<\/head>/i,()=>inject+"</head>"):inject+html;
   }
 }
-function WebpageViewer({webpage,title}:{webpage:Webpage;title:string}){
+function WebpageViewer({webpage,title,itemId}:{webpage:Webpage;title:string;itemId?:string}){
   const [zoom,setZoom]=useState(1);
   const [fetchedHtml,setFetchedHtml]=useState<string|null>(null);
   const [fetchState,setFetchState]=useState<"idle"|"loading"|"failed">(webpage.kind==="url"?"loading":"idle");
-  useEffect(()=>{if(webpage.kind!=="url"||!webpage.url)return;let active=true;setFetchState("loading");supabase.functions.invoke("fetch-webpage",{body:{url:webpage.url}}).then(({data,error})=>{if(!active)return;if(!error&&data?.html){setFetchedHtml(data.html);setFetchState("idle");}else setFetchState("failed");}).catch(()=>{if(active)setFetchState("failed");});return()=>{active=false;};},[webpage.kind,webpage.url]);
+  useEffect(()=>{if(webpage.kind!=="url"||!webpage.url)return;let active=true;setFetchState("loading");supabase.functions.invoke("fetch-webpage",{body:{url:webpage.url,content_id:itemId}}).then(({data,error})=>{if(!active)return;if(!error&&data?.html){setFetchedHtml(data.html);setFetchState("idle");}else setFetchState("failed");}).catch(()=>{if(active)setFetchState("failed");});return()=>{active=false;};},[webpage.kind,webpage.url,itemId]);
   const effectiveHtml=webpage.kind==="html"?webpage.html:fetchedHtml??undefined;
   const boxRef=useRef<HTMLDivElement>(null);
   const openNewTab=()=>{
@@ -955,11 +956,11 @@ function WebpageViewer({webpage,title}:{webpage:Webpage;title:string}){
       </span>
     </div>
     <div className="webpage-frame-box" ref={boxRef}>
-      {fetchState==="loading"?<div className="webpage-loading">正在抓取網頁內容到系統內顯示，請稍候…</div>:effectiveHtml?<iframe className="webpage-frame" title={title} sandbox="allow-scripts allow-popups allow-forms" referrerPolicy="no-referrer"
+      {fetchState==="loading"?<div className="webpage-loading">正在把網頁內容抓進系統存檔，之後開啟就不用再連外部，請稍候…</div>:effectiveHtml?<iframe className="webpage-frame" title={title} sandbox="allow-scripts allow-popups allow-forms" referrerPolicy="no-referrer"
         style={{width:`${100/zoom}%`,height:`${100/zoom}%`,transform:`scale(${zoom})`}}
         srcDoc={prepareWebpage(effectiveHtml,webpage.url)}/>:<div className="webpage-loading">這個網址目前抓不到內容，可能是對方網站不公開或太大。請按上方「另開分頁」直接開啟，或編輯這筆內容改上傳 .html 檔。</div>}
     </div>
-    {webpage.url&&<p className="muted tiny">原始網址：{webpage.url}（內容已抓進系統顯示，原始網頁更新後，重新編輯儲存即可更新）</p>}
+    {webpage.url&&<p className="muted tiny">原始網址：{webpage.url}（內容已抓進系統顯示，內容已存進系統，開啟不再連外部；原始網頁更新後，重新編輯儲存即可更新）</p>}
     <p className="muted tiny">網頁在安全隔離區顯示，互動功能可用，但讀不到你的登入狀態；圖片可用上方＋／－縮放。</p>
   </div>;
 }
@@ -976,6 +977,6 @@ function WebpageImportFields({editing}:{editing:Content|null}){
     </div>
     {mode==="file"&&<label>選擇 .html 網頁檔案（單檔上限 10 MB）{existing?.kind==="html"?"；不選新檔案會保留原本的網頁":""}<input name="webpage_file" type="file" accept=".html,.htm,text/html"/></label>}
     {mode==="paste"&&<label>貼上 HTML 程式碼<textarea name="webpage_html" rows={6} placeholder="把 AI 給你的整份 HTML 貼在這裡" defaultValue={existing?.kind==="html"?existing.html:""}/></label>}
-    {mode==="url"&&<label>網頁網址（儲存時系統會把網頁內容抓進來，直接在系統內顯示）<input name="webpage_url" type="url" placeholder="https://…" defaultValue={existing?.url??""}/></label>}
+    {mode==="url"&&<label>網頁網址（儲存時系統會把整份網頁抓進來存檔，之後開啟直接讀系統資料，不再連外部）<input name="webpage_url" type="url" placeholder="https://…" defaultValue={existing?.url??""}/></label>}
   </section>;
 }

@@ -433,3 +433,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 修法多重保險：改寫時保存連結文字；點擊時依序比對 id 變體（section-/sec- 前綴、補零）、name、再依連結文字找對應標題（h1-h4/section）；捲動同時處理 scrollIntoView、所有可捲祖先容器、視窗本身（即時捲動），目標綠框閃爍標示；真的找不到跳白話提示「找不到對應的段落，請直接往下捲動查看」。守衛腳本改放 body 最後、注入 overflow-y:auto 確保文件可捲；鍵盤 Enter/空白也可觸發。已存內容呈現時套用，不需重匯。
 - [x] 本機 build（tsc+vite）通過，bundle 含新守衛字樣；正式資料未動。
 - [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+
+## 2026-12-24｜網頁轉存為系統自有資料（使用者想法）
+- [x] 使用者反映快速導覽仍點了沒反應，提議把網頁整個複製下載成 .html 存成系統自己的資料，不再透過系統連結外部網頁。照此辦理：fetch-webpage Edge Function v2 新增 content_id 模式，後端抓取完整 HTML（樣式/腳本保留、圖片等相對路徑改絕對網址）後直接存入該筆內容 custom_data.__webpage（kind=html、保留原始 url 與 fetched_at），回傳 anchor_report；僅處長/經理/建立者/同部門可轉存。
+- [x] 使用者已匯入的同仁工作 SOP 那筆（原 kind=url）已轉存：kind=html、html 長度 264650、原始網址保留，之後開啟直接讀系統資料不再即時連外部。臨時測試帳號用後已清理。
+- [x] 錨點結構查核：存檔內快速導覽 href 為 #start/#line/#window/#first30/#tickets/#36/#33/#37/#38/#reminder，段落 id 完全對應（另有 filter/ticketTable）。轉存時 fixAnchors 會檢查錨點，段落缺 id 時依連結文字找最接近標題補 id。
+- [x] 前端：貼網址儲存本就抓取存檔（維持預設）；舊網址型內容開啟時帶 content_id 抓取並轉存，之後不再 refetch；文案改「內容已存進系統，開啟不再連外部」。錨點呈現改保留原生 href="#id"（base 已移除，瀏覽器 iframe 內原生捲動），守衛找到目標才攔截捲動、找不到放行原生，不再擋死點擊；文字比對加共同前綴。
+- [x] 本機 build（tsc+vite）通過；Edge Function v2 已部署 ACTIVE；正式資料除該筆 SOP 轉存外未動。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核；瀏覽器點擊捲動需使用者實際點快速導覽確認。
