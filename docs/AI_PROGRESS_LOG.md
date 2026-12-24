@@ -406,4 +406,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 步驟導覽左欄 270px→240px、右邊閱讀區最大化；網頁檢視區高度加大（步驟頁 calc(100vh-320px)、最低 560px）。
 - [x] 全螢幕網頁用滿 100vw×100dvh；匯入網頁注入撐寬樣式（.wrap/.container/main 與 body 直接子層取消 max-width），原網頁窄版容器不再置中窄條。
 - [x] 閱讀視窗加寬至 min(1280px,96vw)，PDF 預覽加高。本機 build（tsc+vite）通過，正式資料未動。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 1d1d9b3，線上 CSS 含新版面寬度設定，新版已部署。
