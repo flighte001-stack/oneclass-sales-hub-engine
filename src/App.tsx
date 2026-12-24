@@ -882,7 +882,7 @@ function prepareWebpage(html:string,baseUrl?:string){
     +"toast('找不到對應的段落，請直接往下捲動查看');}"
     +"document.addEventListener('click',function(ev){"
     +"var t=ev.target&&ev.target.closest?ev.target.closest('[data-oneclass-anchor]'):null;"
-    +"if(t){var el=findTarget(t.getAttribute('data-oneclass-anchor'),t.getAttribute('data-oneclass-anchor-text')||t.textContent);if(el){ev.preventDefault();ev.stopPropagation();doScroll(el);requestAnimationFrame(function(){doScroll(el);});}return;}"
+    +"if(t){ev.preventDefault();ev.stopPropagation();go(t.getAttribute('data-oneclass-anchor'),t.getAttribute('data-oneclass-anchor-text')||t.textContent);return;}"
     +"var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;"
     +"var raw=(a.getAttribute('href')||'').trim();"
     +"if(raw.charAt(0)==='#'){ev.preventDefault();ev.stopPropagation();go(raw.slice(1),a.textContent);}"
@@ -897,7 +897,11 @@ function prepareWebpage(html:string,baseUrl?:string){
     // 移除會擋 inline script 的 CSP 與會把錨點解析去原站的 base
     doc.querySelectorAll('meta[http-equiv="Content-Security-Policy" i],base').forEach(el=>el.remove());
     const base=baseUrl||"";
-    const samePage=(u:URL)=>{if(!base)return false;try{const b=new URL(base);return u.origin===b.origin&&u.pathname===b.pathname;}catch{return false;}};
+    // 文件內所有段落 id/name：連結只要錨點找得到對應段落，一律內部捲動，
+    // 不論連結是相對路徑、原站絕對網址（Ctrl+S 下載的 .html 常見）還是其他網域。
+    const fragmentTargets=new Set<string>();
+    doc.querySelectorAll("[id],[name]").forEach(el=>{const v=el.getAttribute("id")||el.getAttribute("name");if(v)fragmentTargets.add(v);});
+    const hasFragment=(frag:string)=>{if(!frag)return false;if(fragmentTargets.has(frag))return true;try{return fragmentTargets.has(decodeURIComponent(frag));}catch{return false;}};
     doc.querySelectorAll("a[href]").forEach(a=>{
       const raw=(a.getAttribute("href")||"").trim();
       if(!raw)return;
@@ -908,11 +912,12 @@ function prepareWebpage(html:string,baseUrl?:string){
       let resolved:URL|null=null;
       try{resolved=new URL(raw,base||undefined);}catch{resolved=null;}
       if(resolved&&/^https?:$/i.test(resolved.protocol)){
-        if(resolved.hash&&samePage(resolved)){toAnchor(resolved.hash.slice(1));return;}
+        const frag=resolved.hash?resolved.hash.slice(1):"";
+        if(frag&&hasFragment(frag)){toAnchor(frag);return;}
         a.setAttribute("href",resolved.href);a.setAttribute("target","_blank");a.setAttribute("rel","noopener noreferrer");return;
       }
       const hashAt=raw.indexOf("#");
-      if(hashAt>=0)toAnchor(raw.slice(hashAt+1));else a.removeAttribute("href");
+      if(hashAt>=0&&hasFragment(raw.slice(hashAt+1)))toAnchor(raw.slice(hashAt+1));else a.removeAttribute("href");
     });
     // 相對路徑資源以原始網址為基準補絕對（base 已移除）
     if(base){
