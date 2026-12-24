@@ -447,3 +447,9 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 修法：呈現匯入網頁時先收集文件內所有 id/name，任何連結只要錨點找得到對應段落一律改內部捲動（不論網域/相對路徑）；無對應段落的外部連結才另開分頁。守衛點擊一律攔截捲動或提示。已存內容呈現時套用，不需重上傳。
 - [x] 實測：以使用者檔案驗證改寫判定，10 個導覽連結全判內部捲動、2 個 Google 文件連結另開分頁；本機 build（tsc+vite）通過。
 - [x] Build／Cloudflare 部署確認：commit 338c55c，線上站 200，bundle 含新錨點判定，新版已部署；瀏覽器點擊需使用者實際點快速導覽確認。
+
+## 2026-12-24｜匯入網頁改 Blob URL 獨立文件（錨點根本修法）
+- [x] 根因確認：srcdoc 文件連結基準是主站網址，href="#line" 解析成主站加錨點，主站 frame-ancestors 'none'＋X-Frame-Options: DENY 拒絕連線整頁空白；注入守衛腳本被主站 CSP script-src 'self'（srcdoc 繼承主站政策）擋下從未執行，前幾版微調因此無效。
+- [x] 根本修法：匯入網頁改 Blob URL 呈現，iframe 為真正獨立文件，段落錨點 href="#id" 瀏覽器原生跳轉，不再注入攔截腳本；呈現前改寫連結（錨點對得到段落一律原生內部跳轉含 Ctrl+S 原站絕對網址、外部連結另開分頁 noopener、相對資源以原始網址補絕對含 srcset、移除 base 與原網頁 CSP meta）；sandbox 維持不給 allow-same-origin（隔離來源、讀不到登入狀態），外部彈窗 allow-popups-to-escape-sandbox。另開分頁開同一 Blob 文件。public/_headers CSP 加 frame-src blob:、img-src 放寬 https:（匯入網頁外部圖片）。
+- [x] 實測：以使用者上傳檔案 OneClass_2026_12_09______SOP.html 驗證改寫判定，10 個快速導覽連結全改原生錨點（#start/#line/#window/#first30/#tickets/#36/#33/#37/#38/#reminder，段落 id 全對應）、2 個 Google 文件連結另開分頁；本機 build（tsc+vite）通過，bundle 含 createObjectURL 且無舊守衛提示字樣；正式資料未動。瀏覽器點擊需使用者實際點快速導覽確認。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
