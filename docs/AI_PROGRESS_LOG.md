@@ -417,3 +417,9 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 ## 2026-12-24｜總覽移除重複摘要按鈕
 - [x] 使用者反映總覽右上角「查看今日工作摘要」點開內容與總覽相同、重複，要求拿掉。已移除該按鈕；登入時每天自動彈出一次的今日工作摘要保留。
 - [x] Build／Cloudflare 部署確認：commit 855ca1a，本機 build（tsc+vite）通過，線上站 200，bundle 無「查看今日工作摘要」且保留「今日工作摘要／近期工作摘要」，新版已部署。
+
+## 2026-12-24｜匯入網頁內部連結修復（使用者截圖：點快速導覽整頁空白）
+- [x] 根因：匯入 HTML 的錨點連結（#tickets 等）在 sandbox iframe 內照常導航，跳到主站網址加錨點（pages.dev/#tickets）被拒絕連線，整頁空白破圖，全螢幕亦然。
+- [x] 修法：呈現匯入網頁時注入連結守衛（prepareWebpage，取代 widenWebpage；已存內容開啟即生效，不需重匯）：錨點連結改頁內平滑捲動到對應 id/name；同頁絕對網址加錨點同樣捲動；相對連結以原始網址為基準、外部連結另開分頁（noopener）；javascript: 連結擋下；無原始網址的相對連結不導航（有錨點則捲動）。iframe 永遠不導航離開匯入內容。另開分頁的 HTML 檢視同套守衛。撐寬樣式保留。
+- [x] 實測：抽出守衛腳本以模擬 DOM 驗證 8 種連結（#tickets 捲動、同頁絕對錨點捲動、相對路徑以原始網址開啟、外部另開、mailto 放行、javascript 擋下、無基準 /#tickets 捲動、無基準相對路徑不導航）全數正確；本機 build（tsc+vite）通過；正式資料未動。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。

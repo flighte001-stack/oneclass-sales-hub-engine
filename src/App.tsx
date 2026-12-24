@@ -829,7 +829,35 @@ function ContentTable({items,columns,fields,canEdit,canDelete,onEdit,onDelete,bo
   </tbody></table></div>;
 }
 
-function widenWebpage(html:string){const style="<style>html,body{width:100%!important;max-width:none!important}body>*{max-width:none!important}.wrap,.container,main{max-width:none!important;width:100%!important;box-sizing:border-box}</style>";return /<\/head>/i.test(html)?html.replace(/<\/head>/i,style+"</head>"):style+html;}
+function prepareWebpage(html:string,baseUrl?:string){
+  const style="<style>html,body{width:100%!important;max-width:none!important}body>*{max-width:none!important}.wrap,.container,main{max-width:none!important;width:100%!important;box-sizing:border-box}</style>";
+  // 連結守衛：匯入網頁在隔離 iframe 內，錨點連結（#tickets）若照常導航會跳到主站網址加錨點被拒絕、整頁空白。
+  // 呈現時注入攔截（已存內容也生效，不需重匯）：錨點改頁內捲動、相對連結以原始網址為基準、外部連結另開分頁，iframe 永遠不導航離開。
+  const guard="<script>(function(){var BASE="+JSON.stringify(baseUrl||"")+";"
+    +"function scrollToId(id){if(!id){window.scrollTo({top:0,behavior:'smooth'});return true;}"
+    +"var el=null;try{el=document.getElementById(decodeURIComponent(id));}catch(e){el=document.getElementById(id);}"
+    +"if(!el){var named=document.getElementsByName(id);if(named&&named.length)el=named[0];}"
+    +"if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return true;}return false;}"
+    +"document.addEventListener('click',function(ev){"
+    +"var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;"
+    +"var raw=(a.getAttribute('href')||'').trim();if(!raw)return;"
+    +"if(/^javascript:/i.test(raw)){ev.preventDefault();return;}"
+    +"if(/^(mailto:|tel:|sms:)/i.test(raw))return;"
+    +"if(raw.charAt(0)==='#'){ev.preventDefault();ev.stopPropagation();scrollToId(raw.slice(1));return;}"
+    +"var resolved=null;try{resolved=new URL(raw,BASE||undefined);}catch(e){}"
+    +"if(resolved&&/^https?:$/i.test(resolved.protocol)){"
+    +"ev.preventDefault();ev.stopPropagation();"
+    +"if(resolved.hash){var samePage=false;"
+    +"if(BASE){try{var b=new URL(BASE);samePage=resolved.origin===b.origin&&resolved.pathname===b.pathname;}catch(e){}}"
+    +"else if(!/^https?:\\/\\//i.test(raw))samePage=true;"
+    +"if(samePage&&scrollToId(resolved.hash.slice(1)))return;}"
+    +"window.open(resolved.href,'_blank','noopener,noreferrer');return;}"
+    +"ev.preventDefault();ev.stopPropagation();"
+    +"var hashAt=raw.indexOf('#');if(hashAt>=0)scrollToId(raw.slice(hashAt+1));"
+    +"},true);})();<\/script>";
+  const inject=style+guard;
+  return /<\/head>/i.test(html)?html.replace(/<\/head>/i,inject+"</head>"):inject+html;
+}
 function WebpageViewer({webpage,title}:{webpage:Webpage;title:string}){
   const [zoom,setZoom]=useState(1);
   const [fetchedHtml,setFetchedHtml]=useState<string|null>(null);
@@ -839,7 +867,7 @@ function WebpageViewer({webpage,title}:{webpage:Webpage;title:string}){
   const boxRef=useRef<HTMLDivElement>(null);
   const openNewTab=()=>{
     if(webpage.url){window.open(webpage.url,"_blank","noopener,noreferrer");return;}
-    if(effectiveHtml){const guarded='<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="sandbox allow-scripts allow-popups allow-forms">'+effectiveHtml.replace(/^\s*<!DOCTYPE[^>]*>/i,"");const url=URL.createObjectURL(new Blob([guarded],{type:"text/html"}));window.open(url,"_blank","noopener,noreferrer");setTimeout(()=>URL.revokeObjectURL(url),60000);}
+    if(effectiveHtml){const guarded='<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="sandbox allow-scripts allow-popups allow-forms">'+prepareWebpage(effectiveHtml.replace(/^\s*<!DOCTYPE[^>]*>/i,""),webpage.url);const url=URL.createObjectURL(new Blob([guarded],{type:"text/html"}));window.open(url,"_blank","noopener,noreferrer");setTimeout(()=>URL.revokeObjectURL(url),60000);}
   };
   const fullscreen=()=>{boxRef.current?.requestFullscreen?.().catch(()=>undefined);};
   return <div className="webpage-viewer">
@@ -857,7 +885,7 @@ function WebpageViewer({webpage,title}:{webpage:Webpage;title:string}){
     <div className="webpage-frame-box" ref={boxRef}>
       {fetchState==="loading"?<div className="webpage-loading">正在抓取網頁內容到系統內顯示，請稍候…</div>:effectiveHtml?<iframe className="webpage-frame" title={title} sandbox="allow-scripts allow-popups allow-forms" referrerPolicy="no-referrer"
         style={{width:`${100/zoom}%`,height:`${100/zoom}%`,transform:`scale(${zoom})`}}
-        srcDoc={widenWebpage(effectiveHtml)}/>:<div className="webpage-loading">這個網址目前抓不到內容，可能是對方網站不公開或太大。請按上方「另開分頁」直接開啟，或編輯這筆內容改上傳 .html 檔。</div>}
+        srcDoc={prepareWebpage(effectiveHtml,webpage.url)}/>:<div className="webpage-loading">這個網址目前抓不到內容，可能是對方網站不公開或太大。請按上方「另開分頁」直接開啟，或編輯這筆內容改上傳 .html 檔。</div>}
     </div>
     {webpage.url&&<p className="muted tiny">原始網址：{webpage.url}（內容已抓進系統顯示，原始網頁更新後，重新編輯儲存即可更新）</p>}
     <p className="muted tiny">網頁在安全隔離區顯示，互動功能可用，但讀不到你的登入狀態；圖片可用上方＋／－縮放。</p>
