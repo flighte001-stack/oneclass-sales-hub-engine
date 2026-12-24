@@ -416,3 +416,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 
 ## 2026-12-24｜總覽移除重複摘要按鈕
 - [x] 使用者反映總覽右上角「查看今日工作摘要」點開內容與總覽相同、重複，要求拿掉。已移除該按鈕；登入時每天自動彈出一次的今日工作摘要保留。
+- [x] Build／Cloudflare 部署確認：commit 855ca1a，本機 build（tsc+vite）通過，線上站 200，bundle 無「查看今日工作摘要」且保留「今日工作摘要／近期工作摘要」，新版已部署。
