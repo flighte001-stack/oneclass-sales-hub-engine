@@ -537,4 +537,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 查核新人教學目前內容 0 筆（截圖亦顯示尚無步驟內容），支線為「開發SOP」1 個。
 - [x] migration 023 已套用新專案：新人教學選單解除內容模組連結、route 改 onboarding_group，成為只是群組標題；onboarding 模組停用隱藏，不刪除模組與任何內容資料。開發SOP 支線 parent 不變、不受影響。
 - [x] 前端群組標題點擊改為只展開/收合支線，不進內容頁（所有群組標題一致）；系統控制台「調整區域」依 module_id 為空顯示「群組標題」，停用且無入口的舊模組不再以孤兒內容區域重複出現。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 59c024e，本機 build 通過，線上站已切換新版 bundle；瀏覽器點擊需使用者重新整理後點「新人教學」確認只展開/收合開發SOP。
