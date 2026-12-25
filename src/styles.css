@@ -246,3 +246,8 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .signature-person{gap:7px!important;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text)!important;cursor:pointer}
 .signature-person small{color:var(--muted)}
 .row-actions button:disabled{opacity:.45;cursor:not-allowed}
+.signature-selected{display:flex;flex-wrap:wrap;gap:7px}
+.signature-selected-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 8px 6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:.8125rem}
+.signature-selected-chip small{color:var(--muted)}
+.signature-selected-chip button{border:0;background:transparent;color:var(--muted);font-size:1rem;line-height:1;cursor:pointer;padding:2px 4px;border-radius:50%}
+.signature-selected-chip button:hover{color:#dc2626;background:var(--surface2)}

@@ -900,27 +900,29 @@ function SignaturePanel({signers,profileId,onSign,detailed}:{signers:Signer[];pr
 }
 
 function SignaturePicker({employees,initialIds}:{employees:Employee[];initialIds:string[]}){
-  const [selected,setSelected]=useState<string[]>(initialIds);
-  const [query,setQuery]=useState("");
-  const toggle=(id:string)=>setSelected(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id]);
-  const selectGroup=(dept:string|null)=>setSelected(prev=>Array.from(new Set([...prev,...employees.filter(e=>(e.department_id??null)===dept).map(e=>e.id)])));
-  const shown=employees.filter(e=>!query.trim()||`${e.chinese_name} ${e.english_name}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const groups:[string,string|null][]=[["業務處（處長）",null],["業務一部","dept_1"],["業務二部","dept_2"],["業務六部","dept_6"]];
+  // 處長不需要簽名；名單只列啟用中帳號（後端 list_signable_employees 已過濾停用/移除）
+  const signable=employees.filter(e=>e.role!=="director"&&["dept_1","dept_2","dept_6"].includes(e.department_id??""));
+  const [selected,setSelected]=useState<string[]>(initialIds.filter(id=>signable.some(e=>e.id===id)));
+  const groups:[string,string][]=[["業務一部","dept_1"],["業務二部","dept_2"],["業務六部","dept_6"]];
+  const addPerson=(id:string)=>{if(id)setSelected(prev=>prev.includes(id)?prev:[...prev,id]);};
+  const selectGroup=(dept:string)=>setSelected(prev=>Array.from(new Set([...prev,...signable.filter(e=>e.department_id===dept).map(e=>e.id)])));
+  const selectedPeople=selected.map(id=>signable.find(e=>e.id===id)).filter((e):e is Employee=>!!e);
   return <section className="signature-picker">
     <strong>簽名系統</strong>
-    <p className="muted tiny">勾選需要簽到的員工，他們看完公告點自己的名字確認，主管看得到誰還沒確認。不勾選就是不用簽到。</p>
+    <p className="muted tiny">從下拉選單依部門選需要簽到的員工，他們看完公告點自己的名字確認，主管看得到誰還沒確認。不選就是不用簽到。處長不需要簽名。</p>
+    <select aria-label="選擇需要簽到的員工" value="" onChange={e=>addPerson(e.target.value)}>
+      <option value="">選擇員工（依部門分類）…</option>
+      {groups.map(([label,dept])=>{const people=signable.filter(e=>e.department_id===dept&&!selected.includes(e.id));if(!people.length)return null;
+        return <optgroup key={dept} label={label}>{people.map(e=><option key={e.id} value={e.id}>{e.chinese_name}({e.english_name})・{roleLabels[e.role]??e.role}</option>)}</optgroup>;})}
+    </select>
     <div className="signature-picker-tools">
-      <button type="button" className="ghost" onClick={()=>setSelected(employees.map(e=>e.id))}>全部同仁</button>
-      {groups.map(([label,dept])=><button type="button" key={label} className="ghost" onClick={()=>selectGroup(dept)}>全選{label}</button>)}
+      {groups.map(([label,dept])=><button type="button" key={dept} className="ghost" onClick={()=>selectGroup(dept)}>全選{label}</button>)}
+      <button type="button" className="ghost" onClick={()=>setSelected(signable.map(e=>e.id))}>全部同仁</button>
       <button type="button" className="ghost" onClick={()=>setSelected([])}>清除</button>
       <span className="muted tiny">已選 {selected.length} 人</span>
     </div>
-    <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜尋姓名…" aria-label="搜尋員工姓名"/>
-    <div className="signature-picker-list">
-      {groups.map(([label,dept])=>{const people=shown.filter(e=>(e.department_id??null)===dept);if(!people.length)return null;
-        return <div key={label} className="signature-picker-group"><span>{label}</span><div>{people.map(e=><label key={e.id} className="check-label signature-person"><input type="checkbox" checked={selected.includes(e.id)} onChange={()=>toggle(e.id)}/> {e.chinese_name}({e.english_name})<small>{roleLabels[e.role]??e.role}</small></label>)}</div></div>;})}
-      {shown.length===0&&<p className="muted tiny">找不到符合的同仁。</p>}
-    </div>
+    {selectedPeople.length>0&&<div className="signature-selected">{selectedPeople.map(e=><span key={e.id} className="signature-selected-chip">{e.chinese_name}({e.english_name})<small>{deptLabels[e.department_id??""]??""}</small><button type="button" aria-label={`移除 ${e.chinese_name}`} title="移除" onClick={()=>setSelected(prev=>prev.filter(x=>x!==e.id))}>×</button></span>)}</div>}
+    {signable.length===0&&<p className="muted tiny">目前沒有可選的啟用中同仁帳號。</p>}
     <input type="hidden" name="signer_ids" value={JSON.stringify(selected)}/>
   </section>;
 }
