@@ -479,3 +479,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] migration 018 已套用新專案：supervisor_announcements 新增 summary、blocks、custom_data、status、is_pinned、meeting_date、resolution_summary、reference_url、reference_note，只加欄位、既有資料相容（舊筆 status 預設進行中、積木空陣列）。RLS 未變，仍僅處長/經理可讀寫；資料仍存 supervisor_announcements，不進 content_items，總覽摘要不混入主管公告。
 - [x] 實測：資料庫以新欄位（含積木與匯入網頁 custom_data）寫入測試主管公告成功後刪除清理，正式主管公告 0 筆未動（測試 insert/delete 留操作紀錄，保留 1000 筆政策涵蓋）；本機 build（tsc+vite）通過。
 - [x] Build／Cloudflare 部署確認：commit b78f0c0，線上站 200，新版 bundle 含主管公告新表單（決議摘要/會議日期欄位公告區與主管公告區各一處），新版已部署；瀏覽器點擊需使用者實際新增一筆主管公告確認。
+
+## 2026-12-25｜公告資料來源與來源截圖（使用者要求）
+- [x] 「公告與會議紀錄」與「主管公告區」拿掉內容積木：兩區新增/編輯表單不再顯示積木編輯、閱讀視窗/步驟呈現不再顯示積木；已存 blocks 資料保留不刪（編輯儲存時原值保留）。新人教學、同仁工作 SOP 與其他區域積木保留。
+- [x] 兩區新增「資料來源」下拉：Outlook／Teams／BX／Line／其他（選其他出現手動輸入框且必填）；可留空相容舊資料。卡片、表格標題、總覽/登入摘要與閱讀視窗顯示「來源：…」標籤。
+- [x] 兩區新增「來源截圖」：在新增/編輯視窗按 Ctrl+V 直接貼上剪貼簿圖片，也可拖放或點選上傳圖片；縮圖預覽、可移除（新貼的與已存的都可移除），最多 10 張、單張 10 MB、只收圖片。截圖存附件儲存空間 source-screenshots/ 路徑，閱讀視窗在「公告來源」區顯示大圖、點圖片開大圖。編輯時只接受原本屬於該筆的已存截圖路徑；儲存失敗清掉本次上傳，移除已存截圖在儲存成功後清儲存空間。
+- [x] migration 019 已套用新專案：content_items 與 supervisor_announcements 新增 source_type（check 限五種來源）、source_other、source_screenshots jsonb 預設 []；只加欄位、舊資料相容。另放寬儲存政策：啟用帳號可上傳 source-screenshots/ 路徑（公告區業務/SDR 也能貼圖），讀取維持啟用帳號、更新/刪除維持處長/經理。
+- [x] 實測：欄位與儲存政策查核存在；兩張表以新欄位（含其他來源與截圖 metadata）交易寫入成功後 rollback，未留測試資料、正式資料未動；本機 build（tsc+vite）通過，bundle 含「資料來源／來源截圖／Ctrl+V／公告來源」。瀏覽器 Ctrl+V 貼圖需使用者實際新增一筆公告確認。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
