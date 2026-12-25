@@ -487,3 +487,9 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] migration 019 已套用新專案：content_items 與 supervisor_announcements 新增 source_type（check 限五種來源）、source_other、source_screenshots jsonb 預設 []；只加欄位、舊資料相容。另放寬儲存政策：啟用帳號可上傳 source-screenshots/ 路徑（公告區業務/SDR 也能貼圖），讀取維持啟用帳號、更新/刪除維持處長/經理。
 - [x] 實測：欄位與儲存政策查核存在；兩張表以新欄位（含其他來源與截圖 metadata）交易寫入成功後 rollback，未留測試資料、正式資料未動；本機 build（tsc+vite）通過，bundle 含「資料來源／來源截圖／Ctrl+V／公告來源」。瀏覽器 Ctrl+V 貼圖需使用者實際新增一筆公告確認。
 - [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+
+## 2026-12-25｜部門新增 K區（使用者要求）
+- [x] 所有新增/編輯資訊的「部門」選項新增「K區」（dept_k）：處長新增給大家、不針對單一部門。涵蓋所有內容區域表單、主管公告表單、頂列部門篩選（全部部門底下可選 K區）、卡片/表格/閱讀/總覽/登入摘要部門標籤。處長新增時部門預設 K區。
+- [x] migration 020 已套用新專案：content_items 與 supervisor_announcements 部門 check 加入 dept_k；帳號部門不加 K區（人隸屬業務一/二/六部）。權限：內容讀取本就所有啟用帳號可見；can_manage_department('dept_k') 僅處長/經理為真，一般使用者看得到 K區但不能建立/修改；主管公告仍僅處長/經理。舊資料未動。
+- [x] 實測：交易寫入 dept_k 內容與主管公告成功後 rollback，未留測試資料；check constraint 查核含 dept_k。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
