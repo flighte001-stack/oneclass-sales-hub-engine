@@ -251,3 +251,10 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .signature-selected-chip small{color:var(--muted)}
 .signature-selected-chip button{border:0;background:transparent;color:var(--muted);font-size:1rem;line-height:1;cursor:pointer;padding:2px 4px;border-radius:50%}
 .signature-selected-chip button:hover{color:#dc2626;background:var(--surface2)}
+
+/* Canva 簡報內嵌（2026-12-26）：16:9 比例播放區，全螢幕用滿 */
+.webpage-frame-box.canva-frame-box{aspect-ratio:16/9;height:auto;max-height:min(82vh,920px);width:min(100%,calc(min(82vh,920px)*16/9));margin:0 auto}
+.step-detail .webpage-frame-box.canva-frame-box{height:auto;min-height:0;max-height:calc(100vh - 320px);width:min(100%,calc((100vh - 320px)*16/9))}
+.webpage-frame.canva-frame{width:100%;height:100%}
+.webpage-frame-box.canva-frame-box:fullscreen{width:100vw;height:100dvh;max-height:none;aspect-ratio:auto}
+@media(max-width:720px){.webpage-frame-box.canva-frame-box{width:100%}.step-detail .webpage-frame-box.canva-frame-box{width:100%;height:auto;min-height:0}}

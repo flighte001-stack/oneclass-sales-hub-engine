@@ -538,3 +538,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] migration 023 已套用新專案：新人教學選單解除內容模組連結、route 改 onboarding_group，成為只是群組標題；onboarding 模組停用隱藏，不刪除模組與任何內容資料。開發SOP 支線 parent 不變、不受影響。
 - [x] 前端群組標題點擊改為只展開/收合支線，不進內容頁（所有群組標題一致）；系統控制台「調整區域」依 module_id 為空顯示「群組標題」，停用且無入口的舊模組不再以孤兒內容區域重複出現。
 - [x] Build／Cloudflare 部署確認：commit 59c024e，本機 build 通過，線上站已切換新版 bundle；瀏覽器點擊需使用者重新整理後點「新人教學」確認只展開/收合開發SOP。
+
+## 2026-12-26｜Canva 連結匯入支援（使用者 Canva 簡報貼網址抓不到、Ctrl+S 下載顯示不出）
+- [x] 偵測 canva.com/design/<id>/<token>/view（及 watch）連結，轉成 Canva 官方 embed 形式 /view?embed 以 iframe 內嵌呈現，保留原連結另開分頁；不抓取存檔，避免抓回空白殼。非 Canva 網域或 edit 連結不套用。
+- [x] 新增/編輯選「貼上網頁網址」貼 Canva 連結時直接存為 Canva 簡報（kind url＋原連結），不呼叫 fetch-webpage；已存的 Canva 網址內容（不論 kind html/url）開啟時自動套用 embed 呈現，不需重匯。
+- [x] 呈現區 16:9 比例適合簡報、全螢幕用滿螢幕；工具列隱藏縮放（Canva 播放器自帶換頁），保留全螢幕與另開分頁。畫面白話提示：Canva 分享權限需設「任何人可檢視」，空白或要求登入時檢查權限；Canva 內容未存進系統、開啟時連 Canva，Canva 更新這裡跟著更新。
+- [x] 匯入表單網址欄加 Canva 使用說明（選貼上網頁網址、不用下載檔案、先設分享權限）。
+- [x] 實測：連結轉換 6 種情況正確（使用者連結含 utm 與 #1 錨點、已是 embed、無 token、edit 連結不套用、仿冒網域不套用、一般網站不套用）；本機 build（tsc+vite）通過。Canva embed 實際播放需使用者瀏覽器確認（抓取工具被 Canva 判不支援瀏覽器，無法代測），且需該設計分享權限為任何人可檢視。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。

@@ -119,5 +119,6 @@
 
 ## 11. 匯入 AI 網頁（2026-12-24）
 - 新增/編輯內容「匯入網頁」三選一：上傳 .html 檔、貼上 HTML 程式碼、貼上網頁網址（存 content_items.custom_data.__webpage，不顯示為自訂欄位、不進搜尋索引）。
+- Canva 連結（2026-12-26）：canva.com/design/.../view 連結貼網址匯入時不抓取存檔，轉官方 embed（/view?embed）iframe 內嵌 16:9 呈現、可全螢幕、原連結另開；已存 Canva 網址開啟自動套用。Canva 分享權限需任何人可檢視，內容未存進系統。
 - 網頁一律以 sandbox iframe 呈現（allow-scripts allow-popups allow-forms，不給 allow-same-origin）：互動可用，但不得讀取主站 token/cookie、不得跳轉主頁面；另開分頁的 HTML 加 CSP sandbox。檢視器提供縮放、全螢幕、另開分頁；網址型被禁止內嵌時白話提示。
 - 步驟導覽版型左邊依順序 01、02… 分類導覽，右邊顯示選中內容網頁/積木；上傳附件支援 .html/.htm 並辨識為網頁內嵌檢視。

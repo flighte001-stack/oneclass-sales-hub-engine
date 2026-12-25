@@ -8,7 +8,20 @@ import { uniqueModuleKey } from "./lib/moduleKey";
 type ContentBlock = { id:string; type:"heading"|"text"|"callout"|"list"; title:string; content:string };
 type Attachment = { name:string; path:string; mime_type:string; size:number; uploaded_at:string; uploaded_by:string };
 type Webpage = { kind:"html"|"url"; html?:string; url?:string; name?:string };
-function getWebpage(item:Content):Webpage|null{const raw=(item.custom_data as any)?.__webpage;if(!raw||typeof raw!=="object")return null;if(raw.kind==="html"&&typeof raw.html==="string"&&raw.html.trim())return{kind:"html",html:raw.html,name:typeof raw.name==="string"?raw.name:undefined,url:typeof raw.url==="string"?raw.url:undefined};if(raw.kind==="url"&&typeof raw.url==="string"&&/^https?:\/\//i.test(raw.url))return{kind:"url",url:raw.url};return null;}
+function getWebpage(item:Content):Webpage|null{const raw=(item.custom_data as any)?.__webpage;if(!raw||typeof raw!=="object")return null;if(raw.kind==="html"&&typeof raw.html==="string"&&raw.html.trim())return{kind:"html",html:raw.html,name:typeof raw.name==="string"?raw.name:undefined,url:typeof raw.url==="string"?raw.url:undefined};if(raw.kind==="url"&&typeof raw.url==="string"&&/^https?:\/\//i.test(raw.url))return{kind:"url",url:raw.url,name:typeof raw.name==="string"?raw.name:undefined};return null;}
+// Canva 簡報不能抓取存檔（抓回來是空白殼、Ctrl+S 下載也顯示不出），改用 Canva 官方
+// embed 形式內嵌呈現：canva.com/design/<id>/<token>/view?embed。原連結保留另開分頁。
+function canvaEmbedUrl(rawUrl?:string):string|null{
+  if(!rawUrl)return null;
+  try{
+    const u=new URL(rawUrl.trim());
+    if(!/^(www\.)?canva\.com$/i.test(u.hostname))return null;
+    const m=u.pathname.match(/^\/design\/([^/]+)(?:\/([^/]+))?\/(?:view|watch)\/?$/i);
+    if(!m)return null;
+    const token=m[2]&&m[2]!=="view"&&m[2]!=="watch"?`/${m[2]}`:"";
+    return `https://www.canva.com/design/${m[1]}${token}/view?embed`;
+  }catch{return null;}
+}
 function hasWebpage(item:Content){return !!getWebpage(item)||(item.attachments??[]).some(f=>attachmentKind(f)==="webpage");}
 type Profile = { id:string; auth_user_id:string; username:string; chinese_name:string; english_name:string; department_id:string|null; role:"director"|"manager"|"business"|"sdr"; status:"active"|"disabled"; deleted_at?:string|null };
 type CustomField = {id:string;module_id:string;field_key:string;label:string;field_type:"text"|"textarea"|"number"|"date"|"select"|"checkbox"|"url";options:string[];is_required:boolean;sort_order:number;is_enabled:boolean};
@@ -580,7 +593,7 @@ export default function App(){
       const customData:Record<string,unknown>={...(editing?.custom_data??{})};
       const webpageMode=String(fd.get("webpage_mode")??"none");let webpageFetchWarning="";
       if(webpageMode==="none")delete customData.__webpage;
-      else if(webpageMode==="url"){const url=String(fd.get("webpage_url")??"").trim();if(!/^https?:\/\/[^\s]+$/i.test(url)){setNotice("網頁網址格式不正確，請貼上完整的 https:// 網址。");setBusy(false);return;}setNotice("正在抓取網頁內容到系統內，請稍候…");const {data:fetched,error:fetchError}=await supabase.functions.invoke("fetch-webpage",{body:{url}});if(!fetchError&&fetched?.html){customData.__webpage={kind:"html",html:fetched.html,url,name:fetched.title||undefined};}else{customData.__webpage={kind:"url",url};webpageFetchWarning=fetched?.error||"這個網址這次抓不到內容，已先存成連結，開啟時會再嘗試抓進系統存檔；也可以改上傳 .html 檔。";}}
+      else if(webpageMode==="url"){const url=String(fd.get("webpage_url")??"").trim();if(!/^https?:\/\/[^\s]+$/i.test(url)){setNotice("網頁網址格式不正確，請貼上完整的 https:// 網址。");setBusy(false);return;}if(canvaEmbedUrl(url)){customData.__webpage={kind:"url",url,name:"Canva 簡報"};}else{setNotice("正在抓取網頁內容到系統內，請稍候…");const {data:fetched,error:fetchError}=await supabase.functions.invoke("fetch-webpage",{body:{url}});if(!fetchError&&fetched?.html){customData.__webpage={kind:"html",html:fetched.html,url,name:fetched.title||undefined};}else{customData.__webpage={kind:"url",url};webpageFetchWarning=fetched?.error||"這個網址這次抓不到內容，已先存成連結，開啟時會再嘗試抓進系統存檔；也可以改上傳 .html 檔。";}}}
       else if(webpageMode==="paste"){const html=String(fd.get("webpage_html")??"");if(!html.trim()){setNotice("請貼上 AI 做好的 HTML 程式碼，或改選其他匯入方式。");setBusy(false);return;}if(new Blob([html]).size>10*1024*1024){setNotice("網頁內容超過 10 MB，請縮小後再匯入。");setBusy(false);return;}customData.__webpage={kind:"html",html};}
       else if(webpageMode==="file"){const wf=fd.get("webpage_file");if(wf instanceof File&&wf.size>0){if(!/\.html?$/i.test(wf.name)){setNotice("請選擇 .html 網頁檔案。");setBusy(false);return;}if(wf.size>10*1024*1024){setNotice("網頁檔案超過 10 MB，請換小一點的檔案。");setBusy(false);return;}customData.__webpage={kind:"html",html:await wf.text(),name:wf.name};}else if(!(editing&&getWebpage(editing)?.kind==="html")){setNotice("請選擇要匯入的 .html 網頁檔案。");setBusy(false);return;}}
       const attachments=await uploadAttachments(fd,editing?.attachments??[]);uploaded=attachments.filter(file=>!(editing?.attachments??[]).some(old=>old.path===file.path));
@@ -613,7 +626,7 @@ export default function App(){
       }
       const webpageMode=String(fd.get("webpage_mode")??"none");let webpageFetchWarning="";
       if(webpageMode==="none")delete customData.__webpage;
-      else if(webpageMode==="url"){const url=String(fd.get("webpage_url")??"").trim();if(!/^https?:\/\/[^\s]+$/i.test(url)){setNotice("網頁網址格式不正確，請貼上完整的 https:// 網址。");setBusy(false);return;}setNotice("正在抓取網頁內容到系統內，請稍候…");const {data:fetched,error:fetchError}=await supabase.functions.invoke("fetch-webpage",{body:{url}});if(!fetchError&&fetched?.html){customData.__webpage={kind:"html",html:fetched.html,url,name:fetched.title||undefined};}else{customData.__webpage={kind:"url",url};webpageFetchWarning=fetched?.error||"這個網址這次抓不到內容，已先存成連結，開啟時會再嘗試抓進系統存檔；也可以改上傳 .html 檔。";}}
+      else if(webpageMode==="url"){const url=String(fd.get("webpage_url")??"").trim();if(!/^https?:\/\/[^\s]+$/i.test(url)){setNotice("網頁網址格式不正確，請貼上完整的 https:// 網址。");setBusy(false);return;}if(canvaEmbedUrl(url)){customData.__webpage={kind:"url",url,name:"Canva 簡報"};}else{setNotice("正在抓取網頁內容到系統內，請稍候…");const {data:fetched,error:fetchError}=await supabase.functions.invoke("fetch-webpage",{body:{url}});if(!fetchError&&fetched?.html){customData.__webpage={kind:"html",html:fetched.html,url,name:fetched.title||undefined};}else{customData.__webpage={kind:"url",url};webpageFetchWarning=fetched?.error||"這個網址這次抓不到內容，已先存成連結，開啟時會再嘗試抓進系統存檔；也可以改上傳 .html 檔。";}}}
       else if(webpageMode==="paste"){const html=String(fd.get("webpage_html")??"");if(!html.trim()){setNotice("請貼上 AI 做好的 HTML 程式碼，或改選其他匯入方式。");setBusy(false);return;}if(new Blob([html]).size>10*1024*1024){setNotice("網頁內容超過 10 MB，請縮小後再匯入。");setBusy(false);return;}customData.__webpage={kind:"html",html};}
       else if(webpageMode==="file"){const wf=fd.get("webpage_file");if(wf instanceof File&&wf.size>0){if(!/\.html?$/i.test(wf.name)){setNotice("請選擇 .html 網頁檔案。");setBusy(false);return;}if(wf.size>10*1024*1024){setNotice("網頁檔案超過 10 MB，請換小一點的檔案。");setBusy(false);return;}customData.__webpage={kind:"html",html:await wf.text(),name:wf.name};}else if(!(editing&&getWebpage(editing)?.kind==="html")){setNotice("請選擇要匯入的 .html 網頁檔案。");setBusy(false);return;}}
       const attachments=await uploadAttachments(fd,editing?.attachments??[]);uploaded=attachments.filter(file=>!(editing?.attachments??[]).some(old=>old.path===file.path));
@@ -1138,9 +1151,10 @@ function prepareWebpage(html:string,baseUrl?:string){
 function WebpageViewer({webpage,title,itemId}:{webpage:Webpage;title:string;itemId?:string}){
   const [zoom,setZoom]=useState(1);
   const [fetchedHtml,setFetchedHtml]=useState<string|null>(null);
-  const [fetchState,setFetchState]=useState<"idle"|"loading"|"failed">(webpage.kind==="url"?"loading":"idle");
-  useEffect(()=>{if(webpage.kind!=="url"||!webpage.url)return;let active=true;setFetchState("loading");supabase.functions.invoke("fetch-webpage",{body:{url:webpage.url,content_id:itemId}}).then(({data,error})=>{if(!active)return;if(!error&&data?.html){setFetchedHtml(data.html);setFetchState("idle");}else setFetchState("failed");}).catch(()=>{if(active)setFetchState("failed");});return()=>{active=false;};},[webpage.kind,webpage.url,itemId]);
-  const effectiveHtml=webpage.kind==="html"?webpage.html:fetchedHtml??undefined;
+  const canvaEmbed=canvaEmbedUrl(webpage.url);
+  const [fetchState,setFetchState]=useState<"idle"|"loading"|"failed">(webpage.kind==="url"&&!canvaEmbed?"loading":"idle");
+  useEffect(()=>{if(canvaEmbed||webpage.kind!=="url"||!webpage.url)return;let active=true;setFetchState("loading");supabase.functions.invoke("fetch-webpage",{body:{url:webpage.url,content_id:itemId}}).then(({data,error})=>{if(!active)return;if(!error&&data?.html){setFetchedHtml(data.html);setFetchState("idle");}else setFetchState("failed");}).catch(()=>{if(active)setFetchState("failed");});return()=>{active=false;};},[webpage.kind,webpage.url,itemId]);
+  const effectiveHtml=canvaEmbed?undefined:webpage.kind==="html"?webpage.html:fetchedHtml??undefined;
   const preparedHtml=useMemo(()=>effectiveHtml?prepareWebpage(effectiveHtml,webpage.url):null,[effectiveHtml,webpage.url]);
   // Blob URL：iframe 是獨立文件，錨點原生跳轉；sandbox 不給 allow-same-origin，
   // 匯入網頁在隔離來源執行，讀不到主站登入狀態，也不能跳轉主頁面。
@@ -1153,29 +1167,37 @@ function WebpageViewer({webpage,title,itemId}:{webpage:Webpage;title:string;item
   },[preparedHtml]);
   const boxRef=useRef<HTMLDivElement>(null);
   const openNewTab=()=>{
+    if(canvaEmbed&&webpage.url){window.open(webpage.url,"_blank","noopener,noreferrer");return;}
     if(blobUrl){window.open(blobUrl,"_blank","noopener,noreferrer");return;}
     if(webpage.url)window.open(webpage.url,"_blank","noopener,noreferrer");
   };
   const fullscreen=()=>{boxRef.current?.requestFullscreen?.().catch(()=>undefined);};
   return <div className="webpage-viewer">
     <div className="webpage-toolbar">
-      <strong>網頁內容{webpage.name?`：${webpage.name}`:""}</strong>
+      <strong>{canvaEmbed?"Canva 簡報":`網頁內容${webpage.name?`：${webpage.name}`:""}`}</strong>
       <span className="webpage-tools">
-        <button type="button" className="ghost" onClick={()=>setZoom(z=>Math.max(0.5,Math.round((z-0.1)*10)/10))} title="縮小">－</button>
+        {!canvaEmbed&&<><button type="button" className="ghost" onClick={()=>setZoom(z=>Math.max(0.5,Math.round((z-0.1)*10)/10))} title="縮小">－</button>
         <span className="muted tiny">{Math.round(zoom*100)}%</span>
         <button type="button" className="ghost" onClick={()=>setZoom(z=>Math.min(2,Math.round((z+0.1)*10)/10))} title="放大">＋</button>
-        <button type="button" className="ghost" onClick={()=>setZoom(1)}>還原大小</button>
+        <button type="button" className="ghost" onClick={()=>setZoom(1)}>還原大小</button></>}
         <button type="button" className="ghost" onClick={fullscreen}><Maximize2 size={14}/>全螢幕</button>
         <button type="button" className="ghost" onClick={openNewTab}><ExternalLink size={14}/>另開分頁</button>
       </span>
     </div>
-    <div className="webpage-frame-box" ref={boxRef}>
-      {fetchState==="loading"?<div className="webpage-loading">正在把網頁內容抓進系統存檔，之後開啟就不用再連外部，請稍候…</div>:blobUrl?<iframe key={blobUrl} className="webpage-frame" title={title} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" referrerPolicy="no-referrer"
+    <div className={canvaEmbed?"webpage-frame-box canva-frame-box":"webpage-frame-box"} ref={boxRef}>
+      {canvaEmbed?<iframe key={canvaEmbed} className="webpage-frame canva-frame" title={title} src={canvaEmbed} allowFullScreen loading="lazy"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation"/>:fetchState==="loading"?<div className="webpage-loading">正在把網頁內容抓進系統存檔，之後開啟就不用再連外部，請稍候…</div>:blobUrl?<iframe key={blobUrl} className="webpage-frame" title={title} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" referrerPolicy="no-referrer"
         style={{width:`${100/zoom}%`,height:`${100/zoom}%`,transform:`scale(${zoom})`}}
         src={blobUrl}/>:<div className="webpage-loading">這個網址目前抓不到內容，可能是對方網站不公開或太大。請按上方「另開分頁」直接開啟，或編輯這筆內容改上傳 .html 檔。</div>}
     </div>
-    {webpage.url&&<p className="muted tiny">原始網址：{webpage.url}（內容已存進系統，開啟不再連外部；原始網頁更新後，重新編輯儲存即可更新）</p>}
-    <p className="muted tiny">網頁在安全隔離區顯示，互動功能可用，但讀不到你的登入狀態；圖片可用上方＋／－縮放。</p>
+    {canvaEmbed?<>
+      <p className="muted tiny">這是 Canva 簡報，直接在系統裡播放（可用下方箭頭或鍵盤換頁，也可按上方「全螢幕」）。Canva 內容沒有存進系統，開啟時連到 Canva 顯示；Canva 那邊更新，這裡會跟著更新。</p>
+      <p className="muted tiny">如果畫面空白或要求登入，代表 Canva 分享權限還沒開放：請到 Canva 按「分享」，把權限設成「任何人可檢視」，再回來重新整理。也可以按上方「另開分頁」直接在 Canva 看。</p>
+      {webpage.url&&<p className="muted tiny">原始網址：{webpage.url}</p>}
+    </>:<>
+      {webpage.url&&<p className="muted tiny">原始網址：{webpage.url}（內容已存進系統，開啟不再連外部；原始網頁更新後，重新編輯儲存即可更新）</p>}
+      <p className="muted tiny">網頁在安全隔離區顯示，互動功能可用，但讀不到你的登入狀態；圖片可用上方＋／－縮放。</p>
+    </>}
   </div>;
 }
 
@@ -1191,6 +1213,6 @@ function WebpageImportFields({editing}:{editing:Content|null}){
     </div>
     {mode==="file"&&<label>選擇 .html 網頁檔案（單檔上限 10 MB）{existing?.kind==="html"?"；不選新檔案會保留原本的網頁":""}<input name="webpage_file" type="file" accept=".html,.htm,text/html"/></label>}
     {mode==="paste"&&<label>貼上 HTML 程式碼<textarea name="webpage_html" rows={6} placeholder="把 AI 給你的整份 HTML 貼在這裡" defaultValue={existing?.kind==="html"?existing.html:""}/></label>}
-    {mode==="url"&&<label>網頁網址（儲存時系統會把整份網頁抓進來存檔，之後開啟直接讀系統資料，不再連外部）<input name="webpage_url" type="url" placeholder="https://…" defaultValue={existing?.url??""}/></label>}
+    {mode==="url"&&<label>網頁網址（儲存時系統會把整份網頁抓進來存檔，之後開啟直接讀系統資料，不再連外部）<input name="webpage_url" type="url" placeholder="https://…" defaultValue={existing?.url??""}/><span className="muted tiny">Canva 簡報也選這個：把 Canva 分享連結貼進來就好，系統會自動在系統裡播放，不用下載檔案。貼之前先到 Canva 按「分享」，把權限設成「任何人可檢視」，大家才看得到。</span></label>}
   </section>;
 }
