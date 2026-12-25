@@ -89,8 +89,10 @@ Deno.serve(async (req: Request) => {
       const profileId = String(body.profile_id ?? "");
       const status = String(body.status ?? "");
       if (!profileId || !["active", "disabled"].includes(status)) return json({ error: "參數不正確" }, 400);
-      const { data: target, error } = await admin.from("user_profiles").select("id, auth_user_id, username, role, status").eq("id", profileId).single();
-      if (error || !target) return json({ error: "找不到帳號" }, 404);
+      const { data: target, error } = await admin.from("user_profiles").select("id, auth_user_id, username, role, status, deleted_at").eq("id", profileId).single();
+      if (error || !target || target.deleted_at) return json({ error: "找不到帳號（可能已移除）" }, 404);
+      if (target.id === actor.id && status === "disabled") return json({ error: "不能停用自己的帳號。" }, 409);
+      if (target.role === "director" && actor.role !== "director") return json({ error: "處長帳號只有處長本人可以停用或恢復。" }, 403);
       if (target.status !== status && ["director", "manager"].includes(target.role)) {
         const { count, error: countError } = await admin.from("user_profiles").select("id", { count: "exact", head: true }).eq("status", "active").in("role", ["director", "manager"]);
         if (countError) throw countError;
@@ -119,19 +121,34 @@ Deno.serve(async (req: Request) => {
     if (action === "delete_account") {
       const profileId = String(body.profile_id ?? "");
       if (!profileId) return json({ error: "缺少 profile_id" }, 400);
-      const { data: target, error } = await admin.from("user_profiles").select("id, auth_user_id, username, role, status, deleted_at").eq("id", profileId).single();
+      const { data: target, error } = await admin.from("user_profiles").select("id, auth_user_id, username, chinese_name, english_name, role, status, deleted_at").eq("id", profileId).single();
       if (error || !target) return json({ error: "找不到帳號" }, 404);
-      if (target.deleted_at) return json({ error: "帳號已移除" }, 409);
-      if (target.status !== "disabled") return json({ error: "僅可移除已停用帳號" }, 409);
-      if (target.id === actor.id) return json({ error: "不可移除自己的帳號" }, 409);
+      if (target.id === actor.id) return json({ error: "不能移除自己的帳號。" }, 409);
+      if (target.role === "director" && actor.role !== "director") return json({ error: "處長帳號只有處長本人可以移除。" }, 403);
+      if (!target.deleted_at && target.status !== "disabled") return json({ error: "要先停用帳號，才能移除。請先按「停用」，確認他不能登入後再移除。" }, 409);
+      // 先封鎖登入，再標記移除並釋放登入帳號名稱（歷史文章/簽名靠姓名快照保留，不顯示登入資訊）
       if (target.auth_user_id) {
         const { error: banError } = await admin.auth.admin.updateUserById(target.auth_user_id, { ban_duration: "876000h" });
-        if (banError) return json({ error: banError.message }, 400);
+        if (banError && !target.deleted_at) return json({ error: banError.message }, 400);
       }
-      const { data: updated, error: deleteError } = await admin.from("user_profiles").update({ deleted_at: new Date().toISOString() }).eq("id", profileId).select("id, username, status, deleted_at").single();
-      if (deleteError) return json({ error: deleteError.message }, 400);
-      await admin.from("audit_logs").insert({ target_table: "user_profiles", target_id: profileId, action: "delete_account", before_json: target, after_json: updated, changed_by: actor.id });
-      return json({ data: updated });
+      if (!target.deleted_at) {
+        const archivedUsername = "removed-" + target.id.replace(/-/g, "").slice(0, 16);
+        const { error: deleteError } = await admin.from("user_profiles")
+          .update({ deleted_at: new Date().toISOString(), username: archivedUsername, email: null })
+          .eq("id", profileId);
+        if (deleteError) return json({ error: deleteError.message }, 400);
+        // 個人偏好/收藏/卡片設定一併清掉；文章、簽名、操作紀錄保留
+        await admin.from("user_bookmarks").delete().eq("user_id", profileId);
+        await admin.from("user_card_prefs").delete().eq("user_id", profileId);
+        await admin.from("user_preferences").delete().eq("user_id", profileId);
+      }
+      // 真的刪除登入身分（auth 使用者）；profile 列保留給歷史署名關聯，auth_user_id 會被設為 null
+      if (target.auth_user_id) {
+        const { error: authDeleteError } = await admin.auth.admin.deleteUser(target.auth_user_id);
+        if (authDeleteError) return json({ error: "帳號已停用並標記移除，但登入身分刪除失敗，請再按一次移除重試：" + authDeleteError.message }, 400);
+      }
+      await admin.from("audit_logs").insert({ target_table: "user_profiles", target_id: profileId, action: "delete_account", before_json: target, after_json: { removed: true, display_name: target.chinese_name + "(" + target.english_name + ")" }, changed_by: actor.id });
+      return json({ ok: true });
     }
     return json({ error: "Unsupported action" }, 400);
   } catch (error) {

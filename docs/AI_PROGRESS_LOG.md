@@ -517,3 +517,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 ## 2026-12-25｜左邊功能列展開圖示美感調整（使用者反映大綠圓太醜）
 - [x] 拿掉大綠色圓底白箭頭，改淺灰綠底圓形（視覺約 28px）、深綠細箭頭（16px），按鈕點擊範圍保留 36px（padding 撐大）；hover 底色變深，展開時箭頭平滑旋轉向下。與左欄白底綠字風格協調，預設收合維持。
 - [x] Build／Cloudflare 部署確認：commit 9590e65，本機 build 通過，線上站 200 且 CSS 與本機新版一致（含新 nav-toggle 樣式、無舊大綠色），新版已部署；瀏覽器美感需使用者重新整理確認。
+
+## 2026-12-25｜帳號移除保留署名＋公告會議型簽名系統（使用者要求）
+- [x] 帳號管理：啟用中帳號「移除」按鈕停用並提示要先停用；停用確認白話說明不能登入、文章簽名保留；移除確認說明登入帳號真的刪掉、帳號清單不再顯示、歷史文章/內容/簽名保留且署名只顯示姓名不顯示登入帳號、不能復原。不能移除/停用自己；處長帳號只有處長本人可停用/移除（前端提示＋manage-users 後端擋）。
+- [x] manage-users delete_account 改版並部署 v5 ACTIVE：先封鎖、標記 deleted_at 並釋放原登入帳號名稱（可重新建立同名帳號）、清個人收藏/卡片偏好/個人設定，再真的刪除 auth 登入身分；profile 列保留給歷史關聯。帳號清單只顯示未移除帳號。
+- [x] migration 021 已套用新專案：content_items/supervisor_announcements 新增 created_by_name 作者姓名快照（舊資料回填、trigger 自動快照）；新增 content_signatures/supervisor_signatures（姓名/部門快照、signed_at、帳號移除 profile_id 設 null 但簽名保留、內容刪除 cascade）；RLS 讀取控管、寫入只走 RPC；list_signable_employees/set_content_signers/sign_content（只能簽自己、主管公告僅處長經理、設定名單需編輯權限或建立者）。
+- [x] 公告會議型（公告與會議紀錄、主管公告及自訂公告會議型區域）新增/編輯表單加「簽名系統」：勾選需要簽到的員工，可全選全部同仁/各部門、搜尋姓名；卡片與閱讀視窗（及步驟/表格計數）顯示「員工閱讀確認」已確認/尚未確認名單與時間，員工點自己的名字簽到，主管看得到誰還沒確認。
+- [x] 實測：migration 套用成功；以測試公告驗證作者快照、設定兩人簽到名單、一人簽到成功另一人仍未確認，測試內容已刪除（操作紀錄留底，1000 筆保留政策涵蓋）；本機 build（tsc+vite）通過。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核；瀏覽器點選簽到需使用者實際新增一筆公告勾人確認。
