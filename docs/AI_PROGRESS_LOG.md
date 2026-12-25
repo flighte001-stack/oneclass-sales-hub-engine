@@ -349,7 +349,7 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 原因：支線功能新增的「自動展開父層」useEffect 放在提早 return（載入中／未登入／無 profile）之後，登入前後 hook 數量不一致，React 拋錯整頁空白（根底色深色故呈黑屏）。已將該 useEffect 移到所有提早 return 之前。
 - [x] 防呆：選單階層循環偵測（renderMenu seen 集合＋深度上限、父層展開 while 加 seen）；main.tsx 加 ErrorBoundary，啟動錯誤顯示白話訊息＋重新整理按鈕，不再黑屏。
 - [x] 查核資料：system_menu_items 無循環（parent_id 全為 null 或正常）、模組與內容資料正常，未動使用者資料/帳號。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit fa0371b，線上站 200，新版 bundle 含「Canva 簡報」與 canva embed 轉換，新版已部署；Canva 實際播放需使用者重新整理貼連結確認。
 
 ## 2026-12-23｜系統控制台合併（取消選單管理，只留一套邏輯）
 - [x] 使用者反映功能模組與選單管理分不清、選單看起來比模組高一層，決定合併只留一個。「新增功能模組」改名「新增區域」，加類型選擇：放內容的區域／只是群組標題（收支線用，自己沒內容）；兩者皆可選最上層或支線、選圖示、代碼自動生成（群組只建 menu group 項目）。
@@ -545,4 +545,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 呈現區 16:9 比例適合簡報、全螢幕用滿螢幕；工具列隱藏縮放（Canva 播放器自帶換頁），保留全螢幕與另開分頁。畫面白話提示：Canva 分享權限需設「任何人可檢視」，空白或要求登入時檢查權限；Canva 內容未存進系統、開啟時連 Canva，Canva 更新這裡跟著更新。
 - [x] 匯入表單網址欄加 Canva 使用說明（選貼上網頁網址、不用下載檔案、先設分享權限）。
 - [x] 實測：連結轉換 6 種情況正確（使用者連結含 utm 與 #1 錨點、已是 embed、無 token、edit 連結不套用、仿冒網域不套用、一般網站不套用）；本機 build（tsc+vite）通過。Canva embed 實際播放需使用者瀏覽器確認（抓取工具被 Canva 判不支援瀏覽器，無法代測），且需該設計分享權限為任何人可檢視。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit fa0371b，線上站 200，新版 bundle 含「Canva 簡報」與 canva embed 轉換，新版已部署；Canva 實際播放需使用者重新整理貼連結確認。
