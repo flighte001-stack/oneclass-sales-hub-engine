@@ -204,3 +204,6 @@
 
 ## 2026-12-26 Canva 連結匯入
 - 貼上網頁網址支援 Canva 簡報連結：自動轉 Canva 官方 embed 形式在系統裡 16:9 播放、可全螢幕，原連結可另開分頁；不用 Ctrl+S 下載。已存的 Canva 網址開啟自動套用。Canva 分享權限需設「任何人可檢視」；Canva 內容未存進系統，開啟時連 Canva 顯示。
+
+## 2026-12-26 Canva 已存內容修復
+- 先前抓取存檔的 Canva 內容（顯示 Unsupported client）改為一律用 Canva 官方 embed 播放，忽略已存抓取 HTML，標題顯示「Canva 簡報」；附件型 Canva 下載檔同樣處理。已存內容不用重匯，重新整理即可。

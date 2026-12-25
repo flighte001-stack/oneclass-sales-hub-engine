@@ -546,3 +546,9 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 匯入表單網址欄加 Canva 使用說明（選貼上網頁網址、不用下載檔案、先設分享權限）。
 - [x] 實測：連結轉換 6 種情況正確（使用者連結含 utm 與 #1 錨點、已是 embed、無 token、edit 連結不套用、仿冒網域不套用、一般網站不套用）；本機 build（tsc+vite）通過。Canva embed 實際播放需使用者瀏覽器確認（抓取工具被 Canva 判不支援瀏覽器，無法代測），且需該設計分享權限為任何人可檢視。
 - [x] Build／Cloudflare 部署確認：commit fa0371b，線上站 200，新版 bundle 含「Canva 簡報」與 canva embed 轉換，新版已部署；Canva 實際播放需使用者重新整理貼連結確認。
+
+## 2026-12-26｜Canva 已存內容呈現修復（使用者截圖 Unsupported client）
+- [x] 原因：該筆先前已抓取存檔 HTML（標題 Unsupported client – Canva），呈現雖已判斷 Canva，但使用者畫面仍顯示抓取頁。修法在讀取層強制正規化：只要原始網址是 Canva design 連結，getWebpage 一律回傳 Canva 簡報 url 型，忽略已存抓取 HTML 與舊標題，呈現必走 Canva embed iframe，工具列標題顯示「Canva 簡報」不顯示 Unsupported client。
+- [x] 附件型 .html（Ctrl+S 下載）內含 Canva design 連結時，同樣改走 Canva embed，不顯示下載空殼。
+- [x] 本機 build（tsc+vite）通過。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核；Canva 實際播放需使用者重新整理（必要時 Ctrl+Shift+R）確認，且分享權限需任何人可檢視。
