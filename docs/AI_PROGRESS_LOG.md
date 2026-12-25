@@ -524,4 +524,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] migration 021 已套用新專案：content_items/supervisor_announcements 新增 created_by_name 作者姓名快照（舊資料回填、trigger 自動快照）；新增 content_signatures/supervisor_signatures（姓名/部門快照、signed_at、帳號移除 profile_id 設 null 但簽名保留、內容刪除 cascade）；RLS 讀取控管、寫入只走 RPC；list_signable_employees/set_content_signers/sign_content（只能簽自己、主管公告僅處長經理、設定名單需編輯權限或建立者）。
 - [x] 公告會議型（公告與會議紀錄、主管公告及自訂公告會議型區域）新增/編輯表單加「簽名系統」：勾選需要簽到的員工，可全選全部同仁/各部門、搜尋姓名；卡片與閱讀視窗（及步驟/表格計數）顯示「員工閱讀確認」已確認/尚未確認名單與時間，員工點自己的名字簽到，主管看得到誰還沒確認。
 - [x] 實測：migration 套用成功；以測試公告驗證作者快照、設定兩人簽到名單、一人簽到成功另一人仍未確認，測試內容已刪除（操作紀錄留底，1000 筆保留政策涵蓋）；本機 build（tsc+vite）通過。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核；瀏覽器點選簽到需使用者實際新增一筆公告勾人確認。
+- [x] Build／Cloudflare 部署確認：commit 7755562，線上站 200，新版 bundle 含「員工閱讀確認／簽名系統／要先停用帳號，才能移除」，新版已部署；瀏覽器點選簽到需使用者實際新增一筆公告勾人確認。
