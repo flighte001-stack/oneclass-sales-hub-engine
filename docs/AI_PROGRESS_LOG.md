@@ -516,4 +516,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 
 ## 2026-12-25｜左邊功能列展開圖示美感調整（使用者反映大綠圓太醜）
 - [x] 拿掉大綠色圓底白箭頭，改淺灰綠底圓形（視覺約 28px）、深綠細箭頭（16px），按鈕點擊範圍保留 36px（padding 撐大）；hover 底色變深，展開時箭頭平滑旋轉向下。與左欄白底綠字風格協調，預設收合維持。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 9590e65，本機 build 通過，線上站 200 且 CSS 與本機新版一致（含新 nav-toggle 樣式、無舊大綠色），新版已部署；瀏覽器美感需使用者重新整理確認。
