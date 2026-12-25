@@ -478,4 +478,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 主管公告新增/編輯表單改與「公告與會議紀錄」一致：標題、部門、摘要、內容摘要/純文字、內容積木、匯入網頁（上傳 .html／貼 HTML／貼網址，儲存時抓取存檔）、標籤、上傳檔案（編輯顯示已有附件、再選新增不取代）、連結網址、分類/備註、開始/結束日期、會議日期、決議摘要、狀態、置頂。閱讀視窗共用同一呈現（摘要、公告期間/會議/決議、網頁檢視、積木、連結、附件、標籤）。
 - [x] migration 018 已套用新專案：supervisor_announcements 新增 summary、blocks、custom_data、status、is_pinned、meeting_date、resolution_summary、reference_url、reference_note，只加欄位、既有資料相容（舊筆 status 預設進行中、積木空陣列）。RLS 未變，仍僅處長/經理可讀寫；資料仍存 supervisor_announcements，不進 content_items，總覽摘要不混入主管公告。
 - [x] 實測：資料庫以新欄位（含積木與匯入網頁 custom_data）寫入測試主管公告成功後刪除清理，正式主管公告 0 筆未動（測試 insert/delete 留操作紀錄，保留 1000 筆政策涵蓋）；本機 build（tsc+vite）通過。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit b78f0c0，線上站 200，新版 bundle 含主管公告新表單（決議摘要/會議日期欄位公告區與主管公告區各一處），新版已部署；瀏覽器點擊需使用者實際新增一筆主管公告確認。
