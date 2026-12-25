@@ -492,4 +492,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 所有新增/編輯資訊的「部門」選項新增「K區」（dept_k）：處長新增給大家、不針對單一部門。涵蓋所有內容區域表單、主管公告表單、頂列部門篩選（全部部門底下可選 K區）、卡片/表格/閱讀/總覽/登入摘要部門標籤。處長新增時部門預設 K區。
 - [x] migration 020 已套用新專案：content_items 與 supervisor_announcements 部門 check 加入 dept_k；帳號部門不加 K區（人隸屬業務一/二/六部）。權限：內容讀取本就所有啟用帳號可見；can_manage_department('dept_k') 僅處長/經理為真，一般使用者看得到 K區但不能建立/修改；主管公告仍僅處長/經理。舊資料未動。
 - [x] 實測：交易寫入 dept_k 內容與主管公告成功後 rollback，未留測試資料；check constraint 查核含 dept_k。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 1a57b9f，線上站 200，新版 bundle 含「K區」，新版已部署；瀏覽器需使用者重新整理確認部門下拉出現 K區。
