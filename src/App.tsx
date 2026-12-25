@@ -684,9 +684,9 @@ export default function App(){
   const visibleMenuIds=new Set(visibleMenuItems.map(m=>m.id));
   const menuChildren=(parentId:string|null)=>visibleMenuItems.filter(m=>((m.parent_id&&visibleMenuIds.has(m.parent_id))?m.parent_id:null)===parentId).sort((a,b)=>a.sort_order-b.sort_order||a.label.localeCompare(b.label));
   const openMenuItem=(item:MenuItem)=>{
-    const known=!!builtinRoutes[item.route_key]||systemModules.some(m=>m.module_key===item.route_key&&m.is_enabled);
-    if(known||menuChildren(item.id).length===0){setTab(item.route_key);setMobileNav(false);}
-    else setExpandedMenus(prev=>({...prev,[item.id]:prev[item.id]!==true}));
+    const isGroup=!item.module_id&&!builtinRoutes[item.route_key];
+    if(isGroup){setExpandedMenus(prev=>({...prev,[item.id]:!(prev[item.id]??menuChildren(item.id).some(c=>c.route_key===tab))}));return;}
+    setTab(item.route_key);setMobileNav(false);
   };
   const renderMenu=(parentId:string|null,depth:number,seen:Set<string>=new Set()):ReactNode=>depth>10?null:menuChildren(parentId).filter(item=>!seen.has(item.id)).map(item=>{
     const Icon=iconMap[item.icon]??Folder;
@@ -749,7 +749,7 @@ export default function App(){
         <div className="section"><div className="section-title"><div><h2>調整區域</h2><p className="muted">先選要調整的區域，再改下面的細項；改好按「確定修改」才會送出，按「取消」就不異動。名稱、圖示、位置、內容格式、頁面版型、權限、顯示或隱藏、排序都在這裡。</p></div></div>
           <label>選擇要調整的區域<Req/><select value={selectedAdjustId} onChange={e=>setSelectedAdjustId(e.target.value)}>
             {(()=>{const opts:ReactNode[]=[];const walk=(parentId:string|null,depth:number,seen:Set<string>)=>{sortedMenuSiblings(parentId).filter(i=>!seen.has(i.id)).forEach(i=>{const mod=i.module_id?systemModules.find(m=>m.id===i.module_id):undefined;const kind=mod?(mod.is_system||coreModuleKeys.includes(mod.module_key)?"內建區域":"內容區域"):builtinRoutes[i.route_key]?"系統頁面":"群組標題";opts.push(<option key={i.id} value={i.id}>{"　".repeat(depth)}{depth?"└ ":""}{i.label}（{kind}{i.is_enabled?"":"・已隱藏"}）</option>);walk(i.id,depth+1,new Set([...seen,i.id]));});};walk(null,0,new Set());
-            systemModules.filter(m=>!menuItems.some(x=>x.module_id===m.id)).forEach(m=>opts.push(<option key={"orphan-"+m.id} value={"orphan:"+m.id}>{m.title}（內容區域・左邊沒有入口）</option>));
+            systemModules.filter(m=>m.is_enabled&&!menuItems.some(x=>x.module_id===m.id)).forEach(m=>opts.push(<option key={"orphan-"+m.id} value={"orphan:"+m.id}>{m.title}（內容區域・左邊沒有入口）</option>));
             return opts;})()}
           </select></label>
           {adjustDraft&&(adjustItem||adjustOrphanModule)?<div className="panel config-panel">
