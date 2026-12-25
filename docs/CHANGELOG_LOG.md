@@ -207,3 +207,6 @@
 
 ## 2026-12-26 Canva 已存內容修復
 - 先前抓取存檔的 Canva 內容（顯示 Unsupported client）改為一律用 Canva 官方 embed 播放，忽略已存抓取 HTML，標題顯示「Canva 簡報」；附件型 Canva 下載檔同樣處理。已存內容不用重匯，重新整理即可。
+
+## 2026-12-26 YouTube 影片內嵌
+- 貼上網頁網址支援 YouTube 連結（youtu.be、watch、shorts、live、embed）：自動用 YouTube 官方播放器在系統裡 16:9 播放、可全螢幕，不抓取存檔；已存的 YouTube 網址開啟自動套用、忽略舊抓取畫面，不用重匯。影片未存進系統，開啟時連 YouTube 播放；作者不允許內嵌或影片下架/私人時，改按「另開分頁」到 YouTube 看。

@@ -552,3 +552,11 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 附件型 .html（Ctrl+S 下載）內含 Canva design 連結時，同樣改走 Canva embed，不顯示下載空殼。
 - [x] 本機 build（tsc+vite）通過。
 - [x] Build／Cloudflare 部署確認：commit 6a7f2dd，線上站已切換新版 bundle，查核含 Canva 讀取層正規化；Canva 實際播放需使用者重新整理（必要時 Ctrl+Shift+R）確認，且分享權限需任何人可檢視。
+
+## 2026-12-26｜YouTube 影片內嵌支援（使用者貼 youtu.be 顯示空白）
+- [x] 貼上網頁網址偵測 YouTube 連結（youtu.be、youtube.com/watch、shorts、live、embed、m/music 子網域），轉 YouTube 官方 embed（youtube-nocookie.com/embed/<id>）16:9 播放、可全螢幕，保留起始秒數（t/start）與播放清單（list）；不抓取存檔，避免抓回空白播放器殼。仿冒網域、頻道頁、無效影片代碼不套用。
+- [x] 已存的 YouTube 網址內容開啟時讀取層強制正規化為 YouTube 影片，忽略先前抓取的 HTML 與舊標題，不需重匯；工具列顯示「YouTube 影片」，隱藏縮放，保留全螢幕與另開分頁；畫面白話提示作者不允許內嵌時改另開分頁、影片下架/私人會看不到。
+- [x] 匯入表單網址欄提示補 YouTube 用法（貼 youtu.be/youtube.com 連結、Shorts 也可以）。
+- [x] public/_headers CSP frame-src 補 https://www.youtube-nocookie.com 與 https://www.canva.com（先前只有 blob:，外部 embed 會被瀏覽器擋下），Permissions-Policy 補 fullscreen=(self)。
+- [x] 實測：連結轉換 10 種情況正確（使用者 youtu.be 連結、watch 加起始秒數、shorts、live、embed、手機版加播放清單、仿冒網域/無效代碼/頻道頁/一般網站不套用）；本機 build（tsc+vite）通過，bundle 含「YouTube 影片」，dist/_headers 含 youtube-nocookie frame-src。YouTube 實際播放需使用者瀏覽器確認。
+- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
