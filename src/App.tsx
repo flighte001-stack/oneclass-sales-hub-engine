@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
-import { Activity, ArrowDown, ArrowUp, Award, BarChart3, BookOpen, Bookmark, Bell, Calendar, ChevronRight, CircleHelp, ClipboardList, Download, ExternalLink, File as FileIcon, FileSpreadsheet, FileText, Folder, Heart, Image as ImageIcon, LayoutDashboard, Link2, LogOut, Menu, MessageSquare, Moon, Maximize2, Palette, Pencil, Pin, Plus, Presentation, Search, Settings, Shield, Star, Sun, Target, Trash2, TrendingUp, Users, X } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, Award, BarChart3, BookOpen, Bookmark, Bell, Calendar, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Download, ExternalLink, File as FileIcon, FileSpreadsheet, FileText, Folder, Heart, Image as ImageIcon, LayoutDashboard, Link2, LogOut, Menu, MessageSquare, Moon, Maximize2, Palette, Pencil, Pin, Plus, Presentation, Search, Settings, Shield, Star, Sun, Target, Trash2, TrendingUp, Users, X } from "lucide-react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { uniqueModuleKey } from "./lib/moduleKey";
@@ -657,17 +657,17 @@ export default function App(){
   const openMenuItem=(item:MenuItem)=>{
     const known=!!builtinRoutes[item.route_key]||systemModules.some(m=>m.module_key===item.route_key&&m.is_enabled);
     if(known||menuChildren(item.id).length===0){setTab(item.route_key);setMobileNav(false);}
-    else setExpandedMenus(prev=>({...prev,[item.id]:prev[item.id]===false}));
+    else setExpandedMenus(prev=>({...prev,[item.id]:prev[item.id]!==true}));
   };
   const renderMenu=(parentId:string|null,depth:number,seen:Set<string>=new Set()):ReactNode=>depth>10?null:menuChildren(parentId).filter(item=>!seen.has(item.id)).map(item=>{
     const Icon=iconMap[item.icon]??Folder;
     const children=menuChildren(item.id).filter(c=>!seen.has(c.id)&&c.id!==item.id);
-    const expanded=expandedMenus[item.id]!==false;
     const hasActiveChild=(()=>{const visited=new Set<string>(seen);const walk=(pid:string):boolean=>menuChildren(pid).some(c=>{if(visited.has(c.id))return false;visited.add(c.id);return c.route_key===tab||walk(c.id);});return walk(item.id);})();
+    const expanded=expandedMenus[item.id]??hasActiveChild;
     return <div key={item.id}>
       <div className="nav-row" style={{paddingLeft:depth*16}}>
         <button className={tab===item.route_key?"nav-item active":hasActiveChild?"nav-item parent-active":"nav-item"} onClick={()=>openMenuItem(item)}><Icon size={18}/><span>{item.label}</span>{tab===item.route_key&&<ChevronRight size={15}/>}</button>
-        {children.length>0&&<button className="nav-toggle" aria-label={expanded?"收合子選單":"展開子選單"} onClick={()=>setExpandedMenus(prev=>({...prev,[item.id]:!expanded}))}>{expanded?"▾":"▸"}</button>}
+        {children.length>0&&<button className="nav-toggle" aria-label={expanded?"收合子選單":"展開子選單"} onClick={()=>setExpandedMenus(prev=>({...prev,[item.id]:!expanded}))}>{expanded?<ChevronDown size={20} strokeWidth={3}/>:<ChevronRight size={20} strokeWidth={3}/>}</button>}
       </div>
       {expanded&&children.length>0&&renderMenu(item.id,depth+1,new Set([...seen,item.id]))}
     </div>;
