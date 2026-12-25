@@ -22,9 +22,11 @@
 /* Phase 2: menu-driven nav, console config, generic renderer */
 .nav-row{display:flex;align-items:center;gap:2px}
 .nav-row .nav-item{flex:1;min-width:0}
-.nav-toggle{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:#059669;color:#fff;padding:0;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(5,150,105,.45)}
-.nav-toggle:hover{background:#047857;color:#fff}
+.nav-toggle{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:color-mix(in srgb,var(--accent) 12%,transparent);background-clip:content-box;color:var(--accent2);padding:4px;display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.nav-toggle:hover{background:color-mix(in srgb,var(--accent) 24%,transparent);background-clip:content-box;color:var(--accent2)}
 .nav-toggle:active{transform:scale(.94)}
+.nav-toggle svg{transition:transform .18s ease}
+.nav-toggle.expanded svg{transform:rotate(90deg)}
 .sidebar nav{overflow-y:auto}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
 .form-grid label{display:grid;gap:7px;font-size:.6875rem;color:var(--muted)}

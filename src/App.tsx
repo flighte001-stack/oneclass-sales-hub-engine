@@ -667,7 +667,7 @@ export default function App(){
     return <div key={item.id}>
       <div className="nav-row" style={{paddingLeft:depth*16}}>
         <button className={tab===item.route_key?"nav-item active":hasActiveChild?"nav-item parent-active":"nav-item"} onClick={()=>openMenuItem(item)}><Icon size={18}/><span>{item.label}</span>{tab===item.route_key&&<ChevronRight size={15}/>}</button>
-        {children.length>0&&<button className="nav-toggle" aria-label={expanded?"收合子選單":"展開子選單"} onClick={()=>setExpandedMenus(prev=>({...prev,[item.id]:!expanded}))}>{expanded?<ChevronDown size={20} strokeWidth={3}/>:<ChevronRight size={20} strokeWidth={3}/>}</button>}
+        {children.length>0&&<button className={expanded?"nav-toggle expanded":"nav-toggle"} aria-label={expanded?"收合子選單":"展開子選單"} onClick={()=>setExpandedMenus(prev=>({...prev,[item.id]:!expanded}))}><ChevronRight size={16} strokeWidth={2.2}/></button>}
       </div>
       {expanded&&children.length>0&&renderMenu(item.id,depth+1,new Set([...seen,item.id]))}
     </div>;
