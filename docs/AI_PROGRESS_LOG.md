@@ -559,4 +559,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 匯入表單網址欄提示補 YouTube 用法（貼 youtu.be/youtube.com 連結、Shorts 也可以）。
 - [x] public/_headers CSP frame-src 補 https://www.youtube-nocookie.com 與 https://www.canva.com（先前只有 blob:，外部 embed 會被瀏覽器擋下），Permissions-Policy 補 fullscreen=(self)。
 - [x] 實測：連結轉換 10 種情況正確（使用者 youtu.be 連結、watch 加起始秒數、shorts、live、embed、手機版加播放清單、仿冒網域/無效代碼/頻道頁/一般網站不套用）；本機 build（tsc+vite）通過，bundle 含「YouTube 影片」，dist/_headers 含 youtube-nocookie frame-src。YouTube 實際播放需使用者瀏覽器確認。
-- [ ] Build／Cloudflare 部署確認：待本次 push 後查核。
+- [x] Build／Cloudflare 部署確認：commit 1e9944f，線上站 200，新版 bundle 含「YouTube 影片」，CSP frame-src 含 youtube-nocookie 與 canva；YouTube 實際播放需使用者重新整理打開那筆確認。
