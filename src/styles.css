@@ -276,3 +276,12 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .webpage-import-row-head button{margin-left:auto}
 .attachment-group-row{display:flex;gap:8px;align-items:center}
 .attachment-group-row input{flex:1;min-width:0}
+
+/* 2026-12-27 表單微調：標籤放大、影片連結欄位縮小 */
+.modal label.tags-field{font-size:.875rem;font-weight:600}
+.modal label.tags-field input{font-size:1rem;padding:12px}
+.video-link-row{gap:6px}
+.video-link-row input{font-size:.75rem;padding:7px 9px}
+.video-link-row input:first-of-type{flex:0 1 160px}
+.video-link-number{flex-basis:20px;height:20px;font-size:.6875rem}
+.video-link-remove{padding:6px 10px;font-size:.6875rem}
