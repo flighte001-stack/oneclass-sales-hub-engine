@@ -639,3 +639,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 欄位：個人照片上傳（5 MB 內，存附件空間 directory/<本人>/）、組別、中文名字（必填）、英文名字、手機號碼、生日（月/日不需年份）、到職時間。migration 026 directory_contacts 資料表＋RLS：所有啟用帳號可看；處長/經理可新增/修改/刪除所有人（新增時可綁定帳號）；業務/SDR 只能新增/修改自己（profile_id 綁登入帳號，一人一筆）。
 - [x] 通訊錄為內建區域（不可刪只能隱藏），左邊可被處長/經理拖曳移動/排順序/放入支線，比照一般區域。
 - [x] 實測：migration 026 已套用新專案，選單順序查核通訊錄在班表正下方；RLS 交易測試業務/SDR 帳號新增自己成功、改別人資料 0 列被擋，測試資料 rollback 未留；本機 build（tsc+vite）通過。瀏覽器實際畫面需使用者重新整理確認。
+- [x] Build／Cloudflare 部署確認：commit d09299b，已推 GitHub main，線上站 200、新版 bundle 含「新增聯絡人／綁定帳號」。實際畫面需使用者重新整理（必要時 Ctrl+Shift+R）到左邊班表下面點「通訊錄」確認。
