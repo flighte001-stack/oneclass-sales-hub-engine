@@ -609,3 +609,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 拖到某區域中間放開（綠框提示）把該區域放入成為支線，支線同層重編；支線拖曳時上方出現「拖到這裡放開，拉回最上層」提示區，拖到那裡放開拉回上層。不能放入自己或自己支線底下。
 - [x] 系統頁面（總覽、主管公告區、我的收藏、帳號管理、操作紀錄、系統控制台、個人設定）只能拖曳排序，不能被放入其他區域、也不能收支線。非主管帳號不能拖（後端 RLS system_menu_manage 同樣只允許處長/經理）。
 - [x] 本機 build（tsc+vite）通過；重編邏輯模擬驗證 A 移到 B 下面得到 B=1、A=2。瀏覽器實際拖曳需使用者重新整理確認。
+- [x] Build／Cloudflare 部署確認：commit 98229c0，已推 GitHub main，線上站 200、新版 bundle 含「拉回最上層」。實際拖曳需使用者重新整理（必要時 Ctrl+Shift+R）確認。
