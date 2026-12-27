@@ -336,3 +336,5 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .contact-photo-preview{width:72px;height:72px;border-radius:12px;object-fit:cover}
 .contact-photo-placeholder{width:72px;height:72px;border-radius:12px;display:grid;place-items:center;background:var(--surface2);color:var(--accent);font-weight:800;font-size:1.5rem}
 .contact-photo-btn{cursor:pointer}
+
+.brand-icon{width:56px;height:56px;object-fit:contain}.brand-icon.small{width:42px;height:42px}.brand strong{font-size:1.125rem}
