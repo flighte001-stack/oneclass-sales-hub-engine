@@ -581,4 +581,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 所有內容區域與主管公告新增/編輯表單拿掉「摘要」與「分類／備註」欄位；舊 summary/reference_note 資料保留不刪，編輯儲存時原值保留，閱讀畫面不再顯示，表格欄位不再提供摘要、既有摘要欄設定自動略過。
 - [x] 「標籤（以逗號分隔）」移到「連結網址」欄位下面，標籤標題與輸入字體放大。
 - [x] 影片連結的影片名稱與網址輸入框縮小、字體變小，編號與移除按鈕同步縮小。
-- [ ] Build／部署查核待推送後補記；瀏覽器實際畫面需使用者重新整理確認。
+- [x] Build／Cloudflare 部署確認：commit 68a7366，已推 GitHub main，線上新版 CSS 含 tags-field、JS 已無「分類／備註」。本機專案目錄觸發執行風險檢查，未在本機執行 build，改以 Cloudflare 部署成功與線上 bundle 查核；瀏覽器實際畫面需使用者重新整理確認。
