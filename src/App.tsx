@@ -197,6 +197,9 @@ export default function App(){
   const [signatures,setSignatures]=useState<Record<string,Signer[]>>({});
   const [dragContent,setDragContent]=useState<Content|null>(null);
   const [dragOverMenuId,setDragOverMenuId]=useState<string|null>(null);
+  const [dragMenu,setDragMenu]=useState<MenuItem|null>(null);
+  const [dragMenuHint,setDragMenuHint]=useState<{id:string;mode:"before"|"after"|"inside"}|null>(null);
+  const [dragRootHint,setDragRootHint]=useState(false);
 
   const isManager=profile?.role==="director"||profile?.role==="manager";
   const activeModule=systemModules.some(m=>m.module_key===tab&&m.is_enabled)?tab:null;
@@ -632,6 +635,56 @@ export default function App(){
     }
   };
   const dragPropsFor=(item:Content)=>canDragContent(item)?{draggable:true,title:"按住拖到左邊其他區域放開，就能把這筆內容移過去",onDragStart:(e:React.DragEvent)=>{setDragContent(item);e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",item.id);}catch{}},onDragEnd:()=>{setDragContent(null);setDragOverMenuId(null);}}:{};
+  // 左邊區域拖曳：主管按住區域拖曳排順序（同層自動重編 1、2、3…並同步控制台步驟排序）、
+  // 拖到某區域中間放開放入成為支線、拖到上方提示區拉回最上層。系統頁面只能排序，不能被放入也不能收支線。
+  const isSystemPageMenu=(item:MenuItem)=>!item.module_id&&!!builtinRoutes[item.route_key];
+  const canDragMenu=(item:MenuItem)=>!!isManager;
+  const menuDropMode=(dragged:MenuItem,target:MenuItem,e:React.DragEvent):"before"|"after"|"inside"|null=>{
+    if(dragged.id===target.id)return null;
+    const descendants=menuDescendants(dragged.id);
+    if(descendants.includes(target.id))return null;
+    const rect=(e.currentTarget as HTMLElement).getBoundingClientRect();
+    const ratio=rect.height?(e.clientY-rect.top)/rect.height:0.5;
+    const canInside=!isSystemPageMenu(dragged)&&!isSystemPageMenu(target);
+    if(canInside&&ratio>0.28&&ratio<0.72)return "inside";
+    const newParent=target.parent_id??null;
+    if(isSystemPageMenu(dragged)&&newParent)return null;
+    if(newParent&&(newParent===dragged.id||descendants.includes(newParent)))return null;
+    return ratio<0.5?"before":"after";
+  };
+  const applyMenuDrop=async(dragged:MenuItem,newParentId:string|null,insertBeforeId:string|null)=>{
+    const oldParentId=dragged.parent_id??null;
+    const destSiblings=sortedMenuSiblings(newParentId).filter(m=>m.id!==dragged.id);
+    const insertAt=insertBeforeId?Math.max(0,destSiblings.findIndex(m=>m.id===insertBeforeId)):destSiblings.length;
+    const destOrdered=[...destSiblings.slice(0,insertAt),{...dragged,parent_id:newParentId},...destSiblings.slice(insertAt)];
+    const sourceOrdered=oldParentId===newParentId?[]:sortedMenuSiblings(oldParentId).filter(m=>m.id!==dragged.id);
+    const updates=new Map<string,{parent_id:string|null;sort_order:number}>();
+    destOrdered.forEach((m,i)=>updates.set(m.id,{parent_id:newParentId,sort_order:i+1}));
+    sourceOrdered.forEach((m,i)=>updates.set(m.id,{parent_id:oldParentId,sort_order:i+1}));
+    const changed=[...updates.entries()].filter(([id,u])=>{const cur=menuItems.find(m=>m.id===id);return cur&&((cur.parent_id??null)!==u.parent_id||cur.sort_order!==u.sort_order);});
+    if(!changed.length){setNotice(`「${dragged.label}」已經在這個位置了。`);return;}
+    setMenuItems(prev=>prev.map(m=>updates.has(m.id)?{...m,...updates.get(m.id)}:m));
+    try{
+      for(const [id,u] of changed){
+        const {error}=await supabase.from("system_menu_items").update(u).eq("id",id);
+        if(error)throw error;
+        const modId=menuItems.find(m=>m.id===id)?.module_id;
+        if(modId){const {error:modError}=await supabase.from("system_modules").update({sort_order:u.sort_order,updated_by:profile?.id}).eq("id",modId);if(modError)throw modError;}
+      }
+      if(newParentId)setExpandedMenus(prev=>({...prev,[newParentId]:true}));
+      const parentLabel=newParentId?menuItems.find(m=>m.id===newParentId)?.label:"";
+      setNotice(newParentId&&oldParentId!==newParentId?`「${dragged.label}」已放入「${parentLabel}」底下成為支線，順序編號已自動重編。`:!newParentId&&oldParentId?`「${dragged.label}」已拉回最上層，順序編號已自動重編。`:`「${dragged.label}」順序已調整，編號已自動重編。`);
+      await loadSystemModules();
+    }catch(err){setNotice(errorText(err));await loadSystemModules();}
+  };
+  const dropMenuOnTarget=async(target:MenuItem)=>{
+    const dragged=dragMenu;const hint=dragMenuHint;
+    setDragMenu(null);setDragMenuHint(null);setDragRootHint(false);
+    if(!dragged||!hint||hint.id!==target.id)return;
+    if(hint.mode==="inside")await applyMenuDrop(dragged,target.id,null);
+    else if(hint.mode==="before")await applyMenuDrop(dragged,target.parent_id??null,target.id);
+    else{const siblings=sortedMenuSiblings(target.parent_id??null).filter(m=>m.id!==dragged.id);const idx=siblings.findIndex(m=>m.id===target.id);await applyMenuDrop(dragged,target.parent_id??null,idx>=0&&idx+1<siblings.length?siblings[idx+1].id:null);}
+  };
   const visibleRows=useMemo(()=>rows.filter(r=>{const haystack=[r.title,r.summary??"",r.content,moduleTitleByKey(r.module),r.stage??"",r.version??"",r.resolution_summary??"",r.reference_note??"",r.reference_url??"",sourceLabel(r),r.source_other??"",JSON.stringify(r.video_links??[]),isAnnouncementLike(r)?"":JSON.stringify(r.blocks??[]),JSON.stringify(r.attachments??[]),JSON.stringify((r.source_screenshots??[]).map(f=>f.name)),JSON.stringify(Object.fromEntries(Object.entries(r.custom_data??{}).filter(([k])=>!k.startsWith("__")))),(r.tags??[]).join(" ")].join(" ").toLowerCase();const local=activeModule?localQuery.trim().toLowerCase():"";const topQuery=activeModule?"":tab==="dashboard"?query.trim().toLowerCase():["supervisor","favorites"].includes(tab)?areaQuery.trim().toLowerCase():"";return (!topQuery||haystack.includes(topQuery))&&(!local||haystack.includes(local))&&(filterDepartment==="all"||r.department_id===filterDepartment);}),[rows,query,areaQuery,localQuery,activeModule,tab,systemModules,filterDepartment]); // eslint-disable-line react-hooks/exhaustive-deps
   const filteredAccounts=useMemo(()=>accounts.filter(a=>{const q=areaQuery.trim().toLowerCase();const haystack=[a.chinese_name,a.english_name,a.username,roleLabels[a.role],a.department_id?deptLabels[a.department_id]:"業務處"].join(" ").toLowerCase();return (!q||haystack.includes(q))&&(filterDepartment==="all"||a.department_id===filterDepartment);}),[accounts,areaQuery,filterDepartment]);
 
@@ -867,7 +920,7 @@ export default function App(){
     const expanded=expandedMenus[item.id]??hasActiveChild;
     return <div key={item.id}>
       <div className="nav-row" style={{paddingLeft:depth*16}}>
-        <button className={`${tab===item.route_key?"nav-item active":hasActiveChild?"nav-item parent-active":"nav-item"}${dragOverMenuId===item.id?" nav-drop-target":""}`} onClick={()=>openMenuItem(item)} onDragOver={e=>{if(canDropOnMenu(item)){e.preventDefault();e.dataTransfer.dropEffect="move";setDragOverMenuId(item.id);}}} onDragLeave={()=>{if(dragOverMenuId===item.id)setDragOverMenuId(null);}} onDrop={e=>{e.preventDefault();dropContentOnMenu(item);}}><Icon size={18}/><span>{item.label}</span>{tab===item.route_key&&<ChevronRight size={15}/>}</button>
+        <button className={`${tab===item.route_key?"nav-item active":hasActiveChild?"nav-item parent-active":"nav-item"}${dragOverMenuId===item.id||dragMenuHint?.id===item.id&&dragMenuHint.mode==="inside"?" nav-drop-target":""}${dragMenuHint?.id===item.id&&dragMenuHint.mode==="before"?" nav-drag-before":""}${dragMenuHint?.id===item.id&&dragMenuHint.mode==="after"?" nav-drag-after":""}${dragMenu?.id===item.id?" nav-dragging":""}`} title={canDragMenu(item)?"按住拖曳排順序；拖到某區域中間放開可放入成為支線":""} draggable={canDragMenu(item)} onDragStart={e=>{if(!canDragMenu(item))return;setDragMenu(item);e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain","menu:"+item.id);}catch{}}} onDragEnd={()=>{setDragMenu(null);setDragMenuHint(null);setDragRootHint(false);}} onClick={()=>openMenuItem(item)} onDragOver={e=>{if(dragMenu){const mode=menuDropMode(dragMenu,item,e);if(mode){e.preventDefault();e.dataTransfer.dropEffect="move";setDragMenuHint({id:item.id,mode});}else if(dragMenuHint?.id===item.id)setDragMenuHint(null);}else if(canDropOnMenu(item)){e.preventDefault();e.dataTransfer.dropEffect="move";setDragOverMenuId(item.id);}}} onDragLeave={()=>{if(dragOverMenuId===item.id)setDragOverMenuId(null);if(dragMenuHint?.id===item.id)setDragMenuHint(null);}} onDrop={e=>{e.preventDefault();if(dragMenu)dropMenuOnTarget(item);else dropContentOnMenu(item);}}><Icon size={18}/><span>{item.label}</span>{tab===item.route_key&&<ChevronRight size={15}/>}</button>
         {children.length>0&&<button className={expanded?"nav-toggle expanded":"nav-toggle"} aria-label={expanded?"收合子選單":"展開子選單"} onClick={()=>setExpandedMenus(prev=>({...prev,[item.id]:!expanded}))}><ChevronRight size={16} strokeWidth={2.2}/></button>}
       </div>
       {expanded&&children.length>0&&renderMenu(item.id,depth+1,new Set([...seen,item.id]))}
@@ -878,6 +931,7 @@ export default function App(){
   return <div className={`${dark?"app dark":"app light"} grid-${grid}`} style={{"--font-scale":fontScale} as CSSProperties}>
     <aside className={mobileNav?"sidebar open":"sidebar"}><div className="brand"><div className="brand-mark small">O</div><div><strong>OneClass</strong><span>SALES HUB ENGINE</span></div><button className="icon-btn mobile-close" onClick={()=>setMobileNav(false)}><X size={18}/></button></div>
       <div className="workspace-label">工作中心</div>
+      {dragMenu&&!isSystemPageMenu(dragMenu)&&(dragMenu.parent_id??null)!==null&&<div className={dragRootHint?"nav-root-drop active":"nav-root-drop"} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect="move";setDragRootHint(true);setDragMenuHint(null);}} onDragLeave={()=>setDragRootHint(false)} onDrop={e=>{e.preventDefault();const dragged=dragMenu;setDragMenu(null);setDragMenuHint(null);setDragRootHint(false);if(dragged)applyMenuDrop(dragged,null,null);}}>拖到這裡放開，拉回最上層</div>}
       <nav>{menuItems.length>0?renderMenu(null,0):fallbackNav.map(([key,label,Icon])=><button key={key} className={tab===key?"nav-item active":"nav-item"} onClick={()=>{setTab(key);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{tab===key&&<ChevronRight size={15}/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="user-chip"><div className="avatar">{profile.chinese_name.slice(0,1)}</div><div className="user-meta"><strong>{profile.chinese_name}({profile.english_name})</strong><span>{roleLabels[profile.role]} · {profile.department_id?deptLabels[profile.department_id]:"業務處"}</span></div></div><button className="nav-item" onClick={signOut}><LogOut size={18}/>登出</button></div>
     </aside>
