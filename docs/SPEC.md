@@ -123,3 +123,4 @@
 - YouTube 連結（2026-12-26）：youtu.be／youtube.com/watch／shorts／live／embed 連結貼網址匯入時不抓取存檔，轉官方 embed（youtube-nocookie.com/embed/<id>，保留起始秒數與播放清單）iframe 內嵌 16:9 呈現、可全螢幕、原連結另開；已存 YouTube 網址開啟自動套用並忽略舊抓取 HTML。CSP frame-src 允許 youtube-nocookie 與 canva。影片未存進系統。
 - 網頁一律以 sandbox iframe 呈現（allow-scripts allow-popups allow-forms，不給 allow-same-origin）：互動可用，但不得讀取主站 token/cookie、不得跳轉主頁面；另開分頁的 HTML 加 CSP sandbox。檢視器提供縮放、全螢幕、另開分頁；網址型被禁止內嵌時白話提示。
 - 步驟導覽版型左邊依順序 01、02… 分類導覽，右邊顯示選中內容網頁/積木；上傳附件支援 .html/.htm 並辨識為網頁內嵌檢視。
+- 內容移動（2026-12-27）：有編輯權力者可拖曳步驟/卡片/表格列到左邊區域移動內容（目標高亮、放開確認），或在編輯表單用「移到哪個區域」下拉；拖到群組標題時主管確認後先轉成內容區域。移動保留內容、附件、影片、排序；權限由前端與 RLS 雙重檢查。

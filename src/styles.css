@@ -285,3 +285,8 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .video-link-row input:first-of-type{flex:0 1 160px}
 .video-link-number{flex-basis:20px;height:20px;font-size:.6875rem}
 .video-link-remove{padding:6px 10px;font-size:.6875rem}
+
+/* 內容拖曳移動區域：目標區域高亮、可拖內容游標提示 */
+.nav-item.nav-drop-target{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent);outline:2px dashed var(--accent);outline-offset:-2px;font-weight:700}
+.step-nav-item[draggable="true"],.content-card[draggable="true"],tr[draggable="true"]{cursor:grab}
+.step-nav-item[draggable="true"]:active,.content-card[draggable="true"]:active,tr[draggable="true"]:active{cursor:grabbing}
