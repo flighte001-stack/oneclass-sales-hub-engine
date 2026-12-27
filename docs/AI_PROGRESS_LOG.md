@@ -567,3 +567,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] migration 024 已套用新專案：content_items 與 supervisor_announcements 新增 video_links jsonb 預設 []，舊資料相容；交易寫入測試成功後 rollback，未留測試資料。
 - [x] CSP frame-src 補 player.vimeo.com、www.loom.com、drive.google.com，media-src 放行外部影片檔。
 - [x] 本機 build（tsc+vite）通過，bundle 含「新增影片連結」。瀏覽器實際新增三支影片播放需使用者確認。
+- [x] 追加多筆：匯入網頁可加多筆（每筆上傳.html／貼HTML／貼網址三選一、可移除、最多 10 筆，存 custom_data.__webpages 並保留 __webpage 第一筆相容舊資料，閱讀/步驟依序呈現）；上傳檔案可分多組「＋ 新增上傳檔案」（每組可多選、可移除組，附件全部顯示）。本機 build 通過，瀏覽器實際多筆新增需使用者確認。
