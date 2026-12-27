@@ -624,3 +624,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 ## 2026-12-27｜系統控制台三大功能收起按鈕
 - [x] 「新增區域／調整區域／自訂欄位管理」改成收起來的按鈕區塊，預設全部收起，每個按鈕旁白話說明用途，點哪個展開哪個、再點收起，展開後原功能不變。
 - [x] 本機 build（tsc+vite）通過。瀏覽器實際點選需使用者重新整理確認。
+- [x] Build／Cloudflare 部署確認：commit 2fe9402，已推 GitHub main，線上新版 bundle 含三大功能收起按鈕用途說明。實際點選需使用者重新整理確認。
