@@ -649,3 +649,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 ## 2026-12-28｜切換畫面自動回頂
 - [x] 切換左邊區域、步驟導覽點選步驟、上一步/下一步、打開卡片閱讀時，畫面捲動自動回到最上面（視窗與主內容區都回頂，閱讀視窗內部也回頂），不再停在上一頁捲到的位置。
 - [x] 本機 build（tsc+vite）通過。瀏覽器實際點選需使用者重新整理確認：在步驟頁拉到最下面再點下一步驟，畫面應回到最上面。
+- [x] Build／Cloudflare 部署確認：commit 95bf485，已推 GitHub main，線上站 200、新版 bundle 含回頂邏輯。實際點選需使用者重新整理確認。
