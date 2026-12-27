@@ -631,3 +631,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 登入預設視角＝帳號所屬部門，處長（業務處）預設 K區；同帳號只在登入時設定一次，之後手動切換不被覆蓋。
 - [x] 新增/編輯內容部門欄補白話：公共資源選 K區，各部門視角都看得到。
 - [x] 本機 build（tsc+vite）通過。瀏覽器實際畫面需使用者重新整理確認。
+- [x] Build／Cloudflare 部署確認：commit a4d9d3d，已推 GitHub main，線上站 200、新版 bundle 含「K區（全部部門）」。實際視角需使用者重新整理確認。
