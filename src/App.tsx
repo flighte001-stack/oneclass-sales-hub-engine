@@ -162,6 +162,7 @@ export default function App(){
   const [adjustDraft,setAdjustDraft]=useState<AdjustDraft|null>(null);
   const [customFields,setCustomFields]=useState<CustomField[]>([]);
   const [fieldLabel,setFieldLabel]=useState("");
+  const [fieldModuleId,setFieldModuleId]=useState("");
   const [fieldKey,setFieldKey]=useState("");
   const [fieldType,setFieldType]=useState<CustomField["field_type"]>("text");
   const [fieldOptions,setFieldOptions]=useState("");
@@ -301,8 +302,8 @@ export default function App(){
   const adjustIsBuiltinPage=!!adjustItem&&!!builtinRoutes[adjustItem.route_key]&&!adjustModule;
   const adjustIsGroup=!!adjustItem&&!adjustModule&&!adjustIsBuiltinPage;
   const adjustIsCore=!!adjustModule&&(adjustModule.is_system||coreModuleKeys.includes(adjustModule.module_key));
-  const configModuleId=adjustModule?.id??null;
-  const configModule=adjustModule;
+  const configModule=(fieldModuleId?systemModules.find(m=>m.id===fieldModuleId):undefined)??adjustModule??systemModules.find(m=>m.is_enabled)??systemModules[0];
+  const configModuleId=configModule?.id??null;
   const configFields=customFields.filter(f=>f.module_id===configModuleId);
   const buildAdjustDraft=():AdjustDraft|null=>{
     if(!adjustItem&&!adjustOrphanModule)return null;
@@ -1013,7 +1014,8 @@ export default function App(){
             </div>
           </div>:<p className="muted">左邊目前沒有任何區域，請用上面「新增區域」建立。</p>}
         </div>
-        {adjustModule&&<>        <div className="section"><div className="section-title"><div><h2>自訂欄位管理</h2><p className="muted">欄位會自動出現在「{configModule?.title??""}」的新增／編輯表單裡，每筆內容填的值會存起來。自訂欄位按自己的按鈕立即儲存，不用按上方「確定修改」。</p></div></div>
+        {<>        <div className="section"><div className="section-title"><div><h2>自訂欄位管理（在某個區域的新增內容表單多加欄位）</h2><p className="muted">欄位會自動出現在「{configModule?.title??""}」的新增／編輯表單裡，每筆內容填的值會存起來。自訂欄位按自己的按鈕立即儲存，不用按上方「確定修改」。</p></div></div>
+          <label>要幫哪個區域加欄位<Req/><select value={configModuleId??""} onChange={e=>setFieldModuleId(e.target.value)}>{systemModules.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
           <form className="form-grid" onSubmit={saveCustomField}>
             <label>欄位名稱<Req/><input value={fieldLabel} onChange={e=>setFieldLabel(e.target.value)} required placeholder="例如：客戶姓名"/></label>
             <label>欄位代碼<Req/><input value={fieldKey} onChange={e=>setFieldKey(e.target.value)} required placeholder="例如：customer_name"/></label>
