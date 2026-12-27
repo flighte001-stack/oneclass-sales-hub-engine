@@ -615,3 +615,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 查核 Supabase 新專案附件空間 knowledge-attachments 已啟用（私有、單檔 10 MB、2026-12-22 建立），上傳可正常使用；困惑來自個人設定畫面已啟用仍顯示「初始化附件儲存空間」按鈕。
 - [x] 個人設定開啟時先檢查附件空間：已啟用顯示「附件儲存空間已啟用，上傳檔案可正常使用」並拿掉初始化按鈕；未啟用才顯示按鈕；檢查中顯示「檢查中…」。初始化成功後畫面立即切換為已啟用狀態。
 - [x] 本機 build（tsc+vite）通過，bundle 含「附件儲存空間已啟用」。瀏覽器實際畫面需使用者重新整理確認。
+- [x] Build／Cloudflare 部署確認：commit 24e98da，已推 GitHub main，線上站 200、新版 bundle 含「附件儲存空間已啟用，上傳檔案可正常使用」。實際畫面需使用者重新整理（必要時 Ctrl+Shift+R）到個人設定確認按鈕已消失。
