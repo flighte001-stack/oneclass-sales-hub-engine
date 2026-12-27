@@ -568,3 +568,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] CSP frame-src 補 player.vimeo.com、www.loom.com、drive.google.com，media-src 放行外部影片檔。
 - [x] 本機 build（tsc+vite）通過，bundle 含「新增影片連結」。瀏覽器實際新增三支影片播放需使用者確認。
 - [x] 追加多筆：匯入網頁可加多筆（每筆上傳.html／貼HTML／貼網址三選一、可移除、最多 10 筆，存 custom_data.__webpages 並保留 __webpage 第一筆相容舊資料，閱讀/步驟依序呈現）；上傳檔案可分多組「＋ 新增上傳檔案」（每組可多選、可移除組，附件全部顯示）。本機 build 通過，瀏覽器實際多筆新增需使用者確認。
+- [x] Build／Cloudflare 部署確認：commits e4c2ff3（多筆影片連結）、c5e40a9（匯入網頁與上傳檔案多筆），線上站 200，新版 bundle 含「新增影片連結／新增匯入網頁／新增上傳檔案」，CSP 含 vimeo/loom/drive frame-src。
