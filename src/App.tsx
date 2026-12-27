@@ -117,7 +117,7 @@ function PermPicker({value,onChange,contentPerms}:{value:AreaPerms;onChange:(v:A
     {rows.map(row=><tr key={row.key}><td>{row.label}</td>{allRoles.map(role=>{const locked=row.key!=="read"&&(role==="director"||role==="manager");return <td key={role}><input type="checkbox" aria-label={`${row.label}-${roleLabels[role]}`} disabled={locked} checked={locked?true:value[role][row.key]} onChange={e=>onChange({...value,[role]:{...value[role],[row.key]:e.target.checked}})}/></td>;})}</tr>)}
   </tbody></table>{contentPerms&&<small className="muted">處長／經理固定可以新增與編輯刪除，避免把自己鎖在外面；業務／SDR 預設只能看，需要他們新增或編輯時主管再勾選，勾了也只能改自己部門的內容。</small>}</div>;
 }
-type AdjustDraft={label:string;description:string;icon:string;parentId:string;visible:boolean;sortOrder:number;page:PageConfig;perms:AreaPerms};
+type AdjustDraft={areaType:"content"|"group";label:string;description:string;icon:string;parentId:string;visible:boolean;sortOrder:number;page:PageConfig;perms:AreaPerms};
 
 export default function App(){
   const [session,setSession]=useState<Session|null>(null);
@@ -289,7 +289,7 @@ export default function App(){
       const mgr=role==="director"||role==="manager";
       return[role,{read:adjustItem?adjustItem.visibility_roles.includes(role):(row?.can_read??true),create:mgr?true:(row?.can_create??true),edit:mgr?true:((row?.can_update??true)&&(row?.can_delete??true))}];
     }));
-    return{label:adjustItem?.label??mod?.title??"",description:mod?.description??"",icon:adjustItem?.icon??mod?.icon??"Folder",parentId:adjustItem?.parent_id??"",visible:adjustItem?adjustItem.is_enabled:(mod?.is_enabled??true),sortOrder:adjustItem?.sort_order??mod?.sort_order??0,page:normalizePageConfig(mod?.page_config,mod?.module_key),perms};
+    return{areaType:mod?"content":"group",label:adjustItem?.label??mod?.title??"",description:mod?.description??"",icon:adjustItem?.icon??mod?.icon??"Folder",parentId:adjustItem?.parent_id??"",visible:adjustItem?adjustItem.is_enabled:(mod?.is_enabled??true),sortOrder:adjustItem?.sort_order??mod?.sort_order??0,page:normalizePageConfig(mod?.page_config,mod?.module_key),perms};
   };
   useEffect(()=>{setAdjustDraft(buildAdjustDraft());},[selectedAdjustId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{if(!selectedAdjustId&&menuItems.length)setSelectedAdjustId(menuItems.find(m=>!m.parent_id)?.id??menuItems[0].id);},[menuItems,selectedAdjustId]);
@@ -300,13 +300,45 @@ export default function App(){
     if(!allRoles.some(r=>adjustDraft.perms[r].read)){setNotice("權限設定裡「誰可以看」至少要勾一個，全部取消就沒人看得到了。");return;}
     if(adjustItem&&adjustDraft.parentId&&(adjustDraft.parentId===adjustItem.id||menuDescendants(adjustItem.id).includes(adjustDraft.parentId))){setNotice("不能放在自己或自己下面的支線底下。");return;}
     if(adjustItem&&!adjustDraft.visible&&adjustItem.route_key==="system"&&adjustItem.is_enabled&&!confirm("隱藏「系統控制台」後，左邊就點不進來了（要用網址或請管理員處理）。確定要隱藏嗎？"))return;
+    const canConvert=!!adjustItem&&!adjustIsBuiltinPage&&!adjustIsCore;
+    const convertingToGroup=canConvert&&!!adjustModule&&adjustDraft.areaType==="group";
+    const convertingToContent=canConvert&&!adjustModule&&adjustDraft.areaType==="content";
+    if(convertingToGroup&&adjustModule){
+      const {count,error:countError}=await supabase.from("content_items").select("id",{count:"exact",head:true}).eq("module",adjustModule.module_key);
+      if(countError){setNotice(errorText(countError));return;}
+      if((count??0)>0&&!confirm(`「${name}」裡面還有 ${count} 筆內容。改成只是群組標題後，這些內容會保留但不會顯示，支線不受影響；之後在這裡改回「放內容的區域」，內容還在。確定要改嗎？`))return;
+    }
     setBusy(true);
     try{
+      let convertedModuleId:string|null|undefined=undefined;
+      if(convertingToContent&&adjustItem){
+        const existing=systemModules.find(m=>m.module_key===adjustItem.route_key);
+        if(existing){
+          const {error}=await supabase.from("system_modules").update({title:name,description:adjustDraft.description.trim(),icon:adjustDraft.icon,is_enabled:adjustDraft.visible,sort_order:adjustDraft.sortOrder,page_config:adjustDraft.page,updated_by:profile?.id}).eq("id",existing.id);
+          if(error)throw error;
+          convertedModuleId=existing.id;
+          const rows=allRoles.map(role=>{const mgr=role==="director"||role==="manager";return{role,module:existing.module_key,can_read:adjustDraft.perms[role].read,can_create:mgr?true:adjustDraft.perms[role].create,can_update:mgr?true:adjustDraft.perms[role].edit,can_delete:mgr?true:adjustDraft.perms[role].edit};});
+          const {error:permError}=await supabase.from("role_permissions").upsert(rows,{onConflict:"role,module"});
+          if(permError)throw permError;
+        }else{
+          const {data,error}=await supabase.from("system_modules").insert({module_key:adjustItem.route_key,title:name,description:adjustDraft.description.trim(),icon:adjustDraft.icon,sort_order:adjustDraft.sortOrder,page_config:adjustDraft.page,created_by:profile?.id,updated_by:profile?.id}).select("*").single();
+          if(error)throw error;
+          convertedModuleId=data.id;
+          const rows=allRoles.map(role=>{const mgr=role==="director"||role==="manager";return{role,module:adjustItem.route_key,can_read:adjustDraft.perms[role].read,can_create:mgr?true:adjustDraft.perms[role].create,can_update:mgr?true:adjustDraft.perms[role].edit,can_delete:mgr?true:adjustDraft.perms[role].edit};});
+          const {error:permError}=await supabase.from("role_permissions").insert(rows);
+          if(permError)throw permError;
+        }
+      }
+      if(convertingToGroup)convertedModuleId=null;
       if(adjustItem){
-        const {error}=await supabase.from("system_menu_items").update({label:name,icon:adjustDraft.icon,parent_id:adjustIsBuiltinPage?null:(adjustDraft.parentId||null),is_enabled:adjustDraft.visible,sort_order:adjustDraft.sortOrder,visibility_roles:allRoles.filter(r=>adjustDraft.perms[r].read)}).eq("id",adjustItem.id);
+        const {error}=await supabase.from("system_menu_items").update({label:name,icon:adjustDraft.icon,parent_id:adjustIsBuiltinPage?null:(adjustDraft.parentId||null),is_enabled:adjustDraft.visible,sort_order:adjustDraft.sortOrder,visibility_roles:allRoles.filter(r=>adjustDraft.perms[r].read),...(convertedModuleId!==undefined?{module_id:convertedModuleId}:{})}).eq("id",adjustItem.id);
         if(error)throw error;
       }
-      if(adjustModule){
+      if(convertingToGroup&&adjustModule){
+        const {error}=await supabase.from("system_modules").update({title:name,icon:adjustDraft.icon,is_enabled:false,sort_order:adjustDraft.sortOrder,updated_by:profile?.id}).eq("id",adjustModule.id);
+        if(error)throw error;
+      }
+      if(adjustModule&&!convertingToGroup){
         const {error}=await supabase.from("system_modules").update({title:name,description:adjustDraft.description.trim(),icon:adjustDraft.icon,is_enabled:adjustDraft.visible,sort_order:adjustDraft.sortOrder,page_config:adjustDraft.page,updated_by:profile?.id}).eq("id",adjustModule.id);
         if(error)throw error;
         const rows=allRoles.map(role=>{const mgr=role==="director"||role==="manager";return{role,module:adjustModule.module_key,can_read:adjustDraft.perms[role].read,can_create:mgr?true:adjustDraft.perms[role].create,can_update:mgr?true:adjustDraft.perms[role].edit,can_delete:mgr?true:adjustDraft.perms[role].edit};});
@@ -315,7 +347,7 @@ export default function App(){
       }
       if(adjustDraft.parentId)setExpandedMenus(prev=>({...prev,[adjustDraft.parentId]:true}));
       await loadSystemModules();
-      setNotice(`「${name}」的修改已送出並生效。`);
+      setNotice(convertingToContent?`「${name}」已改成放內容的區域，點左邊就能進去放資料，支線都還在。`:convertingToGroup?`「${name}」已改成只是群組標題，內容保留但不顯示，支線都還在；改回放內容的區域就看得到。`:`「${name}」的修改已送出並生效。`);
     }catch(err){setNotice(errorText(err));}finally{setBusy(false);}
   };
   const activeFields=customFields.filter(f=>f.module_id===activeModuleObj?.id&&f.is_enabled);
@@ -875,23 +907,23 @@ export default function App(){
             return opts;})()}
           </select></label>
           {adjustDraft&&(adjustItem||adjustOrphanModule)?<div className="panel config-panel">
-            <h2>{adjustDraft.label||"（未命名）"}<span className="muted">　{adjustIsGroup?"群組標題":adjustIsBuiltinPage?"系統頁面":adjustIsCore?"內建區域":"內容區域"}{adjustOrphanModule?"・左邊目前沒有入口":""}</span></h2>
+            <h2>{adjustDraft.label||"（未命名）"}<span className="muted">　{adjustIsBuiltinPage?"系統頁面":adjustIsCore?"內建區域":adjustDraft.areaType==="group"?"群組標題":"內容區域"}{adjustOrphanModule?"・左邊目前沒有入口":""}</span></h2>
             <div className="form-grid">
-              <label>區域名稱<Req/><input value={adjustDraft.label} onChange={e=>setAdjustDraft({...adjustDraft,label:e.target.value})} required/></label>
-              {adjustModule?<label>區域說明<input value={adjustDraft.description} onChange={e=>setAdjustDraft({...adjustDraft,description:e.target.value})} placeholder="一句話說明這個區域是放什麼的（可不填）"/></label>:<div/>}
+              <label>區域名稱<Req/><input value={adjustDraft.label} onChange={e=>setAdjustDraft({...adjustDraft,label:e.target.value})} required/></label>{adjustItem&&!adjustIsBuiltinPage&&!adjustIsCore&&<label>這是什麼<Req/><select value={adjustDraft.areaType} onChange={e=>setAdjustDraft({...adjustDraft,areaType:e.target.value as "content"|"group"})}><option value="content">放內容的區域（點進去可以放資料）</option><option value="group">只是群組標題（收支線用，自己沒內容）</option></select></label>}
+              {adjustDraft.areaType==="content"?<label>區域說明<input value={adjustDraft.description} onChange={e=>setAdjustDraft({...adjustDraft,description:e.target.value})} placeholder="一句話說明這個區域是放什麼的（可不填）"/></label>:<div/>}
               {adjustItem&&!adjustIsBuiltinPage&&<label>放在哪裡<Req/><select value={adjustDraft.parentId} onChange={e=>setAdjustDraft({...adjustDraft,parentId:e.target.value})}><option value="">最上層（左邊直接顯示）</option>{menuParentOptions(adjustItem.id).map(o=><option key={o.id} value={o.id}>放在「{o.label.trim().replace(/^└ /,"")}」底下（支線）</option>)}</select></label>}
               {adjustIsBuiltinPage&&<p className="muted">系統頁面固定在最上層，不能搬成支線，也不能刪除，只能隱藏。</p>}
-              {adjustModule&&<label>內容格式<Req/><select value={adjustDraft.page.content_format} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,content_format:e.target.value as PageConfig["content_format"]}})}><option value="general">一般（有內容積木）</option><option value="announcement">公告會議型（沒有積木，有公告來源與來源截圖）</option></select></label>}
-              {adjustModule&&<label>頁面版型<Req/><select value={adjustDraft.page.layout} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,layout:e.target.value as PageConfig["layout"]}})}><option value="cards">卡片</option><option value="table">表格</option><option value="steps">步驟導覽</option></select></label>}
+              {adjustDraft.areaType==="content"&&<label>內容格式<Req/><select value={adjustDraft.page.content_format} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,content_format:e.target.value as PageConfig["content_format"]}})}><option value="general">一般（有內容積木）</option><option value="announcement">公告會議型（沒有積木，有公告來源與來源截圖）</option></select></label>}
+              {adjustDraft.areaType==="content"&&<label>頁面版型<Req/><select value={adjustDraft.page.layout} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,layout:e.target.value as PageConfig["layout"]}})}><option value="cards">卡片</option><option value="table">表格</option><option value="steps">步驟導覽</option></select></label>}
               <div className="wide icon-picker-field"><span>圖示（點選圖案）</span><IconPicker value={adjustDraft.icon} onChange={name=>setAdjustDraft({...adjustDraft,icon:name})}/></div>
-              <div className="wide"><PermPicker value={adjustDraft.perms} onChange={v=>setAdjustDraft({...adjustDraft,perms:v})} contentPerms={!!adjustModule}/></div>
-              {adjustModule&&<div className="check-group"><span>按鈕與搜尋</span>
+              <div className="wide"><PermPicker value={adjustDraft.perms} onChange={v=>setAdjustDraft({...adjustDraft,perms:v})} contentPerms={adjustDraft.areaType==="content"}/></div>
+              {adjustModule&&adjustDraft.areaType==="content"&&<div className="check-group"><span>按鈕與搜尋</span>
                 <label className="check-label"><input type="checkbox" checked={adjustDraft.page.showSearch} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,showSearch:e.target.checked}})}/> 顯示這個區域的搜尋框</label>
                 <label className="check-label"><input type="checkbox" checked={adjustDraft.page.allowCreate} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,allowCreate:e.target.checked}})}/> 允許新增</label>
                 <label className="check-label"><input type="checkbox" checked={adjustDraft.page.allowEdit} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,allowEdit:e.target.checked}})}/> 允許編輯</label>
                 <label className="check-label"><input type="checkbox" checked={adjustDraft.page.allowDelete} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,allowDelete:e.target.checked}})}/> 允許刪除</label>
               </div>}
-              {adjustModule&&<div className="check-group wide"><span>表格欄位（卡片版型則決定顯示哪些自訂欄位；未勾選任何欄位時自動顯示預設欄位與全部自訂欄位）</span>
+              {adjustModule&&adjustDraft.areaType==="content"&&<div className="check-group wide"><span>表格欄位（卡片版型則決定顯示哪些自訂欄位；未勾選任何欄位時自動顯示預設欄位與全部自訂欄位）</span>
                 {Object.entries(builtinColumns).map(([key,label])=><label key={key} className="check-label"><input type="checkbox" checked={adjustDraft.page.columns.includes(key)} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,columns:e.target.checked?[...adjustDraft.page.columns,key]:adjustDraft.page.columns.filter(c=>c!==key)}})}/> {label}</label>)}
                 {configFields.map(f=><label key={f.id} className="check-label"><input type="checkbox" checked={adjustDraft.page.columns.includes(f.field_key)} onChange={e=>setAdjustDraft({...adjustDraft,page:{...adjustDraft.page,columns:e.target.checked?[...adjustDraft.page.columns,f.field_key]:adjustDraft.page.columns.filter(c=>c!==f.field_key)}})}/> {f.label}（{f.field_key}）</label>)}
               </div>}
