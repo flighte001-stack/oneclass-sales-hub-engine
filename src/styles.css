@@ -258,3 +258,16 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .webpage-frame.canva-frame{width:100%;height:100%}
 .webpage-frame-box.canva-frame-box:fullscreen{width:100vw;height:100dvh;max-height:none;aspect-ratio:auto}
 @media(max-width:720px){.webpage-frame-box.canva-frame-box{width:100%}.step-detail .webpage-frame-box.canva-frame-box{width:100%;height:auto;min-height:0}}
+.video-link-row{display:flex;gap:8px;align-items:center}
+.video-link-number{flex:0 0 24px;height:24px;border-radius:999px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:.75rem;font-weight:700}
+.video-link-row input{flex:1;min-width:0}
+.video-link-row input:first-of-type{flex:0 1 220px}
+.video-link-remove{flex:0 0 auto}
+.video-link-add{align-self:flex-start;display:inline-flex;align-items:center;gap:4px}
+.video-links-view{margin-top:20px;border-top:1px solid var(--border);padding-top:16px;display:flex;flex-direction:column;gap:18px}
+.video-links-view h3{font-size:.875rem;margin:0}
+.video-link-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.video-open-link{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+.video-frame-box{aspect-ratio:16/9;width:100%;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:#000}
+.video-frame{width:100%;height:100%;border:0;display:block}
+@media(max-width:720px){.video-link-row{flex-wrap:wrap}.video-link-row input:first-of-type{flex:1 1 160px}}

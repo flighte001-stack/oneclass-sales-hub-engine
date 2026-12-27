@@ -560,3 +560,10 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] public/_headers CSP frame-src 補 https://www.youtube-nocookie.com 與 https://www.canva.com（先前只有 blob:，外部 embed 會被瀏覽器擋下），Permissions-Policy 補 fullscreen=(self)。
 - [x] 實測：連結轉換 10 種情況正確（使用者 youtu.be 連結、watch 加起始秒數、shorts、live、embed、手機版加播放清單、仿冒網域/無效代碼/頻道頁/一般網站不套用）；本機 build（tsc+vite）通過，bundle 含「YouTube 影片」，dist/_headers 含 youtube-nocookie frame-src。YouTube 實際播放需使用者瀏覽器確認。
 - [x] Build／Cloudflare 部署確認：commit 1e9944f，線上站 200，新版 bundle 含「YouTube 影片」，CSP frame-src 含 youtube-nocookie 與 canva；YouTube 實際播放需使用者重新整理打開那筆確認。
+
+## 2026-12-27｜多筆影片連結（使用者新人教學需一份 PPT＋三個影片）
+- [x] 新增/編輯內容表單新增「影片連結」區（一般與公告會議型、主管公告都適用）：第一格貼影片網址＋標題選填，「＋ 新增影片連結」可加第 2、3…筆（最多 10 筆），每筆可移除；網址格式錯誤白話提示不儲存。
+- [x] 閱讀視窗與步驟導覽依序內嵌播放：YouTube 官方播放器、Vimeo、Loom、Google Drive、Canva 內嵌，直接影片檔用播放器，其他連結顯示「另開分頁」開啟按鈕；與匯入網頁、附件 PPT 並存。卡片顯示「影片 N 支」標籤，搜尋可搜影片標題/網址。
+- [x] migration 024 已套用新專案：content_items 與 supervisor_announcements 新增 video_links jsonb 預設 []，舊資料相容；交易寫入測試成功後 rollback，未留測試資料。
+- [x] CSP frame-src 補 player.vimeo.com、www.loom.com、drive.google.com，media-src 放行外部影片檔。
+- [x] 本機 build（tsc+vite）通過，bundle 含「新增影片連結」。瀏覽器實際新增三支影片播放需使用者確認。
