@@ -273,6 +273,7 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 @media(max-width:720px){.video-link-row{flex-wrap:wrap}.video-link-row input:first-of-type{flex:1 1 160px}}
 .webpage-import-row{border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
 .webpage-import-row-head{display:flex;align-items:center;gap:8px}
+.webpage-title-input{flex:0 1 260px;min-width:0}
 .webpage-import-row-head button{margin-left:auto}
 .attachment-group-row{display:flex;gap:8px;align-items:center}
 .attachment-group-row input{flex:1;min-width:0}

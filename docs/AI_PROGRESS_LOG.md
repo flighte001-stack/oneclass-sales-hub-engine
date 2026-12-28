@@ -669,3 +669,8 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] public/_headers 加快取規則：/version.json no-store、/ 與 /index.html no-cache（重新整理必載新版）、/assets/* 長快取 immutable。
 - [x] 本機 build（tsc+vite）通過，dist/version.json 產生且編號與 bundle 內一致，bundle 含「系統已更新」提醒。注意：這版上線前已開啟的舊畫面沒有偵測功能，需先手動重新整理一次，之後每次部署才會自動跳提醒。瀏覽器實際跳提醒需使用者在下次部署後確認。
 - [x] Build／Cloudflare 部署確認：commit 82c80ad，已推 GitHub main，線上 /version.json 回 200 且 Cache-Control: no-store，首頁 Cache-Control: no-cache，線上 bundle 含「系統已更新／立即重新整理」且版本編號與 version.json 一致。實際跳提醒需使用者先手動重新整理一次載入這版，之後下次部署約一分鐘內應自動跳提醒。
+
+## 2026-12-28｜匯入網頁可由編輯者命名
+- [x] 內容表單「匯入網頁」每一筆比照影片連結加「網頁名稱（選填）」欄位（編號旁），上傳 .html／貼程式碼／貼網址（含 Canva、YouTube）都可命名，存 custom_data.__webpages[].title；編輯舊內容會帶回原名稱，保留原網頁不選新檔案時名稱也可改。
+- [x] 顯示時（卡片閱讀、步驟導覽）用編輯者名稱當該網頁標題，沒填顯示「匯入網頁 1/2…」；舊資料沒有名稱直接相容、不用重匯。網頁名稱也可搜尋。
+- [x] 本機 build（tsc+vite）通過，bundle 含「網頁名稱（選填）」。瀏覽器實際點選需使用者重新整理確認：編輯一筆有匯入網頁的內容填名稱儲存，開啟應顯示該名稱。

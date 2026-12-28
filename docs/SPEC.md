@@ -118,7 +118,7 @@
 - 總覽為「近期工作摘要」：近 3 天新增公告/會議紀錄/其他區域計數；公告與會議紀錄、其他區域新增各只顯示最新 5 件，一排 5 張通知卡片（標題/區域/部門/時間，點卡片開閱讀視窗），不提供釘選/標色/排序等個人整理功能；登入今日工作摘要同步各限最新 5 件，一天只自動彈一次（user_preferences.last_summary_date），總覽可手動打開。
 
 ## 11. 匯入 AI 網頁（2026-12-24）
-- 新增/編輯內容「匯入網頁」三選一：上傳 .html 檔、貼上 HTML 程式碼、貼上網頁網址（存 content_items.custom_data.__webpage，不顯示為自訂欄位、不進搜尋索引）。
+- 新增/編輯內容「匯入網頁」可多筆，每筆三選一：上傳 .html 檔、貼上 HTML 程式碼、貼上網頁網址；每筆可由編輯者命名（選填，比照影片連結標題），顯示時用該名稱當標題，沒填顯示「匯入網頁 1/2…」，舊資料無名稱直接相容不用重匯（存 content_items.custom_data.__webpages 的 title，不顯示為自訂欄位；名稱可搜尋）。
 - Canva 連結（2026-12-26）：canva.com/design/.../view 連結貼網址匯入時不抓取存檔，轉官方 embed（/view?embed）iframe 內嵌 16:9 呈現、可全螢幕、原連結另開；已存 Canva 網址開啟自動套用。Canva 分享權限需任何人可檢視，內容未存進系統。
 - YouTube 連結（2026-12-26）：youtu.be／youtube.com/watch／shorts／live／embed 連結貼網址匯入時不抓取存檔，轉官方 embed（youtube-nocookie.com/embed/<id>，保留起始秒數與播放清單）iframe 內嵌 16:9 呈現、可全螢幕、原連結另開；已存 YouTube 網址開啟自動套用並忽略舊抓取 HTML。CSP frame-src 允許 youtube-nocookie 與 canva。影片未存進系統。
 - 網頁一律以 sandbox iframe 呈現（allow-scripts allow-popups allow-forms，不給 allow-same-origin）：互動可用，但不得讀取主站 token/cookie、不得跳轉主頁面；另開分頁的 HTML 加 CSP sandbox。檢視器提供縮放、全螢幕、另開分頁；網址型被禁止內嵌時白話提示。
