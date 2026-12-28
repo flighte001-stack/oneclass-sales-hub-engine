@@ -726,3 +726,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 使用者要求：日期多一個「已過期」，有些資料已過期但需留著回頭查。設計為公告會議型（含主管公告）狀態下拉改兩選項：「依日期自動判斷（尚未開始／進行中／已過期）」與「已過期（手動標記，保留查詢）」；日期區塊加白話提示引導到狀態選。手動已過期存 status=expired，effectiveStatus 優先於日期自動判斷，不被覆蓋；改回自動判斷即恢復依日期。舊資料相容（原本自動已過期的編輯時顯示手動已過期，要恢復改回自動）。
 - [x] 卡片／表格／步驟／閱讀視窗都顯示「已過期」（共用 effectiveStatus），閱讀標示「手動標記，保留查詢」；搜尋 haystack 加入狀態文字，搜尋打「已過期」可查到。一般型狀態三選項不變。
 - [x] 本機 build（tsc+vite）通過，buildId 3bcee7f6010d8177。瀏覽器實際點選需使用者重新整理確認：編輯公告狀態選已過期儲存，卡片應顯示已過期，搜尋「已過期」應找得到。
+- [x] Build／Cloudflare 部署確認：commit e8b311c，已推 GitHub main，線上站 200、version.json buildId 3bcee7f6010d8177 與本機一致。
