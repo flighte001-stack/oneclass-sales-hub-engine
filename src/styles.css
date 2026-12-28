@@ -406,8 +406,12 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .date-picker-foot button:first-child{color:var(--accent);border-color:var(--accent);font-weight:700}
 
 /* 表格個人標色色條＋卡片/表格拖曳排序提示（2026-12-28） */
-.row-color-head{width:52px;text-align:center}
-.row-color-cell{width:52px;text-align:center;padding-left:8px;padding-right:8px}
+.row-color-head{width:92px;text-align:center;white-space:nowrap}
+.row-color-cell{width:92px;text-align:center;padding-left:8px;padding-right:8px}
+.row-pref-tools{display:inline-flex;align-items:center;gap:2px}
+.row-pin-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:34px;border:0;background:transparent;color:var(--muted);padding:4px;border-radius:8px;cursor:pointer}
+.row-pin-btn:hover{background:var(--surface2);color:var(--accent)}
+.row-pin-btn.active{color:#e9b86c;background:color-mix(in srgb,#e9b86c 14%,transparent)}
 .row-color-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);padding:4px;border-radius:8px;cursor:pointer}
 .row-color-btn:hover{background:var(--surface2);color:var(--accent)}
 .row-color-bar{display:block;width:10px;height:30px;border-radius:5px;border:1.5px dashed var(--border);background:transparent}
