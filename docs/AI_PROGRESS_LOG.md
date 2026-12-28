@@ -674,3 +674,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 內容表單「匯入網頁」每一筆比照影片連結加「網頁名稱（選填）」欄位（編號旁），上傳 .html／貼程式碼／貼網址（含 Canva、YouTube）都可命名，存 custom_data.__webpages[].title；編輯舊內容會帶回原名稱，保留原網頁不選新檔案時名稱也可改。
 - [x] 顯示時（卡片閱讀、步驟導覽）用編輯者名稱當該網頁標題，沒填顯示「匯入網頁 1/2…」；舊資料沒有名稱直接相容、不用重匯。網頁名稱也可搜尋。
 - [x] 本機 build（tsc+vite）通過，bundle 含「網頁名稱（選填）」。瀏覽器實際點選需使用者重新整理確認：編輯一筆有匯入網頁的內容填名稱儲存，開啟應顯示該名稱。
+- [x] Build／Cloudflare 部署確認：commit e12315c，已推 GitHub main，線上站 200、新版 bundle 含「網頁名稱（選填）」。實際點選需使用者重新整理（必要時 Ctrl+Shift+R）確認。
