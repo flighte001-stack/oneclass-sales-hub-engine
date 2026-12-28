@@ -404,3 +404,17 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .date-picker-foot{display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--border);padding-top:9px}
 .date-picker-foot button{border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);padding:7px 14px;cursor:pointer;font:inherit;font-size:.78rem}
 .date-picker-foot button:first-child{color:var(--accent);border-color:var(--accent);font-weight:700}
+
+/* 表格個人標色色條＋卡片/表格拖曳排序提示（2026-12-28） */
+.row-color-head{width:52px;text-align:center}
+.row-color-cell{width:52px;text-align:center;padding-left:8px;padding-right:8px}
+.row-color-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);padding:4px;border-radius:8px;cursor:pointer}
+.row-color-btn:hover{background:var(--surface2);color:var(--accent)}
+.row-color-bar{display:block;width:10px;height:30px;border-radius:5px;border:1.5px dashed var(--border);background:transparent}
+.row-color-picker{margin-top:0}
+.row-color-picker-row td{background:var(--surface2)}
+.content-card.dragging,tr.dragging{opacity:.45}
+.content-card.drop-before{box-shadow:0 -4px 0 var(--accent)}
+.content-card.drop-after{box-shadow:0 4px 0 var(--accent)}
+tr.drop-before td{box-shadow:inset 0 3px 0 var(--accent)}
+tr.drop-after td{box-shadow:inset 0 -3px 0 var(--accent)}

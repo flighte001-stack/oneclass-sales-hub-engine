@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import { Activity, ArrowDown, ArrowUp, Award, BarChart3, BookOpen, Bookmark, Bell, Calendar, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Download, ExternalLink, File as FileIcon, FileSpreadsheet, FileText, Folder, Heart, Image as ImageIcon, LayoutDashboard, Link2, LogOut, Menu, MessageSquare, Moon, Maximize2, Palette, Pencil, Pin, Plus, Presentation, Search, Settings, Shield, Star, Sun, Target, Trash2, TrendingUp, Users, X } from "lucide-react";
 import type { Session, User } from "@supabase/supabase-js";
@@ -693,6 +693,13 @@ export default function App(){
     const {error}=await supabase.from("user_card_prefs").upsert({user_id:profile.id,...next},{onConflict:"user_id,content_item_id"});
     if(error){setNotice(errorText(error));loadCardPrefs().catch(()=>undefined);}
   };
+  const applyPersonalOrder=async(reordered:Content[])=>{
+    if(!profile)return;
+    const updates=reordered.map((x,i)=>({user_id:profile.id,content_item_id:x.id,color:cardPrefs[x.id]?.color??null,pinned:cardPrefs[x.id]?.pinned??false,sort_order:(i+1)*10}));
+    setCardPrefs(p=>{const next={...p};updates.forEach(u=>{next[u.content_item_id]={content_item_id:u.content_item_id,color:u.color,pinned:u.pinned,sort_order:u.sort_order};});return next;});
+    const {error}=await supabase.from("user_card_prefs").upsert(updates,{onConflict:"user_id,content_item_id"});
+    if(error){setNotice(errorText(error));loadCardPrefs().catch(()=>undefined);}
+  };
   const moveCard=async(item:Content,direction:number,list:Content[])=>{
     if(!profile)return;
     const index=list.findIndex(x=>x.id===item.id);const target=index+direction;
@@ -700,16 +707,30 @@ export default function App(){
     // 釘選與未釘選分開排序，不能跨組移動（釘選永遠在最前面）
     if(!!cardPrefs[item.id]?.pinned!==!!cardPrefs[list[target].id]?.pinned){setNotice(cardPrefs[item.id]?.pinned?"已釘選的卡片都在最前面，取消釘選後才能往下移。":"釘選的卡片會排在最前面，先釘選這張卡片就能往上。");return;}
     const reordered=[...list];[reordered[index],reordered[target]]=[reordered[target],reordered[index]];
-    const updates=reordered.map((x,i)=>({user_id:profile.id,content_item_id:x.id,color:cardPrefs[x.id]?.color??null,pinned:cardPrefs[x.id]?.pinned??false,sort_order:(i+1)*10}));
-    setCardPrefs(p=>{const next={...p};updates.forEach(u=>{next[u.content_item_id]={content_item_id:u.content_item_id,color:u.color,pinned:u.pinned,sort_order:u.sort_order};});return next;});
-    const {error}=await supabase.from("user_card_prefs").upsert(updates,{onConflict:"user_id,content_item_id"});
-    if(error){setNotice(errorText(error));loadCardPrefs().catch(()=>undefined);}
+    await applyPersonalOrder(reordered);
+  };
+  // 拖曳排序（卡片與表格列共用）：只改自己的個人順序，不影響其他人
+  const reorderCard=async(dragged:Content,target:Content,before:boolean,list:Content[],respectPin:boolean)=>{
+    if(!profile||dragged.id===target.id)return;
+    if(respectPin&&!!cardPrefs[dragged.id]?.pinned!==!!cardPrefs[target.id]?.pinned){setNotice(cardPrefs[dragged.id]?.pinned?"已釘選的卡片都在最前面，取消釘選後才能拖到未釘選那一區。":"釘選的卡片會排在最前面，先釘選這張卡片就能拖到最前面那一區。");return;}
+    const rest=list.filter(x=>x.id!==dragged.id);
+    const idx=rest.findIndex(x=>x.id===target.id);if(idx<0)return;
+    const at=before?idx:idx+1;
+    const reordered=[...rest.slice(0,at),dragged,...rest.slice(at)];
+    if(reordered.every((x,i)=>x.id===list[i]?.id))return;
+    await applyPersonalOrder(reordered);
   };
   // 卡片顯示順序：自己釘選的在最前面，其次照自己排的順序，沒排過的照原順序
   const sortCards=(list:Content[])=>list.map((item,index)=>({item,index})).sort((a,b)=>{
     const pa=cardPrefs[a.item.id],pb=cardPrefs[b.item.id];
     if(!!pa?.pinned!==!!pb?.pinned)return pa?.pinned?-1:1;
     const sa=pa?.sort_order??Number.MAX_SAFE_INTEGER,sb=pb?.sort_order??Number.MAX_SAFE_INTEGER;
+    if(sa!==sb)return sa-sb;
+    return a.index-b.index;
+  }).map(x=>x.item);
+  // 表格顯示順序：照自己拖曳排的個人順序（釘選只影響卡片，不影響表格），沒排過的照原順序
+  const sortPersonal=(list:Content[])=>list.map((item,index)=>({item,index})).sort((a,b)=>{
+    const sa=cardPrefs[a.item.id]?.sort_order??Number.MAX_SAFE_INTEGER,sb=cardPrefs[b.item.id]?.sort_order??Number.MAX_SAFE_INTEGER;
     if(sa!==sb)return sa-sb;
     return a.index-b.index;
   }).map(x=>x.item);
@@ -1198,8 +1219,8 @@ export default function App(){
         {activePageConfig.layout==="steps"
           ?<OnboardingView items={visibleRows} canEdit={item=>activePageConfig.allowEdit&&canEditContent(item)} canDelete={item=>activePageConfig.allowDelete&&canDeleteContent(item)} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onOpenAttachment={openAttachment} fieldLabels={customFieldLabels} signatures={signatures} profileId={profile.id} onSign={signContent} dragPropsFor={dragPropsFor} onStepDrop={applyStepDrop}/>
           :activePageConfig.layout==="table"
-          ?<ContentTable items={visibleRows} columns={activePageConfig.columns} fields={activeFields} canEdit={item=>activePageConfig.allowEdit&&canEditContent(item)} canDelete={item=>activePageConfig.allowDelete&&canDeleteContent(item)} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onOpen={setReadingItem} signatures={signatures} dragPropsFor={dragPropsFor}/>
-          :<ContentList items={sortCards(visibleRows)} canEdit={item=>activePageConfig.allowEdit&&canEditContent(item)} canDelete={item=>activePageConfig.allowDelete&&canDeleteContent(item)} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} cardPrefs={cardPrefs} onOpenCard={setReadingItem} onSetCardColor={(item,color)=>saveCardPref(item,{color})} onToggleCardPin={item=>saveCardPref(item,{pinned:!cardPrefs[item.id]?.pinned})} onMoveCard={moveCard} signatures={signatures} profileId={profile.id} onSign={signContent} dragPropsFor={dragPropsFor}/>}</>}
+          ?<ContentTable items={sortPersonal(visibleRows)} cardPrefs={cardPrefs} onSetCardColor={(item,color)=>saveCardPref(item,{color})} onReorder={(dragged,target,before,list)=>reorderCard(dragged,target,before,list,false)} columns={activePageConfig.columns} fields={activeFields} canEdit={item=>activePageConfig.allowEdit&&canEditContent(item)} canDelete={item=>activePageConfig.allowDelete&&canDeleteContent(item)} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onOpen={setReadingItem} signatures={signatures} dragPropsFor={dragPropsFor}/>
+          :<ContentList items={sortCards(visibleRows)} canEdit={item=>activePageConfig.allowEdit&&canEditContent(item)} canDelete={item=>activePageConfig.allowDelete&&canDeleteContent(item)} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} cardPrefs={cardPrefs} onOpenCard={setReadingItem} onSetCardColor={(item,color)=>saveCardPref(item,{color})} onToggleCardPin={item=>saveCardPref(item,{pinned:!cardPrefs[item.id]?.pinned})} onMoveCard={moveCard} onReorder={(dragged,target,before,list)=>reorderCard(dragged,target,before,list,true)} signatures={signatures} profileId={profile.id} onSign={signContent} dragPropsFor={dragPropsFor}/>}</>}
         {tab==="directory"&&<><div className="page-heading"><div><p className="eyebrow">TEAM DIRECTORY</p><h1>{currentLabel}</h1><p className="muted">所有同仁的通訊與基本資料。{isManager?"處長與經理可以新增、修改所有人，按住卡片拖曳可以排順序。":"你可以新增或修改自己的資料，其他同仁的資料只能看。"}</p></div>{(isManager||!myContact)&&<button className="primary" onClick={()=>openContactForm(isManager?null:(myContact??null))}><Plus size={17}/> 新增聯絡人</button>}</div>
         <div className="directory-toolbar"><strong>{contacts.length} 位聯絡人</strong><select aria-label="組別篩選" value={contactGroupFilter} onChange={e=>setContactGroupFilter(e.target.value)}><option value="">全部組別</option>{[...new Set(contacts.map(c=>c.group_name.trim()||"未分組"))].map(g=><option key={g} value={g}>{g}</option>)}</select></div>
         {(()=>{const q=areaQuery.trim().toLowerCase();const shown=contacts.filter(c=>(!contactGroupFilter||(c.group_name.trim()||"未分組")===contactGroupFilter)&&(!q||[c.chinese_name,c.english_name,c.group_name,c.phone].join(" ").toLowerCase().includes(q)));
@@ -1215,8 +1236,8 @@ export default function App(){
           {(canEditContact(c))&&<div className="card-actions"><button type="button" onClick={()=>openContactForm(c)}>編輯資料</button>{isManager&&<button type="button" className="danger-text" onClick={()=>deleteContact(c)}>刪除</button>}</div>}
         </article>)}</div>:<div className="empty"><Users size={26}/><strong>{contacts.length?"找不到符合的聯絡人":"通訊錄還沒有資料"}</strong><span>{contacts.length?"換個關鍵字或組別再試試。":isManager?"按右上角「新增聯絡人」建立第一筆。":"按右上角「新增聯絡人」填寫你自己的資料。"}</span></div>;})()}
         </>}
-        {tab==="supervisor"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">MANAGEMENT ONLY</p><h1>主管公告區</h1><p className="muted">僅處長與經理可以存取。</p></div><button className="primary" onClick={()=>{setEditing(null);setShowSupervisorForm(true);}}><Plus size={17}/> 新增主管公告</button></div><ContentList items={sortCards(visibleRows)} canEdit={canEditContent} canDelete={canDeleteContent} onEdit={item=>{setEditing(item);setShowSupervisorForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} cardPrefs={cardPrefs} onOpenCard={setReadingItem} onSetCardColor={(item,color)=>saveCardPref(item,{color})} onToggleCardPin={item=>saveCardPref(item,{pinned:!cardPrefs[item.id]?.pinned})} onMoveCard={moveCard} signatures={signatures} profileId={profile.id} onSign={signContent}/></>}
-        {tab==="favorites"&&<><div className="page-heading"><div><p className="eyebrow">BOOKMARKS</p><h1>我的收藏</h1><p className="muted">只顯示自己收藏的內容。</p></div></div><ContentList items={sortCards(visibleRows)} canEdit={canEditContent} canDelete={canDeleteContent} onEdit={item=>{setEditing(item);setTab(item.module as Tab);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} cardPrefs={cardPrefs} onOpenCard={setReadingItem} onSetCardColor={(item,color)=>saveCardPref(item,{color})} onToggleCardPin={item=>saveCardPref(item,{pinned:!cardPrefs[item.id]?.pinned})} onMoveCard={moveCard} signatures={signatures} profileId={profile.id} onSign={signContent}/></>}
+        {tab==="supervisor"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">MANAGEMENT ONLY</p><h1>主管公告區</h1><p className="muted">僅處長與經理可以存取。</p></div><button className="primary" onClick={()=>{setEditing(null);setShowSupervisorForm(true);}}><Plus size={17}/> 新增主管公告</button></div><ContentList items={sortCards(visibleRows)} canEdit={canEditContent} canDelete={canDeleteContent} onEdit={item=>{setEditing(item);setShowSupervisorForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} cardPrefs={cardPrefs} onOpenCard={setReadingItem} onSetCardColor={(item,color)=>saveCardPref(item,{color})} onToggleCardPin={item=>saveCardPref(item,{pinned:!cardPrefs[item.id]?.pinned})} onMoveCard={moveCard} onReorder={(dragged,target,before,list)=>reorderCard(dragged,target,before,list,true)} signatures={signatures} profileId={profile.id} onSign={signContent}/></>}
+        {tab==="favorites"&&<><div className="page-heading"><div><p className="eyebrow">BOOKMARKS</p><h1>我的收藏</h1><p className="muted">只顯示自己收藏的內容。</p></div></div><ContentList items={sortCards(visibleRows)} canEdit={canEditContent} canDelete={canDeleteContent} onEdit={item=>{setEditing(item);setTab(item.module as Tab);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} cardPrefs={cardPrefs} onOpenCard={setReadingItem} onSetCardColor={(item,color)=>saveCardPref(item,{color})} onToggleCardPin={item=>saveCardPref(item,{pinned:!cardPrefs[item.id]?.pinned})} onMoveCard={moveCard} onReorder={(dragged,target,before,list)=>reorderCard(dragged,target,before,list,true)} signatures={signatures} profileId={profile.id} onSign={signContent}/></>}
         {tab==="accounts"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">ACCESS CONTROL</p><h1>帳號管理</h1><p className="muted">建立、調整、停用、恢復及移除系統帳號。停用後不能登入；移除會真的刪掉登入帳號，但他發過的文章與簽名保留。</p></div><button className="primary" onClick={()=>setAccountForm(true)}><Plus size={17}/> 新增帳號</button></div><div className="table-wrap"><table><thead><tr><th>同仁</th><th>登入帳號</th><th>部門</th><th>職務</th><th>狀態</th><th>管理</th></tr></thead><tbody>{filteredAccounts.map(a=><tr key={a.id}><td><strong>{a.chinese_name}({a.english_name})</strong></td><td>{a.username}</td><td>{a.department_id?deptLabels[a.department_id]:"業務處"}</td><td>{roleLabels[a.role]}</td><td><span className={a.status==="active"?"status active":"status disabled"}>{a.status==="active"?"啟用":"停用"}</span></td><td><div className="row-actions"><button onClick={()=>setEditingAccount(a)}>編輯</button><button onClick={()=>setResetAccount(a)}>重設密碼</button>{a.status==="disabled"?<button className="danger-text" title="真的刪掉登入帳號，歷史文章與簽名保留" onClick={()=>removeAccount(a)}>移除</button>:<button disabled title="要先停用帳號，才能移除">移除</button>}<button onClick={()=>changeStatus(a)}>{a.status==="active"?"停用":"恢復"}</button></div></td></tr>)}</tbody></table></div></>}
         {tab==="audit"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">AUDIT TRAIL</p><h1>操作紀錄</h1><p className="muted">操作紀錄保留最近 1000 筆，超過會自動清除最舊的（帳號異動也一併計算），畫面先顯示最近 100 筆。內容、主管公告、區域、權限與本人偏好可回溯；帳號異動僅記錄、不回溯。</p></div><button className="ghost" onClick={()=>loadAuditLogs()}>重新整理</button></div><div className="table-wrap"><table><thead><tr><th>時間</th><th>操作</th><th>資料表</th><th>目標 ID</th><th>操作者 ID</th><th>變更內容</th><th>回溯</th></tr></thead><tbody>{auditLogs.map(log=><tr key={log.id}><td>{new Date(log.changed_at).toLocaleString("zh-TW")}</td><td>{log.action}</td><td>{log.target_table}</td><td>{log.target_id}</td><td>{log.changed_by??"系統"}</td><td><details><summary>檢視</summary><pre className="audit-json">{JSON.stringify({before:log.before_json,after:log.after_json},null,2)}</pre></details></td><td>{(["content_items","supervisor_announcements","system_modules","system_menu_items","system_custom_fields","role_permissions"].includes(log.target_table)||(log.target_table==="user_preferences"&&log.changed_by===profile.id))&&["insert","update","delete"].includes(log.action)?<button className="danger-text" onClick={()=>rollbackAudit(log)}>回復</button>:<span className="muted">—</span>}</td></tr>)}</tbody></table></div></>}
         {tab==="system"&&isManager&&<><div className="page-heading"><div><p className="eyebrow">SYSTEM BUILDER</p><h1>系統控制台</h1><p className="muted">左邊區域、頁面版型、自訂欄位與權限都在這裡調整，改完立即生效，所有人看到的都是最新版，不用找 AI 改程式。</p></div></div>
@@ -1679,14 +1700,23 @@ function ContactPhoto({path,name,large}:{path:string|null;name:string;large?:boo
   useEffect(()=>{let active=true;setUrl(null);if(path)supabase.storage.from("knowledge-attachments").createSignedUrl(path,3600).then(({data,error})=>{if(active&&!error&&data)setUrl(data.signedUrl);});return()=>{active=false;};},[path]);
   return url?<img className={large?"contact-photo-preview":"contact-photo"} src={url} alt={`${name}的照片`}/>:<span className={large?"contact-photo-placeholder":"contact-photo contact-photo-fallback"}>{name.slice(0,1)}</span>;
 }
-function ContentList({items,canEdit,canDelete,onEdit,onDelete,bookmarkedIds,onToggleBookmark,cardPrefs,onOpenCard,onSetCardColor,onToggleCardPin,onMoveCard,signatures={},profileId,onSign,dragPropsFor}:{items:Content[];canEdit:(item:Content)=>boolean;canDelete:(item:Content)=>boolean;onEdit:(item:Content)=>void;onDelete:(item:Content)=>void;bookmarkedIds:string[];onToggleBookmark:(item:Content)=>void;cardPrefs:Record<string,CardPref>;onOpenCard:(item:Content)=>void;onSetCardColor:(item:Content,color:string|null)=>void;onToggleCardPin:(item:Content)=>void;onMoveCard:(item:Content,direction:number,list:Content[])=>void;signatures?:Record<string,Signer[]>;profileId?:string;onSign?:(item:Content)=>void;dragPropsFor?:(item:Content)=>Record<string,unknown>}){
+function ContentList({items,canEdit,canDelete,onEdit,onDelete,bookmarkedIds,onToggleBookmark,cardPrefs,onOpenCard,onSetCardColor,onToggleCardPin,onMoveCard,onReorder,signatures={},profileId,onSign,dragPropsFor}:{items:Content[];canEdit:(item:Content)=>boolean;canDelete:(item:Content)=>boolean;onEdit:(item:Content)=>void;onDelete:(item:Content)=>void;bookmarkedIds:string[];onToggleBookmark:(item:Content)=>void;cardPrefs:Record<string,CardPref>;onOpenCard:(item:Content)=>void;onSetCardColor:(item:Content,color:string|null)=>void;onToggleCardPin:(item:Content)=>void;onMoveCard:(item:Content,direction:number,list:Content[])=>void;onReorder:(dragged:Content,target:Content,before:boolean,list:Content[])=>void;signatures?:Record<string,Signer[]>;profileId?:string;onSign?:(item:Content)=>void;dragPropsFor?:(item:Content)=>Record<string,unknown>}){
   const [colorPickerFor,setColorPickerFor]=useState<string|null>(null);
+  const [dragId,setDragId]=useState<string|null>(null);
+  const [dropHint,setDropHint]=useState<{id:string;before:boolean}|null>(null);
   if(!items.length)return <div className="empty"><CircleHelp size={26}/><strong>目前沒有內容</strong><span>新增內容後，這裡就會顯示資料。</span></div>;
   return <div className="content-grid">{items.map((item,index)=>{
     const pref=cardPrefs[item.id];
     const hex=cardColorHex(pref?.color);
     const stop=(fn:()=>void)=>(e:React.MouseEvent)=>{e.stopPropagation();fn();};
-    return <article className="content-card title-card" key={item.id} onClick={()=>onOpenCard(item)} {...(dragPropsFor?dragPropsFor(item):{title:"點卡片打開完整內容"})} style={hex?{border:`3px solid ${hex}`}:undefined}>
+    const dp=(dragPropsFor?dragPropsFor(item):{}) as {draggable?:boolean;title?:string;onDragStart?:(e:React.DragEvent)=>void;onDragEnd?:()=>void};
+    return <article className={`content-card title-card${dragId===item.id?" dragging":""}${dropHint?.id===item.id?(dropHint.before?" drop-before":" drop-after"):""}`} key={item.id} onClick={()=>onOpenCard(item)} draggable title="按住拖曳排你的順序（只有你自己）；拖到左邊其他區域可移動內容"
+      onDragStart={e=>{setDragId(item.id);if(dp.onDragStart)dp.onDragStart(e);else{e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",item.id);}catch{}}}}
+      onDragEnd={()=>{setDragId(null);setDropHint(null);if(dp.onDragEnd)dp.onDragEnd();}}
+      onDragOver={e=>{if(dragId&&dragId!==item.id){e.preventDefault();e.dataTransfer.dropEffect="move";const r=e.currentTarget.getBoundingClientRect();const before=e.clientY<r.top+r.height/3?true:e.clientY>r.bottom-r.height/3?false:e.clientX<r.left+r.width/2;setDropHint({id:item.id,before});}}}
+      onDragLeave={()=>{if(dropHint?.id===item.id)setDropHint(null);}}
+      onDrop={e=>{e.preventDefault();const dragged=items.find(x=>x.id===dragId);const before=dropHint?.id===item.id?dropHint.before:true;setDragId(null);setDropHint(null);if(dragged)onReorder(dragged,item,before,items);}}
+      style={hex?{border:`3px solid ${hex}`}:undefined}>
       <div className="content-meta"><span className="dept-tag">{deptLabels[item.department_id]??"主管區"}</span><span className={effectiveStatus(item)==="ongoing"?"status active":"status"}>{statusLabel(effectiveStatus(item))}</span>{pref?.pinned&&<span className="pinned"><Pin size={11}/> 已釘選</span>}{hasWebpage(item)&&<span className="webpage-tag">網頁內容</span>}{(item.video_links??[]).length>0&&<span className="webpage-tag">影片 {(item.video_links??[]).length} 支</span>}{isAnnouncementLike(item)&&sourceLabel(item)&&<span className="source-tag">來源：{sourceLabel(item)}</span>}{isAnnouncementLike(item)&&(item.source_screenshots??[]).length>0&&<span className="source-tag">來源截圖 {(item.source_screenshots??[]).length} 張</span>}</div>
       <h3>{item.title}</h3>
       {isAnnouncementLike(item)&&(signatures[signerKey(item)]??[]).length>0&&<SignaturePanel signers={signatures[signerKey(item)]} profileId={profileId} onSign={onSign?()=>onSign(item):undefined}/>}
@@ -1708,7 +1738,10 @@ function ContentList({items,canEdit,canDelete,onEdit,onDelete,bookmarkedIds,onTo
 }
 
 
-function ContentTable({items,columns,fields,canEdit,canDelete,onEdit,onDelete,bookmarkedIds,onToggleBookmark,onOpen,signatures={},dragPropsFor}:{items:Content[];columns:string[];fields:CustomField[];canEdit:(item:Content)=>boolean;canDelete:(item:Content)=>boolean;onEdit:(item:Content)=>void;onDelete:(item:Content)=>void;bookmarkedIds:string[];onToggleBookmark:(item:Content)=>void;onOpen:(item:Content)=>void;signatures?:Record<string,Signer[]>;dragPropsFor?:(item:Content)=>Record<string,unknown>}){
+function ContentTable({items,columns,fields,canEdit,canDelete,onEdit,onDelete,bookmarkedIds,onToggleBookmark,onOpen,signatures={},dragPropsFor,cardPrefs,onSetCardColor,onReorder}:{items:Content[];columns:string[];fields:CustomField[];canEdit:(item:Content)=>boolean;canDelete:(item:Content)=>boolean;onEdit:(item:Content)=>void;onDelete:(item:Content)=>void;bookmarkedIds:string[];onToggleBookmark:(item:Content)=>void;onOpen:(item:Content)=>void;signatures?:Record<string,Signer[]>;dragPropsFor?:(item:Content)=>Record<string,unknown>;cardPrefs:Record<string,CardPref>;onSetCardColor:(item:Content,color:string|null)=>void;onReorder:(dragged:Content,target:Content,before:boolean,list:Content[])=>void}){
+  const [colorPickerFor,setColorPickerFor]=useState<string|null>(null);
+  const [dragId,setDragId]=useState<string|null>(null);
+  const [dropHint,setDropHint]=useState<{id:string;before:boolean}|null>(null);
   const fieldByKey=new Map(fields.map(f=>[f.field_key,f]));
   const effectiveColumns=(columns.length?columns.filter(c=>c!=="summary"):[]).length?columns.filter(c=>c!=="summary"):["title","files","status","department","updated_at",...fields.map(f=>f.field_key)];
   const headerFor=(column:string)=>builtinColumns[column]??fieldByKey.get(column)?.label??column;
@@ -1735,11 +1768,25 @@ function ContentTable({items,columns,fields,canEdit,canDelete,onEdit,onDelete,bo
     return formatCustomValue(value);
   };
   if(!items.length)return <div className="empty"><CircleHelp size={26}/><strong>目前沒有內容</strong><span>新增內容後，這裡就會以表格顯示資料。</span></div>;
-  return <div className="table-wrap"><table><thead><tr>{effectiveColumns.map(column=><th key={column}>{headerFor(column)}</th>)}<th>收藏</th><th>管理</th></tr></thead><tbody>
-    {items.map(item=><tr key={item.id} className="clickable-row" onClick={()=>onOpen(item)} {...(dragPropsFor?dragPropsFor(item):{title:"點這一列打開完整內容"})}>{effectiveColumns.map(column=><td key={column}>{cellFor(item,column)}</td>)}
+  return <div className="table-wrap"><table><thead><tr><th className="row-color-head" title="標色（只有你自己看得到）">標色</th>{effectiveColumns.map(column=><th key={column}>{headerFor(column)}</th>)}<th>收藏</th><th>管理</th></tr></thead><tbody>
+    {items.map(item=>{const pref=cardPrefs[item.id];const hex=cardColorHex(pref?.color);const dp=(dragPropsFor?dragPropsFor(item):{}) as {onDragStart?:(e:React.DragEvent)=>void;onDragEnd?:()=>void};
+    return <Fragment key={item.id}><tr className={`clickable-row${dragId===item.id?" dragging":""}${dropHint?.id===item.id?(dropHint.before?" drop-before":" drop-after"):""}`} onClick={()=>onOpen(item)} draggable title="按住拖曳排你的順序（只有你自己）；拖到左邊其他區域可移動內容，點這一列打開完整內容"
+      onDragStart={e=>{setDragId(item.id);if(dp.onDragStart)dp.onDragStart(e);else{e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",item.id);}catch{}}}}
+      onDragEnd={()=>{setDragId(null);setDropHint(null);if(dp.onDragEnd)dp.onDragEnd();}}
+      onDragOver={e=>{if(dragId&&dragId!==item.id){e.preventDefault();e.dataTransfer.dropEffect="move";const r=e.currentTarget.getBoundingClientRect();setDropHint({id:item.id,before:e.clientY<r.top+r.height/2});}}}
+      onDragLeave={()=>{if(dropHint?.id===item.id)setDropHint(null);}}
+      onDrop={e=>{e.preventDefault();const dragged=items.find(x=>x.id===dragId);const before=dropHint?.id===item.id?dropHint.before:true;setDragId(null);setDropHint(null);if(dragged)onReorder(dragged,item,before,items);}}>
+      <td className="row-color-cell" onClick={stop}><button type="button" className="row-color-btn" title="標色（只有你自己看得到，不影響其他人）" aria-label="標色" onClick={()=>setColorPickerFor(colorPickerFor===item.id?null:item.id)}><span className="row-color-bar" style={hex?{background:hex,borderColor:hex}:undefined}/><Palette size={13}/></button></td>
+      {effectiveColumns.map(column=><td key={column}>{cellFor(item,column)}</td>)}
       <td onClick={stop}><button className="bookmark-action" onClick={()=>onToggleBookmark(item)} title={bookmarkedIds.includes(item.id)?"取消收藏":"加入收藏"}><Bookmark size={14} fill={bookmarkedIds.includes(item.id)?"currentColor":"none"}/>{bookmarkedIds.includes(item.id)?"已收藏":"收藏"}</button></td>
       <td onClick={stop}><div className="row-actions">{canEdit(item)&&<button onClick={()=>onEdit(item)}>編輯</button>}{canDelete(item)&&<button className="danger-text" onClick={()=>onDelete(item)}>刪除</button>}{!canEdit(item)&&!canDelete(item)&&<span className="muted">—</span>}</div></td>
-    </tr>)}
+    </tr>
+    {colorPickerFor===item.id&&<tr className="row-color-picker-row"><td colSpan={effectiveColumns.length+3} onClick={stop}><div className="color-picker row-color-picker">
+      <span className="muted">標色（只有你自己看得到）</span>
+      <button type="button" className="color-cancel" onClick={()=>{onSetCardColor(item,null);setColorPickerFor(null);}}>取消標色</button>
+      {cardColors.map(c=><button type="button" key={c.key} className={pref?.color===c.key?"color-swatch selected":"color-swatch"} style={{background:c.hex}} title={c.label} aria-label={c.label} onClick={()=>{onSetCardColor(item,c.key);setColorPickerFor(null);}}/>)}
+    </div></td></tr>}
+    </Fragment>;})}
   </tbody></table></div>;
 }
 
