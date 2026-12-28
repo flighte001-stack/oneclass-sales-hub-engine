@@ -15,6 +15,7 @@ function hasOpenEditForm() {
 
 export default function VersionUpdateNotice() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [remoteBuildId, setRemoteBuildId] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const [dirty, setDirty] = useState(false);
   const checkingRef = useRef(false);
@@ -47,6 +48,15 @@ export default function VersionUpdateNotice() {
     };
   }, []);
 
+  // 重新整理載入新版後，把網址上的版本參數拿掉，網址保持乾淨。
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("__v")) {
+      url.searchParams.delete("__v");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+  }, []);
+
   useEffect(() => {
     if (import.meta.env.DEV) return;
     let stopped = false;
@@ -60,9 +70,41 @@ export default function VersionUpdateNotice() {
         });
         if (!response.ok) return;
         const data = (await response.json()) as { buildId?: string };
-        if (data.buildId && data.buildId !== __APP_BUILD_ID__) {
-          setUpdateAvailable(true);
+        if (!data.buildId) return;
+        if (data.buildId === __APP_BUILD_ID__) {
+          // 已是最新版：提醒消失，也清掉先前按過重新整理的紀錄。
+          setUpdateAvailable(false);
+          try { sessionStorage.removeItem("kqu-update-attempted"); } catch { /* 忽略 */ }
+          return;
         }
+        // 新版還在部署切換中時，版本檔可能先變、首頁還是舊的，
+        // 這時跳提醒只會讓使用者重整完又被判定舊版、一直跳。
+        // 先確認用全新網址抓到的首頁真的已是新版程式，才跳提醒；
+        // 還沒切換完成就先不吵，15 秒後再查。
+        const indexResponse = await fetch(`/?__v=${encodeURIComponent(data.buildId)}`, {
+          cache: "no-store",
+          headers: { Accept: "text/html" },
+        });
+        if (!indexResponse.ok) return;
+        const indexHtml = await indexResponse.text();
+        const remoteAssets = Array.from(indexHtml.matchAll(/\/assets\/[^"'\s]+\.js/g)).map((m) => m[0]);
+        const currentAssets = Array.from(document.scripts)
+          .map((script) => {
+            try { return new URL(script.src).pathname; } catch { return ""; }
+          })
+          .filter(Boolean);
+        const indexIsNew = remoteAssets.length > 0 && remoteAssets.some((asset) => !currentAssets.includes(asset));
+        if (!indexIsNew) {
+          window.setTimeout(() => void check(), 15_000);
+          return;
+        }
+        setRemoteBuildId(data.buildId);
+        // 若使用者剛按過重新整理卻還是舊版，不要再跳大提醒擋畫面，
+        // 收成右下角小按鈕就好，避免提醒一直跳出來的迴圈。
+        let attempted = "";
+        try { attempted = sessionStorage.getItem("kqu-update-attempted") || ""; } catch { /* 忽略 */ }
+        if (attempted === data.buildId) setCollapsed(true);
+        setUpdateAvailable(true);
       } catch {
         // 網路暫時不通就下次再查，不打擾使用者。
       } finally {
@@ -94,7 +136,11 @@ export default function VersionUpdateNotice() {
       );
       if (!ok) return;
     }
-    window.location.reload();
+    // 不要用一般重新整理（可能吃到舊首頁快取，載回舊版又跳提醒）；
+    // 改用帶版本參數的全新網址載入，保證抓到新版首頁與程式。
+    try { sessionStorage.setItem("kqu-update-attempted", remoteBuildId); } catch { /* 忽略 */ }
+    const target = remoteBuildId || String(Date.now());
+    window.location.replace(`${window.location.pathname}?__v=${encodeURIComponent(target)}`);
   };
 
   if (collapsed) {
