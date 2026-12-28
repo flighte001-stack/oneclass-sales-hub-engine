@@ -296,6 +296,7 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .collapsible-field>summary::marker{color:var(--muted)}
 .collapsible-body{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
 .collapsible-body .webpage-import{border:none;padding:0;background:transparent}
+.collapsible-body .source-fields,.collapsible-body .signature-picker{border:none;padding:0;background:transparent}
 .filled-tag{font-size:.72rem;font-weight:600;color:#047857;background:#d1fae5;border-radius:999px;padding:2px 8px}
 .date-field-row{display:flex;gap:8px}
 .date-field-row select{flex:0 0 130px}
