@@ -668,3 +668,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 編輯中保護：彈窗表單/系統控制台/文字框有未儲存輸入，或編輯視窗開著時，提醒文字改為先儲存再重新整理；按立即重新整理會再跳確認，未儲存內容會遺失，取消不重整。
 - [x] public/_headers 加快取規則：/version.json no-store、/ 與 /index.html no-cache（重新整理必載新版）、/assets/* 長快取 immutable。
 - [x] 本機 build（tsc+vite）通過，dist/version.json 產生且編號與 bundle 內一致，bundle 含「系統已更新」提醒。注意：這版上線前已開啟的舊畫面沒有偵測功能，需先手動重新整理一次，之後每次部署才會自動跳提醒。瀏覽器實際跳提醒需使用者在下次部署後確認。
+- [x] Build／Cloudflare 部署確認：commit 82c80ad，已推 GitHub main，線上 /version.json 回 200 且 Cache-Control: no-store，首頁 Cache-Control: no-cache，線上 bundle 含「系統已更新／立即重新整理」且版本編號與 version.json 一致。實際跳提醒需使用者先手動重新整理一次載入這版，之後下次部署約一分鐘內應自動跳提醒。
