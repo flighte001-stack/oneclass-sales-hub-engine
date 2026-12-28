@@ -338,3 +338,11 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .contact-photo-btn{cursor:pointer}
 
 .brand-icon{width:56px;height:56px;object-fit:contain}.brand-icon.small{width:42px;height:42px}.brand strong{font-size:1.125rem}
+
+.signature-sheet-btn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);text-align:left;cursor:pointer}
+.signature-sheet-btn:hover{border-color:var(--accent)}
+.signature-sheet-btn strong{font-size:.8125rem}
+.signature-sheet-btn span{color:var(--muted);font-size:.75rem}
+.signature-modal-backdrop{z-index:30}
+.signature-modal{width:min(640px,100%)}
+.signature-modal .signature-list{max-height:55vh;overflow:auto}

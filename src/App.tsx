@@ -73,7 +73,8 @@ type DirectoryContact={id:string;profile_id:string|null;group_name:string;chines
 const signerKey=(item:Pick<Content,"id"|"module">)=>(item.module==="supervisor"?"supervisor:":"content:")+item.id;
 type Tab = string;
 type SystemModule = {id:string;module_key:string;title:string;description:string;icon:string;is_enabled:boolean;is_system?:boolean;sort_order:number;page_config:any};
-const coreModuleKeys=["onboarding","sop","announcement","links"];
+// 「公告與會議紀錄」已改為一般區域（2026-12-28 使用者要求）：可改這是什麼/位置/內容格式，也可刪除。
+const coreModuleKeys=["onboarding","sop","links"];
 type MenuItem = {id:string;parent_id:string|null;module_id:string|null;label:string;icon:string;route_key:string;sort_order:number;is_enabled:boolean;visibility_roles:string[]};
 type RolePermission = {role:string;module:string;can_read:boolean;can_create:boolean;can_update:boolean;can_delete:boolean};
 type PageConfig = {layout:"cards"|"table"|"steps";columns:string[];showSearch:boolean;allowCreate:boolean;allowEdit:boolean;allowDelete:boolean;content_format:"general"|"announcement"};
@@ -96,7 +97,7 @@ function formatCustomValue(value:unknown):string{if(value===null||value===undefi
 const sourceOptions=[{value:"outlook",label:"Outlook"},{value:"teams",label:"Teams"},{value:"bx",label:"BX"},{value:"line",label:"Line"},{value:"other",label:"其他"}];
 const sourceLabel=(item:Pick<Content,"source_type"|"source_other">)=>item.source_type==="other"?(item.source_other?.trim()||"其他"):(sourceOptions.find(o=>o.value===item.source_type)?.label??"");
 // 公告會議型區域（內建公告/主管公告，或控制台把內容格式設為公告會議型的自訂區域）：不用內容積木，改用公告來源＋來源截圖。
-let announcementModuleKeys=new Set<string>(["announcement","supervisor"]);
+let announcementModuleKeys=new Set<string>(["supervisor"]);
 const isAnnouncementLike=(item:Pick<Content,"module">)=>announcementModuleKeys.has(item.module);
 const statusLabel=(status:string)=>status==="ongoing"?"進行中":status==="upcoming"?"尚未開始":status==="expired"?"已過期":status;
 const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
@@ -308,7 +309,7 @@ export default function App(){
     }finally{setBusy(false);}
   };
   const activeModuleObj=systemModules.find(m=>m.module_key===activeModule);
-  announcementModuleKeys=new Set<string>(["announcement","supervisor",...systemModules.filter(m=>normalizePageConfig(m.page_config,m.module_key).content_format==="announcement").map(m=>m.module_key)]);
+  announcementModuleKeys=new Set<string>(["supervisor",...systemModules.filter(m=>normalizePageConfig(m.page_config,m.module_key).content_format==="announcement").map(m=>m.module_key)]);
   const activePageConfig=normalizePageConfig(activeModuleObj?.page_config,activeModule??undefined);
   const activeIsAnnouncement=activePageConfig.content_format==="announcement";
   const adjustItem=menuItems.find(m=>m.id===selectedAdjustId);
@@ -1228,17 +1229,38 @@ function OnboardingView({items,canEdit,canDelete,onEdit,onDelete,bookmarkedIds,o
 
 
 function SignaturePanel({signers,profileId,onSign,detailed}:{signers:Signer[];profileId?:string;onSign?:()=>void;detailed?:boolean}){
+  const [open,setOpen]=useState(false);
   const done=signers.filter(x=>x.signed_at).length;
-  return <div className="signature-panel" onClick={e=>e.stopPropagation()}>
-    <div className="signature-head"><strong>員工閱讀確認</strong><span>已確認 {done}／{signers.length} 人{done<signers.length?`，還有 ${signers.length-done} 人尚未確認`:"，全員已確認"}</span></div>
-    <div className="signature-list">{signers.map(x=>{
+  const minePending=signers.some(x=>x.profile_id===profileId&&!x.signed_at);
+  const list=(showTime:boolean)=><div className="signature-list">{signers.map(x=>{
       const mine=!!profileId&&x.profile_id===profileId;
-      const label=<><span className="signature-check">{x.signed_at?"✓":""}</span><span>{x.signer_name}</span><small>{x.signed_at?`已確認${detailed?" "+new Date(x.signed_at).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):""}`:"尚未確認"}</small></>;
+      const label=<><span className="signature-check">{x.signed_at?"✓":""}</span><span>{x.signer_name}</span><small>{x.signed_at?`已確認${showTime?" "+new Date(x.signed_at).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):""}`:"尚未確認"}</small></>;
       return mine&&!x.signed_at&&onSign
         ?<button type="button" key={x.id} className="signature-chip mine" title="點自己的名字簽到確認（只能簽自己）" onClick={onSign}>{label}<small className="signature-action">點我確認</small></button>
         :<span key={x.id} className={x.signed_at?"signature-chip done":"signature-chip"} title={mine?"你已確認":x.signed_at?"已確認":"尚未確認"}>{label}</span>;
-    })}</div>
-    {signers.some(x=>x.profile_id===profileId&&!x.signed_at)&&<p className="muted tiny">你也在簽到名單裡：看完後點你自己的名字確認。</p>}
+    })}</div>;
+  // 人多（超過 5 人）只顯示簽名表按鈕，點開小畫面看全部名單，避免卡片被名字塞滿。
+  if(signers.length>5){
+    return <div className="signature-panel" onClick={e=>e.stopPropagation()}>
+      <button type="button" className="signature-sheet-btn" onClick={()=>setOpen(true)}>
+        <strong>簽名表</strong><span>已確認 {done}／{signers.length} 人{done<signers.length?`，還有 ${signers.length-done} 人尚未確認`:"，全員已確認"}</span>
+        {minePending&&<small className="signature-action">你還沒確認，點開簽名</small>}
+      </button>
+      {open&&<div className="modal-backdrop signature-modal-backdrop" onClick={()=>setOpen(false)}>
+        <div className="modal signature-modal" onClick={e=>e.stopPropagation()}>
+          <div className="modal-head"><h2>簽名表</h2><button type="button" className="icon-btn" aria-label="關閉簽名表" onClick={()=>setOpen(false)}><X/></button></div>
+          <p className="muted">已確認 {done}／{signers.length} 人{done<signers.length?`，還有 ${signers.length-done} 人尚未確認`:"，全員已確認"}。只能點自己的名字確認，不能幫別人代簽。</p>
+          {list(true)}
+          {minePending&&<p className="muted tiny">你也在簽到名單裡：看完後點你自己的名字確認。</p>}
+          <div className="modal-actions"><button type="button" className="ghost" onClick={()=>setOpen(false)}>關閉</button></div>
+        </div>
+      </div>}
+    </div>;
+  }
+  return <div className="signature-panel" onClick={e=>e.stopPropagation()}>
+    <div className="signature-head"><strong>員工閱讀確認</strong><span>已確認 {done}／{signers.length} 人{done<signers.length?`，還有 ${signers.length-done} 人尚未確認`:"，全員已確認"}</span></div>
+    {list(!!detailed)}
+    {minePending&&<p className="muted tiny">你也在簽到名單裡：看完後點你自己的名字確認。</p>}
   </div>;
 }
 
@@ -1413,7 +1435,7 @@ function ContentTable({items,columns,fields,canEdit,canDelete,onEdit,onDelete,bo
     </div>;
   };
   const cellFor=(item:Content,column:string)=>{
-    if(column==="title"){const sigs=signatures[signerKey(item)]??[];return <><strong>{item.title}</strong>{item.is_pinned&&<span className="pinned">置頂</span>}{isAnnouncementLike(item)&&sourceLabel(item)&&<span className="source-tag">來源：{sourceLabel(item)}</span>}{sigs.length>0&&<span className="source-tag">已確認 {sigs.filter(x=>x.signed_at).length}／{sigs.length} 人</span>}</>;}
+    if(column==="title"){const sigs=signatures[signerKey(item)]??[];return <><strong>{item.title}</strong>{item.is_pinned&&<span className="pinned">置頂</span>}{isAnnouncementLike(item)&&sourceLabel(item)&&<span className="source-tag">來源：{sourceLabel(item)}</span>}{sigs.length>0&&<span className="source-tag">簽名表 已確認 {sigs.filter(x=>x.signed_at).length}／{sigs.length} 人</span>}</>;}
     if(column==="files")return filesCell(item);
     if(column==="status")return <span className={effectiveStatus(item)==="ongoing"?"status active":"status"}>{statusLabel(effectiveStatus(item))}</span>;
     if(column==="department")return deptLabels[item.department_id]??item.department_id;
