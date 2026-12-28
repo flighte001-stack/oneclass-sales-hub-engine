@@ -162,6 +162,7 @@ export default function App(){
   const [expandedMenus,setExpandedMenus]=useState<Record<string,boolean>>({});
   const [areaType,setAreaType]=useState<"content"|"group">("content");
   const [moduleContentFormat,setModuleContentFormat]=useState<"general"|"announcement">("general");
+  const [moduleLayout,setModuleLayout]=useState<PageConfig["layout"]>("cards");
   const [newAreaPerms,setNewAreaPerms]=useState<AreaPerms>(defaultAreaPerms);
   const [selectedAdjustId,setSelectedAdjustId]=useState("");
   const [consoleOpen,setConsoleOpen]=useState<"create"|"adjust"|"fields"|null>(null);
@@ -284,14 +285,14 @@ export default function App(){
         if(groupError)throw groupError;
         const parentLabel=parentId?menuItems.find(m=>m.id===parentId)?.label:"";
         if(parentId)setExpandedMenus(prev=>({...prev,[parentId]:true}));
-        setModuleTitle("");setModuleDescription("");setModuleIcon("Folder");setModuleParentId("");setModuleSortOrder("");setModuleContentFormat("general");setNewAreaPerms(defaultAreaPerms());
+        setModuleTitle("");setModuleDescription("");setModuleIcon("Folder");setModuleParentId("");setModuleSortOrder("");setModuleContentFormat("general");setModuleLayout("cards");setNewAreaPerms(defaultAreaPerms());
         await loadSystemModules();setSelectedAdjustId(groupData.id);
         setNotice(parentLabel?`群組標題「${moduleTitle.trim()}」已建立，放在「${parentLabel}」底下。之後新增區域時在「放在哪裡」選它，就能把支線收進來。`:`群組標題「${moduleTitle.trim()}」已建立，出現在左邊。之後新增區域時在「放在哪裡」選它，就能把支線收進來。`);
         return;
       }
       const menuSortOrder=moduleSortOrder.trim()===""?Math.max(0,...menuItems.filter(m=>(m.parent_id??null)===parentId).map(m=>m.sort_order))+10:Number(moduleSortOrder);
       const sortOrder=menuSortOrder;
-      const {data,error}=await supabase.from("system_modules").insert({module_key:key,title:moduleTitle.trim(),description:moduleDescription.trim(),icon:moduleIcon,sort_order:sortOrder,page_config:{...defaultPageConfig,content_format:moduleContentFormat},created_by:profile?.id,updated_by:profile?.id}).select("*").single();
+      const {data,error}=await supabase.from("system_modules").insert({module_key:key,title:moduleTitle.trim(),description:moduleDescription.trim(),icon:moduleIcon,sort_order:sortOrder,page_config:{...defaultPageConfig,layout:moduleLayout,content_format:moduleContentFormat},created_by:profile?.id,updated_by:profile?.id}).select("*").single();
       if(error)throw error;createdId=data.id;
       const {data:menuData,error:menuError}=await supabase.from("system_menu_items").insert({label:data.title,route_key:key,module_id:data.id,parent_id:parentId,icon:moduleIcon,sort_order:menuSortOrder,visibility_roles:allRoles.filter(r=>newAreaPerms[r].read)}).select("*").single();
       if(menuError)throw menuError;
@@ -300,7 +301,7 @@ export default function App(){
       if(permError)throw permError;
       const parentLabel=parentId?menuItems.find(m=>m.id===parentId)?.label:"";
       if(parentId)setExpandedMenus(prev=>({...prev,[parentId]:true}));
-      setModuleTitle("");setModuleDescription("");setModuleIcon("Folder");setModuleParentId("");setModuleSortOrder("");setModuleContentFormat("general");setNewAreaPerms(defaultAreaPerms());
+      setModuleTitle("");setModuleDescription("");setModuleIcon("Folder");setModuleParentId("");setModuleSortOrder("");setModuleContentFormat("general");setModuleLayout("cards");setNewAreaPerms(defaultAreaPerms());
       await loadSystemModules();setSelectedAdjustId(menuData.id);
       setNotice(parentLabel?`區域「${data.title}」已建立，已放在「${parentLabel}」底下成為支線，點左邊「${parentLabel}」旁的箭頭展開就能看到，可立即新增內容。`:`區域「${data.title}」已建立，已加入左邊，可立即新增內容。`);
     }catch(err){
@@ -1073,6 +1074,7 @@ export default function App(){
               {menuParentOptions().map(o=><option key={o.id} value={o.id}>放在「{o.label.trim().replace(/^└ /,"")}」底下（支線）</option>)}
             </select></label>
             {areaType==="content"&&<label>內容格式<Req/><select value={moduleContentFormat} onChange={e=>setModuleContentFormat(e.target.value as "general"|"announcement")}><option value="general">一般（有內容積木）</option><option value="announcement">公告會議型（沒有積木，有公告來源與來源截圖）</option></select></label>}
+            {areaType==="content"&&<label>頁面版型<Req/><select value={moduleLayout} onChange={e=>setModuleLayout(e.target.value as PageConfig["layout"])}><option value="cards">卡片</option><option value="table">表格</option><option value="steps">步驟導覽</option></select></label>}
             <label>步驟排序（數字越小越上面）<input type="number" step="1" value={moduleSortOrder} onChange={e=>setModuleSortOrder(e.target.value)} placeholder="不填自動排在最後"/></label>
             <div className="wide icon-picker-field"><span>圖示（點選圖案）</span><IconPicker value={moduleIcon} onChange={setModuleIcon}/></div>
             {areaType==="content"&&<label className="wide">區域說明<input value={moduleDescription} onChange={e=>setModuleDescription(e.target.value)} placeholder="一句話說明這個區域是放什麼的（可不填）"/></label>}
