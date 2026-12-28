@@ -655,3 +655,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 「公告與會議紀錄」改為一般區域，不再系統內建保護：前端 coreModuleKeys 移除 announcement，migration 027 已套用新專案（system_modules.is_system=false，delete trigger 與 delete_system_module RPC 保護清單移除 announcement）；查核現有內容 1 筆保留、區域啟用中。調整區域可改「這是什麼」/位置/內容格式，也可刪除（刪前輸入名稱確認、連內容一起刪、操作紀錄留底）。內容格式改一般後，卡片/閱讀不再套公告會議型呈現（announcementModuleKeys 改由內容格式決定，主管公告維持公告會議型）。
 - [x] 簽到系統人多呈現：需要簽到超過 5 人時，卡片/閱讀/步驟只顯示「簽名表 已確認 X/總人數」按鈕（自己未確認時按鈕上提示），點開跳小畫面列出所有該簽名的人（已確認含時間、尚未確認），只能點自己名字確認、不能代簽；5 人以內維持直接顯示名單。表格版型標題旁顯示「簽名表 已確認 X/Y 人」。
 - [x] 本機 build（tsc+vite）通過。瀏覽器實際點選需使用者重新整理確認：調整區域選「公告與會議紀錄」應顯示「內容區域」且有「這是什麼」與刪除按鈕；簽到超過 5 人的公告卡片只顯示簽名表按鈕，點開看名單。
+- [x] Build／Cloudflare 部署確認：commit c583024，已推 GitHub main，線上站 200、新版 bundle 含「簽名表／你還沒確認，點開簽名」。實際點選需使用者重新整理（必要時 Ctrl+Shift+R）確認。
