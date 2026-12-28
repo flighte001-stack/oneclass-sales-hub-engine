@@ -383,3 +383,23 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .section-order-arrows{display:flex;gap:4px}
 .section-order-arrows .ghost{padding:4px 9px}
 .content-section{display:contents}
+.field-label{display:grid;gap:7px;font-size:0.6875rem;color:var(--muted)}
+.date-picker{position:relative;display:block;flex:1;min-width:0}
+.date-picker-row{display:flex;gap:8px}
+.date-picker-row input{flex:1;min-width:0}
+.date-picker-btn{flex:0 0 auto;display:grid;place-items:center;width:42px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--accent);cursor:pointer}
+.date-picker-btn:hover{border-color:var(--accent)}
+.date-picker-error{display:block;color:var(--danger);font-size:.7rem;margin-top:5px}
+.date-picker-pop{position:absolute;z-index:60;top:calc(100% + 6px);left:0;width:min(300px,86vw);display:grid;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 18px 50px #000a;color:var(--text)}
+.date-picker-head{display:flex;align-items:center;justify-content:space-between}
+.date-picker-head strong{font-size:.9rem}
+.date-picker-head button{width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-size:1.1rem;cursor:pointer}
+.date-picker-week,.date-picker-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.date-picker-week span{color:var(--muted);font-size:.7rem;padding:3px 0}
+.date-picker-days button{height:34px;border:0;border-radius:8px;background:transparent;color:var(--text);cursor:pointer;font:inherit;font-size:.82rem}
+.date-picker-days button:hover{background:var(--surface2)}
+.date-picker-days button.today{outline:1px solid var(--accent);outline-offset:-1px;color:var(--accent);font-weight:700}
+.date-picker-days button.selected{background:var(--accent2);color:#fff;font-weight:700}
+.date-picker-foot{display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--border);padding-top:9px}
+.date-picker-foot button{border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);padding:7px 14px;cursor:pointer;font:inherit;font-size:.78rem}
+.date-picker-foot button:first-child{color:var(--accent);border-color:var(--accent);font-weight:700}
