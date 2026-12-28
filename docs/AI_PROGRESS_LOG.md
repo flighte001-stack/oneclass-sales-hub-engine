@@ -660,3 +660,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 ## 2026-12-28｜新增區域補「頁面版型」
 - [x] 系統控制台「新增區域」在「內容格式」下面補上「頁面版型」下拉（卡片／表格／步驟導覽，預設卡片，只有放內容的區域顯示），建立區域時直接寫入 page_config.layout，不用建好再到調整區域改；建立成功後表單回到預設卡片。
 - [x] 本機 build（tsc+vite）通過。瀏覽器實際點選需使用者重新整理確認：新增區域選「步驟導覽」建立，點進新區域應直接是步驟導覽版型。
+- [x] Build／Cloudflare 部署確認：commit 082ccc0，已推 GitHub main，線上站 200、新版 bundle 含新增區域頁面版型。實際點選需使用者重新整理（必要時 Ctrl+Shift+R）確認。
