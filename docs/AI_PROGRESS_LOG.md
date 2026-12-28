@@ -661,3 +661,10 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 系統控制台「新增區域」在「內容格式」下面補上「頁面版型」下拉（卡片／表格／步驟導覽，預設卡片，只有放內容的區域顯示），建立區域時直接寫入 page_config.layout，不用建好再到調整區域改；建立成功後表單回到預設卡片。
 - [x] 本機 build（tsc+vite）通過。瀏覽器實際點選需使用者重新整理確認：新增區域選「步驟導覽」建立，點進新區域應直接是步驟導覽版型。
 - [x] Build／Cloudflare 部署確認：commit 082ccc0，已推 GitHub main，線上站 200、新版 bundle 含新增區域頁面版型。實際點選需使用者重新整理（必要時 Ctrl+Shift+R）確認。
+
+## 2026-12-28｜系統版本更新提醒（部署新版跳提醒重新整理）
+- [x] 每次 build 產生新版本編號（vite.config.ts）：寫進程式（__APP_BUILD_ID__）並輸出 dist/version.json。已登入畫面每 60 秒、以及切回分頁/視窗聚焦時，以 no-store 查 /version.json，編號不同就跳白話提醒「系統已更新，請重新整理」。
+- [x] 提醒固定在畫面下方：「立即重新整理」按了就重整載入最新版；「稍後」收成右下角小按鈕持續提示、不消失，點小按鈕再展開。
+- [x] 編輯中保護：彈窗表單/系統控制台/文字框有未儲存輸入，或編輯視窗開著時，提醒文字改為先儲存再重新整理；按立即重新整理會再跳確認，未儲存內容會遺失，取消不重整。
+- [x] public/_headers 加快取規則：/version.json no-store、/ 與 /index.html no-cache（重新整理必載新版）、/assets/* 長快取 immutable。
+- [x] 本機 build（tsc+vite）通過，dist/version.json 產生且編號與 bundle 內一致，bundle 含「系統已更新」提醒。注意：這版上線前已開啟的舊畫面沒有偵測功能，需先手動重新整理一次，之後每次部署才會自動跳提醒。瀏覽器實際跳提醒需使用者在下次部署後確認。

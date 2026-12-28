@@ -346,3 +346,13 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .signature-modal-backdrop{z-index:30}
 .signature-modal{width:min(640px,100%)}
 .signature-modal .signature-list{max-height:55vh;overflow:auto}
+
+/* 系統版本更新提醒：固定在畫面下方，按稍後收成右下角小按鈕持續提示 */
+.version-update-notice{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:60;width:min(560px,calc(100vw - 32px));display:flex;align-items:center;gap:16px;padding:16px 18px;border:1px solid var(--accent);border-radius:14px;background:var(--surface);color:var(--text);box-shadow:0 18px 50px #0009}
+.version-update-text{display:grid;gap:4px;flex:1;min-width:0}
+.version-update-text strong{font-size:.9375rem}
+.version-update-text span{color:var(--muted);font-size:.8125rem;line-height:1.6}
+.version-update-actions{display:flex;gap:10px;flex:none}
+.version-update-pill{position:fixed;right:18px;bottom:18px;z-index:60;display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border:1px solid var(--accent);border-radius:999px;background:var(--surface);color:var(--accent);font-size:.8125rem;font-weight:700;box-shadow:0 12px 34px #0008;cursor:pointer}
+.version-update-pill:hover{filter:brightness(1.15)}
+@media(max-width:640px){.version-update-notice{flex-direction:column;align-items:stretch}.version-update-actions{justify-content:flex-end}}
