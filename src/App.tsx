@@ -15,6 +15,43 @@ type Webpage = { kind:"html"|"url"; html?:string; url?:string; name?:string; tit
 function normalizeWebpage(raw:any):Webpage|null{if(!raw||typeof raw!=="object")return null;const rawUrl=typeof raw.url==="string"&&/^https?:\/\//i.test(raw.url)?raw.url:undefined;const title=typeof raw.title==="string"&&raw.title.trim()?raw.title.trim():undefined;if(rawUrl&&canvaEmbedUrl(rawUrl))return{kind:"url",url:rawUrl,name:"Canva 簡報",title};if(rawUrl&&youtubeEmbedUrl(rawUrl))return{kind:"url",url:rawUrl,name:"YouTube 影片",title};if(raw.kind==="html"&&typeof raw.html==="string"&&raw.html.trim())return{kind:"html",html:raw.html,name:typeof raw.name==="string"?raw.name:undefined,url:rawUrl,title};if(raw.kind==="url"&&rawUrl)return{kind:"url",url:rawUrl,name:typeof raw.name==="string"?raw.name:undefined,title};return null;}
 function getWebpage(item:Content):Webpage|null{return getWebpages(item)[0]??null;}
 function getWebpages(item:Content):Webpage[]{const list=(item.custom_data as any)?.__webpages;if(Array.isArray(list)&&list.length)return list.map(normalizeWebpage).filter((x):x is Webpage=>!!x).slice(0,10);const single=normalizeWebpage((item.custom_data as any)?.__webpage);return single?[single]:[];}
+
+// 內容五大區塊呈現順序：預設與編輯表單一致（內容摘要/純文字 > 內容積木 > 匯入網頁 > 影片連結 > 上傳檔案），
+// 編輯者可在表單拖曳區塊調整，順序存 custom_data.__section_order；舊資料沒有就用預設。
+type SectionKey="text"|"blocks"|"webpages"|"videos"|"attachments";
+const sectionLabels:Record<SectionKey,string>={text:"內容摘要／純文字",blocks:"內容積木",webpages:"匯入網頁",videos:"影片連結",attachments:"上傳檔案"};
+const defaultSectionOrder:SectionKey[]=["text","blocks","webpages","videos","attachments"];
+function normalizeSectionOrder(raw:unknown):SectionKey[]{const list=Array.isArray(raw)?raw.filter((x):x is SectionKey=>defaultSectionOrder.includes(x as SectionKey)):[];return[...new Set([...list,...defaultSectionOrder])];}
+const getSectionOrder=(item:Pick<Content,"custom_data">)=>normalizeSectionOrder((item.custom_data as any)?.__section_order);
+function parseSectionOrderValue(raw:unknown):SectionKey[]{try{return normalizeSectionOrder(JSON.parse(String(raw??"[]")));}catch{return[...defaultSectionOrder];}}
+// 步驟父層：存 custom_data.__parent_step_id（同區域另一筆步驟的 id），舊資料沒有就是最上層。
+const getParentStepId=(item:Pick<Content,"custom_data">)=>{const v=(item.custom_data as any)?.__parent_step_id;return typeof v==="string"&&v?v:null;};
+type StepNode={item:Content;depth:number;number:string;parentId:string|null;hasChildren:boolean};
+function buildStepTree(items:Content[]):StepNode[]{
+  const byId=new Map(items.map(x=>[x.id,x]));
+  const parentOf=(x:Content)=>{const pid=getParentStepId(x);return pid&&pid!==x.id&&byId.has(pid)?pid:null;};
+  const children=new Map<string|null,Content[]>();
+  items.forEach(x=>{const pid=parentOf(x);children.set(pid,[...(children.get(pid)??[]),x]);});
+  const sortSiblings=(list:Content[])=>[...list].sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)||a.created_at.localeCompare(b.created_at));
+  const out:StepNode[]=[];const visited=new Set<string>();
+  const walk=(pid:string|null,depth:number,prefix:string)=>{
+    sortSiblings(children.get(pid)??[]).forEach((item,idx)=>{
+      if(visited.has(item.id))return;visited.add(item.id);
+      const number=depth===0?String(idx+1).padStart(2,"0"):`${prefix}.${idx+1}`;
+      out.push({item,depth,number,parentId:pid,hasChildren:(children.get(item.id)??[]).length>0});
+      walk(item.id,depth+1,number);
+    });
+  };
+  walk(null,0,"");
+  // 父層形成循環等異常時，沒被走到的步驟當最上層顯示，不讓內容消失。
+  items.filter(x=>!visited.has(x.id)).forEach((item,idx)=>out.push({item,depth:0,number:String(out.filter(n=>n.depth===0).length+1).padStart(2,"0"),parentId:null,hasChildren:false}));
+  return out;
+}
+function stepDescendantIds(items:Content[],rootId:string):Set<string>{
+  const out=new Set<string>();let frontier=[rootId];
+  while(frontier.length){const next:string[]=[];items.forEach(x=>{const pid=getParentStepId(x);if(pid&&frontier.includes(pid)&&!out.has(x.id)){out.add(x.id);next.push(x.id);}});frontier=next;}
+  return out;
+}
 // Canva 簡報不能抓取存檔（抓回來是空白殼、Ctrl+S 下載也顯示不出），改用 Canva 官方
 // embed 形式內嵌呈現：canva.com/design/<id>/<token>/view?embed。原連結保留另開分頁。
 function canvaEmbedUrl(rawUrl?:string):string|null{
@@ -116,9 +153,8 @@ function AnnouncementDateField({label,name,editing,defaultMode}:{label:string;na
   return <label>{label}<span className="date-field-row"><select name={name+"_mode"} aria-label={label+"方式"} value={mode} onChange={e=>setMode(e.target.value)}><option value="date">指定日期</option><option value="none">無</option><option value="tbd">待確認</option></select>{mode==="date"&&<input name={name} type="date" required defaultValue={existingDate??(editing?"":todayKey())}/>}</span>{name==="end_date"&&mode==="none"&&<span className="muted tiny">無結束日，表示這件事會一直持續。</span>}</label>;
 }
 function AnnouncementExtraFields({editing}:{editing:Content|null}){
-  const hasWebpage=!!editing&&getWebpages(editing).length>0;
-  const hasVideo=normalizeVideoLinks(editing?.video_links).length>0;
-  return <><CollapsibleField title="匯入網頁（AI 做好的網頁放這裡）" filled={hasWebpage}><WebpageImportFields editing={editing} hideTitle/></CollapsibleField><CollapsibleField title="影片連結" filled={hasVideo}><VideoLinksFields editing={editing} hideTitle/></CollapsibleField><CollapsibleField title="連結網址（貼 Google 試算表／表單或任何網址；沒有就留空）" filled={!!editing?.reference_url}><label>連結網址<input name="reference_url" type="url" placeholder="https://…" defaultValue={editing?.reference_url??""}/></label></CollapsibleField></>;
+  // 匯入網頁/影片連結已移到可拖曳排序的區塊裡，這裡只剩連結網址。
+  return <CollapsibleField title="連結網址（貼 Google 試算表／表單或任何網址；沒有就留空）" filled={!!editing?.reference_url}><label>連結網址<input name="reference_url" type="url" placeholder="https://…" defaultValue={editing?.reference_url??""}/></label></CollapsibleField>;
 }
 type AttachmentKind="image"|"pdf"|"sheet"|"slides"|"doc"|"text"|"webpage"|"file";
 function attachmentKind(file:Attachment):AttachmentKind{const ext=(file.name.split(".").pop()??"").toLowerCase();if(file.mime_type.startsWith("image/")||["png","jpg","jpeg","webp","gif"].includes(ext))return "image";if(file.mime_type==="application/pdf"||ext==="pdf")return "pdf";if(["xls","xlsx","csv"].includes(ext)||file.mime_type.includes("spreadsheet")||file.mime_type.includes("excel"))return "sheet";if(["ppt","pptx"].includes(ext)||file.mime_type.includes("presentation")||file.mime_type.includes("powerpoint"))return "slides";if(["doc","docx"].includes(ext)||file.mime_type.includes("word"))return "doc";if(file.mime_type==="text/html"||["html","htm"].includes(ext))return "webpage";if(["txt"].includes(ext))return "text";return "file";}
@@ -621,7 +657,8 @@ export default function App(){
     if(item.module===targetKey){setNotice(`「${item.title}」已經在「${targetLabel}」裡面了，不用移動。`);return;}
     if(!canDragContent(item)||!permissionFor(targetKey).can_update){setNotice("你沒有把這筆內容移到那個區域的權限，請找主管處理。");return;}
     if(!confirm(`把「${item.title}」移到「${targetLabel}」底下嗎？內容、附件、影片和排序都會保留。`))return;
-    const {error}=await supabase.from("content_items").update({module:targetKey,updated_by:profile?.id}).eq("id",item.id);
+    const movedCustom={...(item.custom_data??{})};delete movedCustom.__parent_step_id;
+    const {error}=await supabase.from("content_items").update({module:targetKey,custom_data:movedCustom,updated_by:profile?.id}).eq("id",item.id);
     if(error){setNotice(errorText(error));return;}
     setNotice(`「${item.title}」已移到「${targetLabel}」，點左邊「${targetLabel}」就能看到。`);
     await loadContent();
@@ -650,13 +687,54 @@ export default function App(){
     if(isGroupMenu(menu)&&isManager){
       if(!confirm(`「${menu.label}」目前只是群組標題，裡面不能放內容。把「${dragged.title}」拖進去，會先把「${menu.label}」變成放內容的區域，再把內容移進去。內容、附件、影片和排序都會保留。要繼續嗎？`))return;
       const key=await convertGroupToModule(menu,dragged);if(!key)return;
-      const {error}=await supabase.from("content_items").update({module:key,updated_by:profile?.id}).eq("id",dragged.id);
+      const movedCustom={...(dragged.custom_data??{})};delete movedCustom.__parent_step_id;
+      const {error}=await supabase.from("content_items").update({module:key,custom_data:movedCustom,updated_by:profile?.id}).eq("id",dragged.id);
       if(error){setNotice(errorText(error));return;}
       setNotice(`「${menu.label}」已變成放內容的區域，「${dragged.title}」已移進去，點左邊「${menu.label}」就能看到。`);
       await loadContent();
     }
   };
   const dragPropsFor=(item:Content)=>canDragContent(item)?{draggable:true,title:"按住拖到左邊其他區域放開，就能把這筆內容移過去",onDragStart:(e:React.DragEvent)=>{setDragContent(item);e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",item.id);}catch{}},onDragEnd:()=>{setDragContent(null);setDragOverMenuId(null);}}:{};
+  // 步驟導覽左欄拖曳：拖到另一步驟中間=變成它的子步驟，拖到上/下邊緣=同層排序，拖到底部=拉回最上層。
+  const applyStepDrop=async(dragged:Content,target:Content|null,mode:"before"|"after"|"inside"|"root")=>{
+    setDragContent(null);setDragOverMenuId(null);
+    if(!canEditContent(dragged)){setNotice("你沒有編輯這一步驟的權限，請找主管處理。");return;}
+    const siblingsOf=(pid:string|null)=>buildStepTree(rows.filter(r=>r.module===dragged.module)).filter(n=>n.parentId===pid).map(n=>n.item);
+    const oldParent=getParentStepId(dragged);
+    let newParent:string|null=null;let insertBeforeId:string|null=null;
+    if(mode==="root"){newParent=null;}
+    else if(!target)return;
+    else if(mode==="inside"){
+      if(target.id===dragged.id||stepDescendantIds(rows,dragged.id).has(target.id)){setNotice("不能把步驟放到自己或自己的子步驟底下。");return;}
+      newParent=target.id;
+    }else{
+      newParent=getParentStepId(target);
+      if(newParent===dragged.id||(newParent&&stepDescendantIds(rows,dragged.id).has(newParent))){setNotice("不能把步驟放到自己的子步驟底下。");return;}
+      if(mode==="before")insertBeforeId=target.id;
+      else{const sib=siblingsOf(newParent).filter(x=>x.id!==dragged.id);const idx=sib.findIndex(x=>x.id===target.id);insertBeforeId=idx>=0&&idx+1<sib.length?sib[idx+1].id:null;}
+    }
+    const destSiblings=siblingsOf(newParent).filter(x=>x.id!==dragged.id);
+    const insertAt=insertBeforeId?Math.max(0,destSiblings.findIndex(x=>x.id===insertBeforeId)):destSiblings.length;
+    const destOrdered=[...destSiblings.slice(0,insertAt),dragged,...destSiblings.slice(insertAt)];
+    const sourceOrdered=oldParent===newParent?[]:siblingsOf(oldParent).filter(x=>x.id!==dragged.id);
+    const updates=new Map<string,{sort_order:number;custom_data:Record<string,unknown>}>();
+    destOrdered.forEach((x,i)=>{const cd={...(x.custom_data??{})};if(x.id===dragged.id){if(newParent)cd.__parent_step_id=newParent;else delete cd.__parent_step_id;}updates.set(x.id,{sort_order:i+1,custom_data:cd});});
+    sourceOrdered.forEach((x,i)=>updates.set(x.id,{sort_order:i+1,custom_data:{...(x.custom_data??{})}}));
+    // 同步舊的 step_code 欄位成階層編號（01、01.1…），閱讀視窗才不會顯示舊編號
+    const simulated=rows.filter(r=>r.module===dragged.module).map(r=>updates.has(r.id)?{...r,...updates.get(r.id)}:r);
+    const numberById=new Map(buildStepTree(simulated).map(n=>[n.item.id,n.number]));
+    simulated.forEach(r=>{const num=numberById.get(r.id);if(num&&r.step_code!==num){const prev=updates.get(r.id);updates.set(r.id,{sort_order:prev?.sort_order??r.sort_order??1,custom_data:prev?.custom_data??{...(r.custom_data??{})},step_code:num} as any);}});
+    const changed=[...updates.entries()].filter(([id,u])=>{const cur=rows.find(r=>r.id===id);return cur&&(cur.sort_order!==u.sort_order||getParentStepId(cur)!==(typeof u.custom_data.__parent_step_id==="string"?u.custom_data.__parent_step_id:null)||((u as any).step_code&&cur.step_code!==(u as any).step_code));});
+    if(!changed.length){setNotice(`「${dragged.title}」已經在這個位置了。`);return;}
+    const blocked=changed.map(([id])=>rows.find(r=>r.id===id)).find(x=>x&&!canEditContent(x));
+    if(blocked){setNotice(`「${blocked.title}」不是你能編輯的步驟，順序沒辦法一起調整，請找主管處理。`);return;}
+    setRows(prev=>prev.map(r=>updates.has(r.id)?{...r,...updates.get(r.id)}:r));
+    try{
+      for(const [id,u] of changed){const {error}=await supabase.from("content_items").update({...u,updated_by:profile?.id}).eq("id",id);if(error)throw error;}
+      setNotice(mode==="inside"&&target?`「${dragged.title}」已放到「${target.title}」底下成為子步驟，編號已自動重編。`:mode==="root"&&oldParent?`「${dragged.title}」已拉回最上層，編號已自動重編。`:`「${dragged.title}」順序已調整，編號已自動重編。`);
+      await loadContent();
+    }catch(err){setNotice(errorText(err));await loadContent();}
+  };
   // 左邊區域拖曳：主管按住區域拖曳排順序（同層自動重編 1、2、3…並同步控制台步驟排序）、
   // 拖到某區域中間放開放入成為支線、拖到上方提示區拉回最上層。系統頁面只能排序，不能被放入也不能收支線。
   const isSystemPageMenu=(item:MenuItem)=>!item.module_id&&!!builtinRoutes[item.route_key];
@@ -901,6 +979,7 @@ export default function App(){
     try{
       const source=parseAnnouncementSource(fd);if(!source){setBusy(false);return;}const videoLinks=parseVideoLinks(fd);if(!videoLinks){setBusy(false);return;}
       const customData:Record<string,unknown>={...(editing?.custom_data??{})};
+      customData.__section_order=parseSectionOrderValue(fd.get("section_order"));
       const builtWebpages=await buildWebpages(fd);if(!builtWebpages){setBusy(false);return;}
       if(builtWebpages.list.length){customData.__webpages=builtWebpages.list;customData.__webpage=builtWebpages.list[0];}else{delete customData.__webpages;delete customData.__webpage;}
       const webpageFetchWarning=builtWebpages.warning;
@@ -922,6 +1001,7 @@ export default function App(){
     try{
       const source=activeIsAnnouncement?parseAnnouncementSource(fd):null;if(activeIsAnnouncement&&!source){setBusy(false);return;}const videoLinks=parseVideoLinks(fd);if(!videoLinks){setBusy(false);return;}
       const customData:Record<string,unknown>={...(editing?.custom_data??{})};
+      customData.__section_order=parseSectionOrderValue(fd.get("section_order"));
       for(const field of activeFields){
         const raw=fd.get("custom_"+field.field_key);
         let value:unknown;
@@ -941,7 +1021,15 @@ export default function App(){
       let blocks:ContentBlock[]=editing?.blocks??[];
       if(!activeIsAnnouncement){try{const parsed=JSON.parse(String(fd.get("blocks")??"[]"));if(!Array.isArray(parsed))throw new Error();blocks=parsed;}catch{setNotice("內容積木格式錯誤，請重新整理後再試。");setBusy(false);return;}}
       let targetModule=editing?String(fd.get("move_to_module")??activeModule):activeModule;
-      if(editing&&targetModule.startsWith("group:")){const menu=menuItems.find(x=>x.id===targetModule.slice(6));if(!menu){setNotice("找不到那個區域，請重新整理後再試。");setBusy(false);return;}const converted=await convertGroupToModule(menu,editing);if(!converted){setBusy(false);return;}targetModule=converted;}const targetLayout=normalizePageConfig(systemModules.find(m=>m.module_key===targetModule)?.page_config,targetModule).layout;const payload={module:targetModule,blocks,...(source??{}),...(sourceShots?{source_screenshots:sourceShots.screenshots}:{}),department_id:String(fd.get("department_id")),title:String(fd.get("title")).trim(),step_code:(targetModule==="onboarding"||targetLayout==="steps")?String(Math.max(1,Number(fd.get("sort_order")??1)||1)).padStart(2,"0"):null,sort_order:Math.max(1,Number(fd.get("sort_order")??1)||1),version:String(fd.get("version")??"").trim()||null,effective_date:String(fd.get("effective_date")??"")||null,stage:String(fd.get("stage")??"").trim()||null,summary:editing?.summary??null,content:String(fd.get("content")??""),tags:String(fd.get("tags")??"").split(",").map(x=>x.trim()).filter(Boolean),status:activeIsAnnouncement?autoStatus(fd.get("start_date_mode")==="date"?String(fd.get("start_date")??"")||null:null,fd.get("end_date_mode")==="date"?String(fd.get("end_date")??"")||null:null):String(fd.get("status")),is_pinned:fd.get("is_pinned")==="on",start_date:activeIsAnnouncement?(fd.get("start_date_mode")==="date"?String(fd.get("start_date")??"")||null:null):(editing?.start_date??null),end_date:activeIsAnnouncement?(fd.get("end_date_mode")==="date"?String(fd.get("end_date")??"")||null:null):(editing?.end_date??null),start_date_mode:activeIsAnnouncement?String(fd.get("start_date_mode")??"none"):(editing?.start_date_mode??null),end_date_mode:activeIsAnnouncement?String(fd.get("end_date_mode")??"none"):(editing?.end_date_mode??null),meeting_date:activeIsAnnouncement?String(fd.get("meeting_date")??"")||null:(editing?.meeting_date??null),resolution_summary:editing?.resolution_summary??null,reference_url:String(fd.get("reference_url")??"").trim()||null,reference_note:editing?.reference_note??null,custom_data:customData,attachments,video_links:videoLinks,created_by:editing?.id?undefined:profile.id,updated_by:profile.id};
+      if(editing&&targetModule.startsWith("group:")){const menu=menuItems.find(x=>x.id===targetModule.slice(6));if(!menu){setNotice("找不到那個區域，請重新整理後再試。");setBusy(false);return;}const converted=await convertGroupToModule(menu,editing);if(!converted){setBusy(false);return;}targetModule=converted;}const targetLayout=normalizePageConfig(systemModules.find(m=>m.module_key===targetModule)?.page_config,targetModule).layout;
+      // 步驟父層：只能放在同區域的另一步驟底下，不能放自己或自己的子步驟；移到別的區域就拉回最上層。
+      const parentStepId=String(fd.get("parent_step_id")??"");
+      if(parentStepId&&(targetModule==="onboarding"||targetLayout==="steps")){
+        const parentRow=rows.find(r=>r.id===parentStepId&&r.module===targetModule);
+        if(!parentRow||parentStepId===editing?.id||(editing&&stepDescendantIds(rows,editing.id).has(parentStepId))){setNotice("「放在哪個步驟底下」選的步驟不正確，請重新選擇（不能放在自己或自己的子步驟底下）。");setBusy(false);return;}
+        customData.__parent_step_id=parentStepId;
+      }else delete customData.__parent_step_id;
+      const payload={module:targetModule,blocks,...(source??{}),...(sourceShots?{source_screenshots:sourceShots.screenshots}:{}),department_id:String(fd.get("department_id")),title:String(fd.get("title")).trim(),step_code:(targetModule==="onboarding"||targetLayout==="steps")?(()=>{const so=Math.max(1,Number(fd.get("sort_order")??1)||1);const pid=typeof customData.__parent_step_id==="string"?customData.__parent_step_id:null;if(!pid)return String(so).padStart(2,"0");const parentNumber=buildStepTree(rows.filter(r=>r.module===targetModule)).find(n=>n.item.id===pid)?.number;return parentNumber?`${parentNumber}.${so}`:String(so).padStart(2,"0");})():null,sort_order:Math.max(1,Number(fd.get("sort_order")??1)||1),version:String(fd.get("version")??"").trim()||null,effective_date:String(fd.get("effective_date")??"")||null,stage:String(fd.get("stage")??"").trim()||null,summary:editing?.summary??null,content:String(fd.get("content")??""),tags:String(fd.get("tags")??"").split(",").map(x=>x.trim()).filter(Boolean),status:activeIsAnnouncement?autoStatus(fd.get("start_date_mode")==="date"?String(fd.get("start_date")??"")||null:null,fd.get("end_date_mode")==="date"?String(fd.get("end_date")??"")||null:null):String(fd.get("status")),is_pinned:fd.get("is_pinned")==="on",start_date:activeIsAnnouncement?(fd.get("start_date_mode")==="date"?String(fd.get("start_date")??"")||null:null):(editing?.start_date??null),end_date:activeIsAnnouncement?(fd.get("end_date_mode")==="date"?String(fd.get("end_date")??"")||null:null):(editing?.end_date??null),start_date_mode:activeIsAnnouncement?String(fd.get("start_date_mode")??"none"):(editing?.start_date_mode??null),end_date_mode:activeIsAnnouncement?String(fd.get("end_date_mode")??"none"):(editing?.end_date_mode??null),meeting_date:activeIsAnnouncement?String(fd.get("meeting_date")??"")||null:(editing?.meeting_date??null),resolution_summary:editing?.resolution_summary??null,reference_url:String(fd.get("reference_url")??"").trim()||null,reference_note:editing?.reference_note??null,custom_data:customData,attachments,video_links:videoLinks,created_by:editing?.id?undefined:profile.id,updated_by:profile.id};
       const result=editing?await supabase.from("content_items").update(payload).eq("id",editing.id).select("*").single():await supabase.from("content_items").insert(payload).select("*").single();
       if(result.error){if(uploaded.length)await supabase.storage.from("knowledge-attachments").remove(uploaded.map(file=>file.path));throw result.error;}
       if(activeIsAnnouncement)await assignSigners("content",result.data.id,parseSignerIds(fd));
@@ -1042,7 +1130,7 @@ export default function App(){
         {activeModule&&activeModuleObj&&<><div className="page-heading"><div><p className="eyebrow">{activeModuleObj.module_key.toUpperCase()}</p><h1>{menuItems.find(m=>m.route_key===activeModule)?.label??activeModuleObj.title}</h1><p className="muted">{activeModuleObj.description||"依部門分類瀏覽與搜尋內容。"}</p></div>{activePageConfig.allowCreate&&permissionFor(activeModule).can_create&&<button className="primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={17}/> {activeModule==="links"?"新增連結":"新增內容"}</button>}</div>
         {activePageConfig.showSearch&&<div className="module-search"><Search size={16}/><input value={localQuery} onChange={e=>setLocalQuery(e.target.value)} placeholder={`搜尋${activeModuleObj.title}（含自訂欄位）…`} /></div>}
         {activePageConfig.layout==="steps"
-          ?<OnboardingView items={visibleRows} canEdit={item=>activePageConfig.allowEdit&&canEditContent(item)} canDelete={item=>activePageConfig.allowDelete&&canDeleteContent(item)} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onOpenAttachment={openAttachment} fieldLabels={customFieldLabels} signatures={signatures} profileId={profile.id} onSign={signContent} dragPropsFor={dragPropsFor}/>
+          ?<OnboardingView items={visibleRows} canEdit={item=>activePageConfig.allowEdit&&canEditContent(item)} canDelete={item=>activePageConfig.allowDelete&&canDeleteContent(item)} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onOpenAttachment={openAttachment} fieldLabels={customFieldLabels} signatures={signatures} profileId={profile.id} onSign={signContent} dragPropsFor={dragPropsFor} onStepDrop={applyStepDrop}/>
           :activePageConfig.layout==="table"
           ?<ContentTable items={visibleRows} columns={activePageConfig.columns} fields={activeFields} canEdit={item=>activePageConfig.allowEdit&&canEditContent(item)} canDelete={item=>activePageConfig.allowDelete&&canDeleteContent(item)} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onOpen={setReadingItem} signatures={signatures} dragPropsFor={dragPropsFor}/>
           :<ContentList items={sortCards(visibleRows)} canEdit={item=>activePageConfig.allowEdit&&canEditContent(item)} canDelete={item=>activePageConfig.allowDelete&&canDeleteContent(item)} onEdit={item=>{setEditing(item);setShowForm(true);}} onDelete={deleteContent} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} cardPrefs={cardPrefs} onOpenCard={setReadingItem} onSetCardColor={(item,color)=>saveCardPref(item,{color})} onToggleCardPin={item=>saveCardPref(item,{pinned:!cardPrefs[item.id]?.pinned})} onMoveCard={moveCard} signatures={signatures} profileId={profile.id} onSign={signContent} dragPropsFor={dragPropsFor}/>}</>}
@@ -1166,13 +1254,10 @@ export default function App(){
         {readingItem.effective_date&&<p><span>生效日期</span>{readingItem.effective_date}</p>}
       </div>}
       {isAnnouncementLike(readingItem)&&(sourceLabel(readingItem)||(readingItem.source_screenshots??[]).length>0)&&<div className="reading-source"><h3>公告來源</h3>{sourceLabel(readingItem)&&<p><span className="source-tag">來源：{sourceLabel(readingItem)}</span></p>}{(readingItem.source_screenshots??[]).length>0&&<><p className="muted">來源截圖（原始公告擷取圖，點圖片看大圖）</p><div className="source-screenshot-list">{(readingItem.source_screenshots??[]).map(file=><SourceScreenshotView key={file.path} file={file} onOpen={openAttachment}/>)}</div></>}</div>}
-      {getWebpages(readingItem).map((wp,i)=><WebpageViewer key={i} webpage={wp} index={i} title={readingItem.title} itemId={readingItem.module==="supervisor"?undefined:readingItem.id}/>)}<VideoLinksView links={readingItem.video_links}/>
-      {readingItem.content&&<div className="reading-content">{readingItem.content}</div>}
-      {!isAnnouncementLike(readingItem)&&readingItem.blocks&&readingItem.blocks.length>0&&<div className="block-preview reading-blocks">{readingItem.blocks.map(block=><div className={"block-preview-item "+block.type} key={block.id}>{block.title&&<strong>{block.title}</strong>}<p>{block.content}</p></div>)}</div>}
+      <ContentSections item={readingItem} onOpenAttachment={openAttachment} variant="reading"/>
       {readingItem.custom_data&&Object.entries(readingItem.custom_data).filter(([k])=>!k.startsWith("__")).length>0&&<div className="reading-info">{Object.entries(readingItem.custom_data).filter(([k])=>!k.startsWith("__")).map(([key,value])=><p key={key}><span>{customFieldLabels[`${readingItem.module}:${key}`]??key}</span>{formatCustomValue(value)}</p>)}</div>}
       {readingItem.reference_url&&<div className="reading-attach"><h3>連結</h3>{<div className="reading-link-row"><a className="primary reading-link" href={readingItem.reference_url} target="_blank" rel="noreferrer"><ExternalLink size={15}/>{readingItem.module==="links"?"開啟連結（新分頁）":"開啟外部參考資料"}</a><span className="reading-url">{readingItem.reference_url}</span></div>}</div>}
-      {(readingItem.attachments??[]).length>0&&<div className="reading-attach"><h3>附件</h3><div className="attachment-list">{(readingItem.attachments??[]).map(file=><AttachmentItem key={file.path} file={file} onOpen={openAttachment}/>)}</div></div>}
-      {(readingItem.tags??[]).length>0&&<div className="tag-row reading-tags">{(readingItem.tags??[]).map(t=><span key={t}>#{t}</span>)}</div>}
+            {(readingItem.tags??[]).length>0&&<div className="tag-row reading-tags">{(readingItem.tags??[]).map(t=><span key={t}>#{t}</span>)}</div>}
       {isAnnouncementLike(readingItem)&&(signatures[signerKey(readingItem)]??[]).length>0&&<SignaturePanel signers={signatures[signerKey(readingItem)]} profileId={profile.id} onSign={()=>signContent(readingItem)} detailed/>}
       <div className="reading-actions">
         {readingItem.module!=="supervisor"&&<button type="button" className="ghost" onClick={()=>toggleBookmark(readingItem)}><Star size={15} fill={bookmarkedIds.includes(readingItem.id)?"currentColor":"none"}/>{bookmarkedIds.includes(readingItem.id)?"取消收藏":"收藏"}</button>}
@@ -1194,8 +1279,20 @@ export default function App(){
       <label>到職時間<input name="hire_date" type="date" defaultValue={editingContact?.hire_date??""}/><span className="muted tiny">填寫正式到職日期。</span></label>
       </div>
       <div className="modal-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>setShowContactForm(false)}>取消</button><button className="primary" disabled={busy}>{busy?"儲存中…請稍候，不要重複點":"儲存"}</button></div></form></div>}
-    {showForm&&activeModule&&<div className="modal-backdrop"><form className="modal" onSubmit={saveContent}><div className="modal-head"><h2>{editing?"編輯內容":"新增內容"}</h2><button type="button" className="icon-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>標題<Req/><input name="title" required defaultValue={editing?.title}/></label>{editing&&<label>移到哪個區域（拖不準時在這裡選，儲存後就移過去）<select name="move_to_module" defaultValue={editing.module}>{systemModules.filter(m=>m.is_enabled&&m.module_key!=="directory"&&permissionFor(m.module_key).can_update).map(m=><option key={m.id} value={m.module_key}>{menuItems.find(x=>x.module_id===m.id)?.label??m.title}{m.module_key===editing.module?"（目前在這裡）":""}</option>)}{isManager&&menuItems.filter(x=>!x.module_id&&!builtinRoutes[x.route_key]).map(x=><option key={x.id} value={"group:"+x.id}>{x.label}（群組標題，選了會變成放內容的區域）</option>)}</select></label>}<label>部門<Req/><span className="muted tiny">公共資源（不屬於某個部門、大家都要看）選 K區；各部門視角都看得到 K區資料。</span><select name="department_id" defaultValue={editing?.department_id??profile.department_id??(profile.role==="director"?"dept_k":"dept_1")}>{(isManager?Object.entries(deptLabels):Object.entries(deptLabels).filter(([v])=>v===profile.department_id)).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>{(activeModule==="onboarding"||activePageConfig.layout==="steps")&&<><label>步驟排序（數字越小越上面，編號 01、02…系統自動產生）<input name="sort_order" type="number" min="1" step="1" defaultValue={editing?.sort_order??1}/></label></>}{activeModule==="sop"&&<><label>版本號<input name="version" placeholder="例如：v1.0" defaultValue={editing?.version??""}/></label><label>生效日期<input name="effective_date" type="date" defaultValue={editing?.effective_date??""}/></label><label>適用階段<input name="stage" placeholder="例如：成交 30 天內／網訊工單" defaultValue={editing?.stage??""}/></label></>}<label>內容摘要／純文字<textarea name="content" rows={4} defaultValue={editing?.content??""}/></label>{activeIsAnnouncement?<><SourceFields editing={editing}/><SignaturePicker employees={employees} initialIds={(editing?(signatures[signerKey(editing)]??[]):[]).map(x=>x.profile_id).filter((x):x is string=>!!x)}/></>:<BlockEditor initialValue={editing?.blocks??[]}/>}{activeFields.map(field=><label key={field.id}>{field.label}{field.is_required?<Req/>:null}{field.field_type==="textarea"?<textarea name={"custom_"+field.field_key} rows={3} required={field.is_required} defaultValue={String(editing?.custom_data?.[field.field_key]??"")}/>:field.field_type==="select"?<select name={"custom_"+field.field_key} required={field.is_required} defaultValue={String(editing?.custom_data?.[field.field_key]??"")}><option value="">請選擇</option>{field.options.map(option=><option key={option} value={option}>{option}</option>)}</select>:field.field_type==="checkbox"?<input name={"custom_"+field.field_key} type="checkbox" required={field.is_required} defaultChecked={Boolean(editing?.custom_data?.[field.field_key])}/>:<input name={"custom_"+field.field_key} type={field.field_type==="number"?"number":field.field_type==="date"?"date":field.field_type==="url"?"url":"text"} required={field.is_required} defaultValue={String(editing?.custom_data?.[field.field_key]??"")}/>}</label>)}{activeIsAnnouncement?<><AttachmentGroupsFields editing={editing}/><label className="tags-field">標籤（以逗號分隔）<input name="tags" defaultValue={editing?.tags?.join(", ")}/></label><AnnouncementDateField label="開始日期" name="start_date" editing={editing} defaultMode="date"/><AnnouncementDateField label="結束日期" name="end_date" editing={editing} defaultMode="none"/><label>會議日期（會議紀錄適用）<input name="meeting_date" type="date" defaultValue={editing?.meeting_date??""}/></label><AnnouncementExtraFields editing={editing}/></>:<><WebpageImportFields editing={editing}/><VideoLinksFields editing={editing}/><AttachmentGroupsFields editing={editing}/><label>連結網址（貼 Google 試算表／表單或任何網址；沒有就留空）<input name="reference_url" type="url" placeholder="https://…" defaultValue={editing?.reference_url??""}/></label><label className="tags-field">標籤（以逗號分隔）<input name="tags" defaultValue={editing?.tags?.join(", ")}/></label></>}<label>狀態<Req/><select name="status" defaultValue={editing?.status??"ongoing"}><option value="ongoing">進行中</option><option value="upcoming">尚未開始</option><option value="expired">已過期</option></select>{activeIsAnnouncement&&<span className="muted tiny">公告會議型的狀態會依開始／結束日期自動判斷：開始日到今天（含）是進行中，結束日到今天（含）是已過期，沒設定開始日（無／待確認）是尚未開始。手動選的狀態會被日期覆蓋。</span>}</label><label className="check-label"><input type="checkbox" name="is_pinned" defaultChecked={editing?.is_pinned}/> 置頂</label><div className="modal-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>setShowForm(false)}>取消</button><button className="primary" disabled={busy}>{busy?"儲存中…上傳檔案請稍候，不要重複點":"儲存"}</button></div></form></div>}
-    {showSupervisorForm&&tab==="supervisor"&&<div className="modal-backdrop"><form className="modal" onSubmit={saveSupervisor}><div className="modal-head"><h2>{editing?"編輯主管公告":"新增主管公告"}</h2><button type="button" className="icon-btn" onClick={()=>setShowSupervisorForm(false)}><X/></button></div><label>標題<Req/><input name="title" required defaultValue={editing?.title}/></label><label>部門<Req/><span className="muted tiny">公共資源（不屬於某個部門、大家都要看）選 K區；各部門視角都看得到 K區資料。</span><select name="department_id" defaultValue={editing?.department_id??profile.department_id??(profile.role==="director"?"dept_k":"dept_1")}>{Object.entries(deptLabels).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label><label>內容摘要／純文字<textarea name="content" rows={4} defaultValue={editing?.content??""}/></label><SourceFields editing={editing}/><SignaturePicker employees={employees} initialIds={(editing?(signatures[signerKey(editing)]??[]):[]).map(x=>x.profile_id).filter((x):x is string=>!!x)}/><AttachmentGroupsFields editing={editing}/><label className="tags-field">標籤（以逗號分隔）<input name="tags" defaultValue={editing?.tags?.join(", ")}/></label><AnnouncementDateField label="開始日期" name="start_date" editing={editing} defaultMode="date"/><AnnouncementDateField label="結束日期" name="end_date" editing={editing} defaultMode="none"/><label>會議日期（會議紀錄適用）<input name="meeting_date" type="date" defaultValue={editing?.meeting_date??""}/></label><AnnouncementExtraFields editing={editing}/><label>狀態<Req/><select name="status" defaultValue={editing?.status??"ongoing"}><option value="ongoing">進行中</option><option value="upcoming">尚未開始</option><option value="expired">已過期</option></select><span className="muted tiny">公告會議型的狀態會依開始／結束日期自動判斷：開始日到今天（含）是進行中，結束日到今天（含）是已過期，沒設定開始日（無／待確認）是尚未開始。手動選的狀態會被日期覆蓋。</span></label><label className="check-label"><input type="checkbox" name="is_pinned" defaultChecked={editing?.is_pinned}/> 置頂</label><div className="modal-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>setShowSupervisorForm(false)}>取消</button><button className="primary" disabled={busy}>{busy?"儲存中…上傳檔案請稍候，不要重複點":"儲存"}</button></div></form></div>}
+    {showForm&&activeModule&&<div className="modal-backdrop"><form className="modal" onSubmit={saveContent}><div className="modal-head"><h2>{editing?"編輯內容":"新增內容"}</h2><button type="button" className="icon-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>標題<Req/><input name="title" required defaultValue={editing?.title}/></label>{editing&&<label>移到哪個區域（拖不準時在這裡選，儲存後就移過去）<select name="move_to_module" defaultValue={editing.module}>{systemModules.filter(m=>m.is_enabled&&m.module_key!=="directory"&&permissionFor(m.module_key).can_update).map(m=><option key={m.id} value={m.module_key}>{menuItems.find(x=>x.module_id===m.id)?.label??m.title}{m.module_key===editing.module?"（目前在這裡）":""}</option>)}{isManager&&menuItems.filter(x=>!x.module_id&&!builtinRoutes[x.route_key]).map(x=><option key={x.id} value={"group:"+x.id}>{x.label}（群組標題，選了會變成放內容的區域）</option>)}</select></label>}<label>部門<Req/><span className="muted tiny">公共資源（不屬於某個部門、大家都要看）選 K區；各部門視角都看得到 K區資料。</span><select name="department_id" defaultValue={editing?.department_id??profile.department_id??(profile.role==="director"?"dept_k":"dept_1")}>{(isManager?Object.entries(deptLabels):Object.entries(deptLabels).filter(([v])=>v===profile.department_id)).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>{(activeModule==="onboarding"||activePageConfig.layout==="steps")&&<><label>步驟排序（數字越小越上面，編號 01、02…系統自動產生）<input name="sort_order" type="number" min="1" step="1" defaultValue={editing?.sort_order??1}/></label><label>放在哪個步驟底下（父層／子層）<select name="parent_step_id" defaultValue={editing?getParentStepId(editing)??"":""}><option value="">最上層（不放在任何步驟底下）</option>{buildStepTree(rows.filter(r=>r.module===activeModule)).filter(n=>n.item.id!==editing?.id&&!(editing&&stepDescendantIds(rows,editing.id).has(n.item.id))).map(n=><option key={n.item.id} value={n.item.id}>{"　".repeat(n.depth)}{n.number} {n.item.title}</option>)}</select><span className="muted tiny">選了就會變成那一步驟的子步驟，左邊步驟導覽會縮排顯示，編號像 01.1、01.2。</span></label></>}{activeModule==="sop"&&<><label>版本號<input name="version" placeholder="例如：v1.0" defaultValue={editing?.version??""}/></label><label>生效日期<input name="effective_date" type="date" defaultValue={editing?.effective_date??""}/></label><label>適用階段<input name="stage" placeholder="例如：成交 30 天內／網訊工單" defaultValue={editing?.stage??""}/></label></>}<SectionOrderFields key={(editing?.id??"new")+activeModule} editing={editing} announcement={activeIsAnnouncement}>{{
+text:<label>內容摘要／純文字<textarea name="content" rows={4} defaultValue={editing?.content??""}/></label>,
+blocks:activeIsAnnouncement?null:<BlockEditor initialValue={editing?.blocks??[]}/>,
+webpages:activeIsAnnouncement?<CollapsibleField title="匯入網頁（AI 做好的網頁放這裡）" filled={!!editing&&getWebpages(editing).length>0}><WebpageImportFields editing={editing} hideTitle/></CollapsibleField>:<WebpageImportFields editing={editing}/>,
+videos:activeIsAnnouncement?<CollapsibleField title="影片連結" filled={normalizeVideoLinks(editing?.video_links).length>0}><VideoLinksFields editing={editing} hideTitle/></CollapsibleField>:<VideoLinksFields editing={editing}/>,
+attachments:<AttachmentGroupsFields editing={editing}/>
+}}</SectionOrderFields>{activeIsAnnouncement&&<><SourceFields editing={editing}/><SignaturePicker employees={employees} initialIds={(editing?(signatures[signerKey(editing)]??[]):[]).map(x=>x.profile_id).filter((x):x is string=>!!x)}/></>}{activeFields.map(field=><label key={field.id}>{field.label}{field.is_required?<Req/>:null}{field.field_type==="textarea"?<textarea name={"custom_"+field.field_key} rows={3} required={field.is_required} defaultValue={String(editing?.custom_data?.[field.field_key]??"")}/>:field.field_type==="select"?<select name={"custom_"+field.field_key} required={field.is_required} defaultValue={String(editing?.custom_data?.[field.field_key]??"")}><option value="">請選擇</option>{field.options.map(option=><option key={option} value={option}>{option}</option>)}</select>:field.field_type==="checkbox"?<input name={"custom_"+field.field_key} type="checkbox" required={field.is_required} defaultChecked={Boolean(editing?.custom_data?.[field.field_key])}/>:<input name={"custom_"+field.field_key} type={field.field_type==="number"?"number":field.field_type==="date"?"date":field.field_type==="url"?"url":"text"} required={field.is_required} defaultValue={String(editing?.custom_data?.[field.field_key]??"")}/>}</label>)}{activeIsAnnouncement?<><label className="tags-field">標籤（以逗號分隔）<input name="tags" defaultValue={editing?.tags?.join(", ")}/></label><AnnouncementDateField label="開始日期" name="start_date" editing={editing} defaultMode="date"/><AnnouncementDateField label="結束日期" name="end_date" editing={editing} defaultMode="none"/><label>會議日期（會議紀錄適用）<input name="meeting_date" type="date" defaultValue={editing?.meeting_date??""}/></label><AnnouncementExtraFields editing={editing}/></>:<><label>連結網址（貼 Google 試算表／表單或任何網址；沒有就留空）<input name="reference_url" type="url" placeholder="https://…" defaultValue={editing?.reference_url??""}/></label><label className="tags-field">標籤（以逗號分隔）<input name="tags" defaultValue={editing?.tags?.join(", ")}/></label></>}<label>狀態<Req/><select name="status" defaultValue={editing?.status??"ongoing"}><option value="ongoing">進行中</option><option value="upcoming">尚未開始</option><option value="expired">已過期</option></select>{activeIsAnnouncement&&<span className="muted tiny">公告會議型的狀態會依開始／結束日期自動判斷：開始日到今天（含）是進行中，結束日到今天（含）是已過期，沒設定開始日（無／待確認）是尚未開始。手動選的狀態會被日期覆蓋。</span>}</label><label className="check-label"><input type="checkbox" name="is_pinned" defaultChecked={editing?.is_pinned}/> 置頂</label><div className="modal-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>setShowForm(false)}>取消</button><button className="primary" disabled={busy}>{busy?"儲存中…上傳檔案請稍候，不要重複點":"儲存"}</button></div></form></div>}
+    {showSupervisorForm&&tab==="supervisor"&&<div className="modal-backdrop"><form className="modal" onSubmit={saveSupervisor}><div className="modal-head"><h2>{editing?"編輯主管公告":"新增主管公告"}</h2><button type="button" className="icon-btn" onClick={()=>setShowSupervisorForm(false)}><X/></button></div><label>標題<Req/><input name="title" required defaultValue={editing?.title}/></label><label>部門<Req/><span className="muted tiny">公共資源（不屬於某個部門、大家都要看）選 K區；各部門視角都看得到 K區資料。</span><select name="department_id" defaultValue={editing?.department_id??profile.department_id??(profile.role==="director"?"dept_k":"dept_1")}>{Object.entries(deptLabels).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label><SectionOrderFields key={(editing?.id??"new")+"supervisor"} editing={editing} announcement>{{
+text:<label>內容摘要／純文字<textarea name="content" rows={4} defaultValue={editing?.content??""}/></label>,
+blocks:null,
+webpages:<CollapsibleField title="匯入網頁（AI 做好的網頁放這裡）" filled={!!editing&&getWebpages(editing).length>0}><WebpageImportFields editing={editing} hideTitle/></CollapsibleField>,
+videos:<CollapsibleField title="影片連結" filled={normalizeVideoLinks(editing?.video_links).length>0}><VideoLinksFields editing={editing} hideTitle/></CollapsibleField>,
+attachments:<AttachmentGroupsFields editing={editing}/>
+}}</SectionOrderFields><SourceFields editing={editing}/><SignaturePicker employees={employees} initialIds={(editing?(signatures[signerKey(editing)]??[]):[]).map(x=>x.profile_id).filter((x):x is string=>!!x)}/><label className="tags-field">標籤（以逗號分隔）<input name="tags" defaultValue={editing?.tags?.join(", ")}/></label><AnnouncementDateField label="開始日期" name="start_date" editing={editing} defaultMode="date"/><AnnouncementDateField label="結束日期" name="end_date" editing={editing} defaultMode="none"/><label>會議日期（會議紀錄適用）<input name="meeting_date" type="date" defaultValue={editing?.meeting_date??""}/></label><AnnouncementExtraFields editing={editing}/><label>狀態<Req/><select name="status" defaultValue={editing?.status??"ongoing"}><option value="ongoing">進行中</option><option value="upcoming">尚未開始</option><option value="expired">已過期</option></select><span className="muted tiny">公告會議型的狀態會依開始／結束日期自動判斷：開始日到今天（含）是進行中，結束日到今天（含）是已過期，沒設定開始日（無／待確認）是尚未開始。手動選的狀態會被日期覆蓋。</span></label><label className="check-label"><input type="checkbox" name="is_pinned" defaultChecked={editing?.is_pinned}/> 置頂</label><div className="modal-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>setShowSupervisorForm(false)}>取消</button><button className="primary" disabled={busy}>{busy?"儲存中…上傳檔案請稍候，不要重複點":"儲存"}</button></div></form></div>}
     {deleteModuleTarget&&<div className="modal-backdrop"><div className="modal"><div className="modal-head"><h2>真的刪除「{deleteModuleTarget.module.title}」？</h2><button type="button" className="icon-btn" onClick={()=>setDeleteModuleTarget(null)}><X/></button></div><p className="muted">這是永久刪除，刪了就救不回來。會一併刪除：裡面 {deleteModuleTarget.contentCount} 筆內容、{deleteModuleTarget.fieldCount} 個自訂欄位、這個區域的權限設定、左邊 {deleteModuleTarget.menuCount} 個入口{deleteModuleTarget.childMenuCount?`和它底下 ${deleteModuleTarget.childMenuCount} 個支線入口`:""}。刪除紀錄會留在「操作紀錄」裡。如果只是暫時不想看到，取消後在「調整區域」取消勾選「顯示在左邊」隱藏就好。</p><label>請輸入區域名稱「{deleteModuleTarget.module.title}」確認刪除<Req/><input value={deleteModuleConfirmName} onChange={e=>setDeleteModuleConfirmName(e.target.value)} placeholder={deleteModuleTarget.module.title}/></label><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setDeleteModuleTarget(null)}>取消</button><button type="button" className="primary danger-btn" disabled={busy||deleteModuleConfirmName.trim()!==deleteModuleTarget.module.title} onClick={confirmDeleteModule}>永久刪除</button></div></div></div>}
     {accountForm&&<div className="modal-backdrop"><form className="modal" onSubmit={createAccount}><div className="modal-head"><h2>建立同仁帳號</h2><button type="button" className="icon-btn" onClick={()=>setAccountForm(false)}><X/></button></div><label>登入帳號（英文字母與數字）<Req/><input name="username" pattern="[A-Za-z0-9]+" autoComplete="off" required/></label><label>初始密碼（至少 6 碼）<Req/><input name="password" type="password" minLength={6} required/></label><label>中文姓名<Req/><input name="chinese_name" required/></label><label>英文姓名<Req/><input name="english_name" required/></label><label>職務<Req/><select name="role" value={accountRole} onChange={e=>setAccountRole(e.target.value)}><option value="business">業務</option><option value="sdr">SDR</option><option value="manager">經理</option><option value="director">處長</option></select></label>{accountRole==="director"?<label>部門<input value="業務處（處長不隸屬單一部門）" disabled readOnly/></label>:<label>部門<Req/><span className="muted tiny">公共資源（不屬於某個部門、大家都要看）選 K區；各部門視角都看得到 K區資料。</span><select name="department_id"><option value="dept_1">業務一部</option><option value="dept_2">業務二部</option><option value="dept_6">業務六部</option></select></label>}{accountError&&<p className="notice">{accountError}</p>}<div className="modal-actions"><button type="button" className="ghost" onClick={()=>setAccountForm(false)}>取消</button><button className="primary" disabled={busy}>{busy?"建立中…請稍候":"建立帳號"}</button></div></form></div>}
     {editingAccount&&<div className="modal-backdrop"><form className="modal" onSubmit={submitEditAccount}><div className="modal-head"><h2>編輯帳號</h2><button type="button" className="icon-btn" onClick={()=>setEditingAccount(null)}><X/></button></div><label>登入帳號（英文字母與數字）<Req/><input name="username" pattern="[A-Za-z0-9]+" defaultValue={editingAccount.username} required/></label><label>中文姓名<Req/><input name="chinese_name" defaultValue={editingAccount.chinese_name} required/></label><label>英文姓名<Req/><input name="english_name" defaultValue={editingAccount.english_name} required/></label><label>職務<Req/><select name="role" defaultValue={editingAccount.role}><option value="business">業務</option><option value="sdr">SDR</option><option value="manager">經理</option><option value="director">處長</option></select></label><label>部門<Req/><span className="muted tiny">公共資源（不屬於某個部門、大家都要看）選 K區；各部門視角都看得到 K區資料。</span><select name="department_id" defaultValue={editingAccount.department_id??"dept_1"}><option value="dept_1">業務一部</option><option value="dept_2">業務二部</option><option value="dept_6">業務六部</option></select></label><p className="muted tiny">處長帳號會自動設定為不隸屬單一部門。</p><div className="modal-actions"><button type="button" className="ghost" onClick={()=>setEditingAccount(null)}>取消</button><button className="primary" disabled={busy}>儲存</button></div></form></div>}
@@ -1220,14 +1317,118 @@ function AttachmentItem({file,onOpen}:{file:Attachment;onOpen:(file:Attachment)=
   return <div className="attachment-card"><div className="attachment-thumb-placeholder"><AttachmentKindIcon file={file} size={24}/></div><div className="attachment-meta"><strong title={file.name}>{file.name}</strong><span>{attachmentKindLabel[kind]} · {formatFileSize(file.size)} · 瀏覽器不能直接預覽，點下面下載開啟</span></div><button type="button" className="ghost attachment-open" onClick={()=>onOpen(file)}><Download size={14}/>下載／開啟</button></div>;
 }
 
-function OnboardingView({items,canEdit,canDelete,onEdit,onDelete,bookmarkedIds,onToggleBookmark,onOpenAttachment,fieldLabels={},signatures={},profileId,onSign,dragPropsFor}:{items:Content[];canEdit:(item:Content)=>boolean;canDelete:(item:Content)=>boolean;onEdit:(item:Content)=>void;onDelete:(item:Content)=>void;bookmarkedIds:string[];onToggleBookmark:(item:Content)=>void;onOpenAttachment:(file:Attachment)=>void;fieldLabels?:Record<string,string>;signatures?:Record<string,Signer[]>;profileId?:string;onSign?:(item:Content)=>void;dragPropsFor?:(item:Content)=>Record<string,unknown>}){
-  const ordered=[...items].sort((a,b)=>(a.sort_order??0)-(b.sort_order??0));
+
+// 編輯表單五大區塊：按住區塊上方把手拖曳（或按上下箭頭）調整呈現順序，儲存後照這個順序呈現。
+// 公告會議型沒有內容積木，該區塊不顯示、順序位置保留。
+function SectionOrderFields({editing,announcement,children}:{editing:Content|null;announcement?:boolean;children:Record<SectionKey,ReactNode>}){
+  const [order,setOrder]=useState<SectionKey[]>(()=>editing?getSectionOrder(editing):[...defaultSectionOrder]);
+  const [dragKey,setDragKey]=useState<SectionKey|null>(null);
+  const [armedKey,setArmedKey]=useState<SectionKey|null>(null);
+  const [overKey,setOverKey]=useState<SectionKey|null>(null);
+  const visible=order.filter(k=>!(announcement&&k==="blocks"));
+  const move=(key:SectionKey,dir:number)=>{
+    const vis=[...visible];const i=vis.indexOf(key);const t=i+dir;
+    if(i<0||t<0||t>=vis.length)return;
+    [vis[i],vis[t]]=[vis[t],vis[i]];
+    setOrder(prev=>{const rest=prev.filter(k=>!vis.includes(k));const next=[...vis];rest.forEach(k=>next.splice(Math.min(prev.indexOf(k),next.length),0,k));return normalizeSectionOrder(next);});
+  };
+  const dropOn=(target:SectionKey,after:boolean)=>{
+    if(!dragKey||dragKey===target)return;
+    const vis=visible.filter(k=>k!==dragKey);
+    const at=vis.indexOf(target)+(after?1:0);
+    vis.splice(at,0,dragKey);
+    setOrder(prev=>{const rest=prev.filter(k=>!vis.includes(k));const next=[...vis];rest.forEach(k=>next.splice(Math.min(prev.indexOf(k),next.length),0,k));return normalizeSectionOrder(next);});
+  };
+  return <div className="section-order-fields">
+    <input type="hidden" name="section_order" value={JSON.stringify(order)}/>
+    <p className="muted tiny section-order-hint">下面五個區塊（公告會議型四個）呈現順序跟這裡一樣：按住區塊上方的「拖曳」把手上下拖，或按 ↑ ↓，就能調整打開內容時先看到哪一塊。</p>
+    {visible.map((key,idx)=><div key={key} className={"section-order-block"+(dragKey===key?" dragging":"")+(overKey===key&&dragKey&&dragKey!==key?" drag-over":"")}
+      draggable={armedKey===key}
+      onDragStart={e=>{setDragKey(key);e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",key);}catch{}}}
+      onDragEnd={()=>{setDragKey(null);setArmedKey(null);setOverKey(null);}}
+      onDragOver={e=>{if(dragKey&&dragKey!==key){e.preventDefault();e.dataTransfer.dropEffect="move";setOverKey(key);}}}
+      onDragLeave={()=>setOverKey(prev=>prev===key?null:prev)}
+      onDrop={e=>{e.preventDefault();const rect=(e.currentTarget as HTMLElement).getBoundingClientRect();dropOn(key,e.clientY-rect.top>rect.height/2);setDragKey(null);setArmedKey(null);setOverKey(null);}}>
+      <div className="section-order-bar">
+        <button type="button" className="section-drag-handle" title="按住拖曳調整這個區塊的呈現順序" aria-label={`拖曳調整${sectionLabels[key]}順序`}
+          onMouseDown={()=>setArmedKey(key)} onMouseUp={()=>setArmedKey(null)} onTouchStart={()=>setArmedKey(key)}>⠿ 拖曳</button>
+        <strong>{idx+1}. {sectionLabels[key]}</strong>
+        <span className="section-order-arrows">
+          <button type="button" className="ghost" disabled={idx===0} onClick={()=>move(key,-1)} aria-label={`${sectionLabels[key]}往上移`}>↑</button>
+          <button type="button" className="ghost" disabled={idx===visible.length-1} onClick={()=>move(key,1)} aria-label={`${sectionLabels[key]}往下移`}>↓</button>
+        </span>
+      </div>
+      {children[key]}
+    </div>)}
+  </div>;
+}
+
+// 內容呈現五大區塊，依編輯者設定的順序顯示（沒設定就是預設順序，與編輯表單一致）。
+function ContentSections({item,onOpenAttachment,variant}:{item:Content;onOpenAttachment:(file:Attachment)=>void;variant:"reading"|"step"}){
+  const order=getSectionOrder(item);
+  const announcement=isAnnouncementLike(item);
+  const nodes:Record<SectionKey,ReactNode>={
+    text:item.content?(variant==="reading"?<div className="reading-content">{item.content}</div>:<p className="content-preview">{item.content}</p>):null,
+    blocks:!announcement&&item.blocks&&item.blocks.length>0?<div className={variant==="reading"?"block-preview reading-blocks":""}>{item.blocks.map(block=><section className={"block-preview-item "+block.type} key={block.id}>{block.title&&<strong>{block.title}</strong>}<p>{block.content}</p></section>)}</div>:null,
+    webpages:getWebpages(item).length>0?<>{getWebpages(item).map((wp,i)=><WebpageViewer key={i} webpage={wp} index={i} title={item.title} itemId={item.module==="supervisor"?undefined:item.id}/>)}</>:null,
+    videos:normalizeVideoLinks(item.video_links).length>0?<VideoLinksView links={item.video_links}/>:null,
+    attachments:(item.attachments??[]).length>0?(variant==="reading"
+      ?<div className="reading-attach"><h3>附件</h3><div className="attachment-list">{(item.attachments??[]).map(file=><AttachmentItem key={file.path} file={file} onOpen={onOpenAttachment}/>)}</div></div>
+      :<>{(item.attachments??[]).map(file=><AttachmentItem key={file.path} file={file} onOpen={onOpenAttachment}/>)}</>):null,
+  };
+  return <>{order.map(key=>nodes[key]?<div key={key} className="content-section">{nodes[key]}</div>:null)}</>;
+}
+
+function OnboardingView({items,canEdit,canDelete,onEdit,onDelete,bookmarkedIds,onToggleBookmark,onOpenAttachment,fieldLabels={},signatures={},profileId,onSign,dragPropsFor,onStepDrop}:{items:Content[];canEdit:(item:Content)=>boolean;canDelete:(item:Content)=>boolean;onEdit:(item:Content)=>void;onDelete:(item:Content)=>void;bookmarkedIds:string[];onToggleBookmark:(item:Content)=>void;onOpenAttachment:(file:Attachment)=>void;fieldLabels?:Record<string,string>;signatures?:Record<string,Signer[]>;profileId?:string;onSign?:(item:Content)=>void;dragPropsFor?:(item:Content)=>Record<string,unknown>;onStepDrop?:(dragged:Content,target:Content|null,mode:"before"|"after"|"inside"|"root")=>void}){
+  const tree=buildStepTree(items);
+  const ordered=tree.map(n=>n.item);
   const [selectedId,setSelectedId]=useState<string|null>(ordered[0]?.id??null);
-  useEffect(()=>{if(!ordered.some(item=>item.id===selectedId))setSelectedId(ordered[0]?.id??null);},[items,selectedId]);
+  const [collapsed,setCollapsed]=useState<Record<string,boolean>>({});
+  const [dragStepId,setDragStepId]=useState<string|null>(null);
+  const [dropHint,setDropHint]=useState<{id:string;mode:"before"|"after"|"inside"}|null>(null);
+  const [rootHint,setRootHint]=useState(false);
+  useEffect(()=>{if(!ordered.some(item=>item.id===selectedId))setSelectedId(ordered[0]?.id??null);},[items,selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
   const firstStepRef=useRef(true);useEffect(()=>{if(firstStepRef.current){firstStepRef.current=false;return;}scrollPageToTop();},[selectedId]);
   const selected=ordered.find(item=>item.id===selectedId)??ordered[0];
+  // 選到的步驟若在收合的父層底下，自動展開它的父層們
+  useEffect(()=>{if(!selected)return;const byId=new Map(items.map(x=>[x.id,x]));let pid=getParentStepId(selected);const open:Record<string,boolean>={};let guard=0;while(pid&&byId.has(pid)&&guard++<50){open[pid]=false;pid=getParentStepId(byId.get(pid)!);}if(Object.keys(open).length)setCollapsed(prev=>({...prev,...open}));},[selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
   if(!selected)return <div className="empty"><BookOpen size={26}/><strong>尚無步驟內容</strong><span>新增第一個步驟後，這裡就會顯示內容。</span></div>;
-  return <div className="onboarding-layout"><aside className="step-nav"><div className="step-nav-title">步驟導覽 <span>{ordered.length} 個</span></div>{ordered.map((item,index)=><button key={item.id} className={selected.id===item.id?"step-nav-item active":"step-nav-item"} onClick={()=>setSelectedId(item.id)} {...(dragPropsFor?dragPropsFor(item):{})}><span className="step-number">{String(index+1).padStart(2,"0")}</span><span>{item.title}</span></button>)}</aside><article className="step-detail"><div className="content-meta"><span className="dept-tag">{deptLabels[selected.department_id]}</span><span className={effectiveStatus(selected)==="ongoing"?"status active":"status"}>{statusLabel(effectiveStatus(selected))}</span><span className="muted">步驟 {String(ordered.indexOf(selected)+1).padStart(2,"0")}／{ordered.length}</span></div><h2>{selected.title}</h2>{selected.summary&&<p className="summary">{selected.summary}</p>}{getWebpages(selected).map((wp,i)=><WebpageViewer key={i} webpage={wp} index={i} title={selected.title} itemId={selected.id}/>)}<VideoLinksView links={selected.video_links}/>{selected.content&&<p className="content-preview">{selected.content}</p>}{selected.custom_data&&Object.entries(selected.custom_data).filter(([k])=>!k.startsWith("__")).length>0&&<div className="custom-data-preview">{Object.entries(selected.custom_data).filter(([k])=>!k.startsWith("__")).map(([key,value])=><p key={key}><strong>{fieldLabels[`${selected.module}:${key}`]??key}：</strong>{formatCustomValue(value)}</p>)}</div>}{isAnnouncementLike(selected)&&(sourceLabel(selected)||(selected.source_screenshots??[]).length>0)&&<div className="reading-source"><h3>公告來源</h3>{sourceLabel(selected)&&<p><span className="source-tag">來源：{sourceLabel(selected)}</span></p>}{(selected.source_screenshots??[]).map(file=><SourceScreenshotView key={file.path} file={file} onOpen={onOpenAttachment}/>)}</div>}{!isAnnouncementLike(selected)&&selected.blocks?.map(block=><section className={"block-preview-item "+block.type} key={block.id}>{block.title&&<strong>{block.title}</strong>}<p>{block.content}</p></section>)}{selected.reference_url&&<p><a className="reference-link" href={selected.reference_url} target="_blank" rel="noreferrer">開啟外部參考資料（新分頁）</a></p>}{(selected.attachments??[]).map(file=><AttachmentItem key={file.path} file={file} onOpen={onOpenAttachment}/>)}<div className="tag-row">{(selected.tags??[]).map(tag=><span key={tag}>#{tag}</span>)}</div>{isAnnouncementLike(selected)&&(signatures[signerKey(selected)]??[]).length>0&&<SignaturePanel signers={signatures[signerKey(selected)]} profileId={profileId} onSign={onSign?()=>onSign(selected):undefined} detailed/>}<div className="step-detail-actions"><button className="bookmark-action" onClick={()=>onToggleBookmark(selected)}><Bookmark size={14} fill={bookmarkedIds.includes(selected.id)?"currentColor":"none"}/>{bookmarkedIds.includes(selected.id)?"已收藏":"加入收藏"}</button>{canEdit(selected)&&<button onClick={()=>onEdit(selected)}>編輯步驟</button>}{canDelete(selected)&&<button className="danger-text" onClick={()=>onDelete(selected)}>刪除步驟</button>}</div><div className="step-pagination"><button className="ghost" disabled={ordered.indexOf(selected)===0} onClick={()=>setSelectedId(ordered[Math.max(0,ordered.indexOf(selected)-1)].id)}>上一步</button><button className="primary" disabled={ordered.indexOf(selected)===ordered.length-1} onClick={()=>setSelectedId(ordered[Math.min(ordered.length-1,ordered.indexOf(selected)+1)].id)}>下一步</button></div></article></div>;
+  const selectedNode=tree.find(n=>n.item.id===selected.id);
+  const selectedIndex=ordered.indexOf(selected);
+  const hiddenIds=new Set<string>();
+  tree.forEach(n=>{if(n.parentId&&(collapsed[n.parentId]||hiddenIds.has(n.parentId)))hiddenIds.add(n.item.id);});
+  const visibleNodes=tree.filter(n=>!hiddenIds.has(n.item.id));
+  const dropModeFor=(e:React.DragEvent):"before"|"after"|"inside"=>{const rect=(e.currentTarget as HTMLElement).getBoundingClientRect();const ratio=rect.height?(e.clientY-rect.top)/rect.height:0.5;return ratio<0.28?"before":ratio>0.72?"after":"inside";};
+  return <div className="onboarding-layout"><aside className="step-nav"><div className="step-nav-title">步驟導覽 <span>{ordered.length} 個</span></div>
+    {visibleNodes.map(node=>{const item=node.item;const hint=dropHint?.id===item.id?dropHint.mode:null;return <div key={item.id} className={"step-nav-row"+(hint?` drop-${hint}`:"")} style={{marginLeft:node.depth*18}}
+      onDragOver={e=>{if(dragStepId&&dragStepId!==item.id&&onStepDrop){e.preventDefault();e.dataTransfer.dropEffect="move";setDropHint({id:item.id,mode:dropModeFor(e)});}}}
+      onDragLeave={()=>setDropHint(prev=>prev?.id===item.id?null:prev)}
+      onDrop={e=>{e.preventDefault();const dragged=items.find(x=>x.id===dragStepId);const mode=dropHint?.id===item.id?dropHint.mode:dropModeFor(e);setDropHint(null);setDragStepId(null);if(dragged&&onStepDrop)onStepDrop(dragged,item,mode);}}>
+      {node.hasChildren
+        ?<button type="button" className="step-toggle" title={collapsed[item.id]?"展開子步驟":"收合子步驟"} aria-label={collapsed[item.id]?"展開子步驟":"收合子步驟"} onClick={()=>setCollapsed(prev=>({...prev,[item.id]:!prev[item.id]}))}>{collapsed[item.id]?<ChevronRight size={15}/>:<ChevronDown size={15}/>}</button>
+        :<span className="step-toggle-spacer"/>}
+      <button type="button" className={selected.id===item.id?"step-nav-item active":"step-nav-item"} onClick={()=>setSelectedId(item.id)}
+        {...(dragPropsFor?dragPropsFor(item):{})}
+        onDragStart={e=>{setDragStepId(item.id);const dp=dragPropsFor?dragPropsFor(item):{};const fn=dp.onDragStart as ((ev:React.DragEvent)=>void)|undefined;if(fn)fn(e);else{e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",item.id);}catch{}}}}
+        onDragEnd={e=>{setDragStepId(null);setDropHint(null);setRootHint(false);const dp=dragPropsFor?dragPropsFor(item):{};const fn=dp.onDragEnd as ((ev:React.DragEvent)=>void)|undefined;if(fn)fn(e);}}
+        title={canEdit(item)?"按住拖曳：拖到另一步驟中間放開變成它的子步驟，拖到上／下邊緣調整順序，拖到左邊其他區域移動內容":""}>
+        <span className="step-number">{node.number}</span><span>{item.title}</span>
+      </button>
+    </div>;})}
+    {dragStepId&&onStepDrop&&<div className={"step-root-drop"+(rootHint?" drag-over":"")}
+      onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect="move";setRootHint(true);}}
+      onDragLeave={()=>setRootHint(false)}
+      onDrop={e=>{e.preventDefault();const dragged=items.find(x=>x.id===dragStepId);setRootHint(false);setDragStepId(null);if(dragged)onStepDrop(dragged,null,"root");}}>拖到這裡放開，拉回最上層</div>}
+    {canEdit(selected)&&<p className="muted tiny step-nav-hint">步驟可分父層／子層：編輯步驟選「放在哪個步驟底下」，或按住步驟拖到另一步驟中間放開。</p>}
+    </aside><article className="step-detail"><div className="content-meta"><span className="dept-tag">{deptLabels[selected.department_id]}</span><span className={effectiveStatus(selected)==="ongoing"?"status active":"status"}>{statusLabel(effectiveStatus(selected))}</span><span className="muted">步驟 {selectedNode?.number??String(selectedIndex+1).padStart(2,"0")}／{ordered.length}</span></div><h2>{selected.title}</h2>{selected.summary&&<p className="summary">{selected.summary}</p>}
+    <ContentSections item={selected} onOpenAttachment={onOpenAttachment} variant="step"/>
+    {selected.custom_data&&Object.entries(selected.custom_data).filter(([k])=>!k.startsWith("__")).length>0&&<div className="custom-data-preview">{Object.entries(selected.custom_data).filter(([k])=>!k.startsWith("__")).map(([key,value])=><p key={key}><strong>{fieldLabels[`${selected.module}:${key}`]??key}：</strong>{formatCustomValue(value)}</p>)}</div>}
+    {isAnnouncementLike(selected)&&(sourceLabel(selected)||(selected.source_screenshots??[]).length>0)&&<div className="reading-source"><h3>公告來源</h3>{sourceLabel(selected)&&<p><span className="source-tag">來源：{sourceLabel(selected)}</span></p>}{(selected.source_screenshots??[]).map(file=><SourceScreenshotView key={file.path} file={file} onOpen={onOpenAttachment}/>)}</div>}
+    {selected.reference_url&&<p><a className="reference-link" href={selected.reference_url} target="_blank" rel="noreferrer">開啟外部參考資料（新分頁）</a></p>}
+    <div className="tag-row">{(selected.tags??[]).map(tag=><span key={tag}>#{tag}</span>)}</div>
+    {isAnnouncementLike(selected)&&(signatures[signerKey(selected)]??[]).length>0&&<SignaturePanel signers={signatures[signerKey(selected)]} profileId={profileId} onSign={onSign?()=>onSign(selected):undefined} detailed/>}
+    <div className="step-detail-actions"><button className="bookmark-action" onClick={()=>onToggleBookmark(selected)}><Bookmark size={14} fill={bookmarkedIds.includes(selected.id)?"currentColor":"none"}/>{bookmarkedIds.includes(selected.id)?"已收藏":"加入收藏"}</button>{canEdit(selected)&&<button onClick={()=>onEdit(selected)}>編輯步驟</button>}{canDelete(selected)&&<button className="danger-text" onClick={()=>onDelete(selected)}>刪除步驟</button>}</div>
+    <div className="step-pagination"><button className="ghost" disabled={selectedIndex===0} onClick={()=>setSelectedId(ordered[Math.max(0,selectedIndex-1)].id)}>上一步</button><button className="primary" disabled={selectedIndex===ordered.length-1} onClick={()=>setSelectedId(ordered[Math.min(ordered.length-1,selectedIndex+1)].id)}>下一步</button></div></article></div>;
 }
 
 

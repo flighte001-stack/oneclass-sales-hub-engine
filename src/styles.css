@@ -357,3 +357,29 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .version-update-pill{position:fixed;right:18px;bottom:18px;z-index:60;display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border:1px solid var(--accent);border-radius:999px;background:var(--surface);color:var(--accent);font-size:.8125rem;font-weight:700;box-shadow:0 12px 34px #0008;cursor:pointer}
 .version-update-pill:hover{filter:brightness(1.15)}
 @media(max-width:640px){.version-update-notice{flex-direction:column;align-items:stretch}.version-update-actions{justify-content:flex-end}}
+
+/* 步驟父層/子層與內容區塊拖曳排序（2026-12-28） */
+.step-nav-row{display:flex;align-items:stretch;gap:2px;border-radius:9px;position:relative}
+.step-nav-row .step-nav-item{flex:1;min-width:0}
+.step-toggle{flex:0 0 22px;display:grid;place-items:center;border:0;background:transparent;color:var(--muted);border-radius:7px;cursor:pointer;padding:0}
+.step-toggle:hover{background:var(--surface2);color:var(--accent)}
+.step-toggle-spacer{flex:0 0 22px}
+.step-number{flex:0 0 auto;min-width:30px;width:auto;padding:0 6px}
+.step-nav-row.drop-before{box-shadow:inset 0 3px 0 var(--accent)}
+.step-nav-row.drop-after{box-shadow:inset 0 -3px 0 var(--accent)}
+.step-nav-row.drop-inside{outline:2px solid var(--accent);outline-offset:-2px;background:var(--surface2)}
+.step-root-drop{margin-top:10px;padding:12px;border:1.5px dashed var(--border);border-radius:10px;text-align:center;color:var(--muted);font-size:.75rem}
+.step-root-drop.drag-over{border-color:var(--accent);color:var(--accent);background:var(--surface2)}
+.step-nav-hint{padding:10px 7px 2px;line-height:1.6}
+.section-order-fields{display:grid;gap:12px}
+.section-order-hint{margin:0;line-height:1.6}
+.section-order-block{border:1px solid var(--border);border-radius:12px;padding:10px 12px 12px;background:var(--surface);display:grid;gap:10px}
+.section-order-block.dragging{opacity:.45}
+.section-order-block.drag-over{outline:2px solid var(--accent);outline-offset:-2px}
+.section-order-bar{display:flex;align-items:center;gap:10px}
+.section-order-bar strong{font-size:.8rem;flex:1}
+.section-drag-handle{border:1px solid var(--border);background:var(--surface2);color:var(--muted);border-radius:8px;padding:6px 10px;cursor:grab;font:inherit;font-size:.75rem;touch-action:none}
+.section-drag-handle:active{cursor:grabbing;color:var(--accent)}
+.section-order-arrows{display:flex;gap:4px}
+.section-order-arrows .ghost{padding:4px 9px}
+.content-section{display:contents}
