@@ -383,6 +383,10 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .section-drag-handle:active{cursor:grabbing;color:var(--accent)}
 .section-order-arrows{display:flex;gap:4px}
 .section-order-arrows .ghost{padding:4px 9px}
+.section-collapsible>summary{cursor:pointer;list-style-position:outside}
+.section-collapsible>summary::marker{color:var(--muted)}
+.section-collapsible-body{padding-top:10px;display:grid;gap:10px}
+.section-collapsible-body .webpage-import,.section-collapsible-body .video-links-fields,.section-collapsible-body .attachment-groups,.section-collapsible-body .block-editor{border:none;padding:0;background:transparent}
 .content-section{display:contents}
 .field-label{display:grid;gap:7px;font-size:0.6875rem;color:var(--muted)}
 .date-picker{position:relative;display:block;flex:1;min-width:0}
