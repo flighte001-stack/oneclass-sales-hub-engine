@@ -309,3 +309,4 @@
 
 ## 2026-12-31 匯入網頁樣式修復
 - 修 AI 產生的 .html 匯入後變無樣式純文字：原因是匯入內容繼承主站嚴格安全政策，外部 Tailwind CDN、Google Fonts、FontAwesome 與頁內互動程式被擋。改走專用隔離檢視頁（imported-viewer.html）呈現，只有這一頁放行外部 https 樣式/字型/程式，主站政策不變；匯入網頁仍在 sandbox 隔離區執行，讀不到登入狀態、不能跳轉主頁面。「另開分頁」同步走檢視頁。已匯入內容不用重匯。
+- 補上無副檔名檢視頁路徑（/imported-viewer）同一組放行政策：Cloudflare 會把 imported-viewer.html 轉址成無副檔名，沒補的話轉址後又被主站嚴格政策擋下、樣式出不來。主站政策與 sandbox 隔離不變。

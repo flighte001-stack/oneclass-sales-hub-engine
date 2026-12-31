@@ -30,3 +30,11 @@
   X-Frame-Options: SAMEORIGIN
   Content-Security-Policy: default-src https: data: blob:; script-src https: 'unsafe-inline' 'unsafe-eval' data: blob:; style-src https: 'unsafe-inline' data:; img-src https: data: blob:; font-src https: data:; connect-src https: wss: data: blob:; media-src https: data: blob:; frame-src https: data: blob:; worker-src https: data: blob:; object-src https: data: blob:; form-action https:; base-uri https: data: blob:; frame-ancestors 'self'
   Cache-Control: no-cache
+
+# Cloudflare 會把 /imported-viewer.html 轉址成 /imported-viewer，兩個路徑都要同一組政策
+/imported-viewer
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: default-src https: data: blob:; script-src https: 'unsafe-inline' 'unsafe-eval' data: blob:; style-src https: 'unsafe-inline' data:; img-src https: data: blob:; font-src https: data:; connect-src https: wss: data: blob:; media-src https: data: blob:; frame-src https: data: blob:; worker-src https: data: blob:; object-src https: data: blob:; form-action https:; base-uri https: data: blob:; frame-ancestors 'self'
+  Cache-Control: no-cache
