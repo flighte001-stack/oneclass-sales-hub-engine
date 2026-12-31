@@ -1858,19 +1858,47 @@ function WebpageViewer({webpage,title,itemId,index}:{webpage:Webpage;title:strin
   useEffect(()=>{if(externalEmbed||webpage.kind!=="url"||!webpage.url)return;let active=true;setFetchState("loading");supabase.functions.invoke("fetch-webpage",{body:{url:webpage.url,content_id:itemId}}).then(({data,error})=>{if(!active)return;if(!error&&data?.html){setFetchedHtml(data.html);setFetchState("idle");}else setFetchState("failed");}).catch(()=>{if(active)setFetchState("failed");});return()=>{active=false;};},[webpage.kind,webpage.url,itemId]);
   const effectiveHtml=externalEmbed?undefined:webpage.kind==="html"?webpage.html:fetchedHtml??undefined;
   const preparedHtml=useMemo(()=>effectiveHtml?prepareWebpage(effectiveHtml,webpage.url):null,[effectiveHtml,webpage.url]);
-  // Blob URL：iframe 是獨立文件，錨點原生跳轉；sandbox 不給 allow-same-origin，
-  // 匯入網頁在隔離來源執行，讀不到主站登入狀態，也不能跳轉主頁面。
-  const [blobUrl,setBlobUrl]=useState<string|null>(null);
+  // 匯入網頁改走專用隔離檢視頁 /imported-viewer.html（2026-12-31 修樣式消失）：
+  // 直接用 Blob URL 塞進主站畫面會繼承主站嚴格安全政策，AI 產生的 .html 常用的
+  // 外部樣式/程式（Tailwind CDN、Google Fonts、FontAwesome）與頁內互動程式全被
+  // 擋下，變成無樣式純文字。檢視頁在 _headers 有自己一組政策放行外部 https
+  // 樣式/字型/程式，主站政策不變；內容用 postMessage 傳入，檢視頁內再以
+  // Blob URL 加 sandbox（不給 allow-same-origin、不給 allow-top-navigation）
+  // 呈現，讀不到主站登入狀態、不能跳轉主頁面，錨點原生跳轉。
+  const viewerRef=useRef<HTMLIFrameElement>(null);
+  const preparedRef=useRef<string|null>(null);
+  preparedRef.current=preparedHtml;
   useEffect(()=>{
-    if(!preparedHtml){setBlobUrl(null);return;}
-    const url=URL.createObjectURL(new Blob([preparedHtml],{type:"text/html;charset=utf-8"}));
-    setBlobUrl(url);
-    return()=>URL.revokeObjectURL(url);
-  },[preparedHtml]);
+    const onMessage=(event:MessageEvent)=>{
+      if(event.source!==viewerRef.current?.contentWindow)return;
+      if((event.data as any)?.type!=="oneclass-imported-ready")return;
+      const html=preparedRef.current;
+      if(html)viewerRef.current?.contentWindow?.postMessage({type:"oneclass-imported-html",html},"*");
+    };
+    window.addEventListener("message",onMessage);
+    return()=>window.removeEventListener("message",onMessage);
+  },[]);
+  const viewerKey=useMemo(()=>preparedHtml?`${preparedHtml.length}-${preparedHtml.slice(0,64)}-${preparedHtml.slice(-64)}`:null,[preparedHtml]);
   const boxRef=useRef<HTMLDivElement>(null);
   const openNewTab=()=>{
     if(externalEmbed&&webpage.url){window.open(webpage.url,"_blank","noopener,noreferrer");return;}
-    if(blobUrl){window.open(blobUrl,"_blank","noopener,noreferrer");return;}
+    if(preparedHtml){
+      // 另開分頁也走隔離檢視頁：新分頁等檢視頁回報就緒後把內容傳過去，
+      // 匯入網頁在新分頁裡一樣是 sandbox 隔離，讀不到登入狀態。
+      const win=window.open("/imported-viewer.html","_blank");
+      if(win){
+        const html=preparedHtml;
+        const onReady=(event:MessageEvent)=>{
+          if(event.source!==win)return;
+          if((event.data as any)?.type!=="oneclass-imported-ready")return;
+          window.removeEventListener("message",onReady);
+          win.postMessage({type:"oneclass-imported-html",html},"*");
+        };
+        window.addEventListener("message",onReady);
+        window.setTimeout(()=>window.removeEventListener("message",onReady),30000);
+        return;
+      }
+    }
     if(webpage.url)window.open(webpage.url,"_blank","noopener,noreferrer");
   };
   const fullscreen=()=>{boxRef.current?.requestFullscreen?.().catch(()=>undefined);};
@@ -1888,9 +1916,9 @@ function WebpageViewer({webpage,title,itemId,index}:{webpage:Webpage;title:strin
     </div>
     <div className={externalEmbed?"webpage-frame-box canva-frame-box":"webpage-frame-box"} ref={boxRef}>
       {externalEmbed?<iframe key={externalEmbed} className="webpage-frame canva-frame" title={displayTitle} src={externalEmbed} allowFullScreen loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin"
-        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation"/>:fetchState==="loading"?<div className="webpage-loading">正在把網頁內容抓進系統存檔，之後開啟就不用再連外部，請稍候…</div>:blobUrl?<iframe key={blobUrl} className="webpage-frame" title={displayTitle} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" referrerPolicy="no-referrer"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation"/>:fetchState==="loading"?<div className="webpage-loading">正在把網頁內容抓進系統存檔，之後開啟就不用再連外部，請稍候…</div>:preparedHtml?<iframe key={viewerKey??"viewer"} ref={viewerRef} className="webpage-frame" title={displayTitle} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads" referrerPolicy="no-referrer"
         style={{width:`${100/zoom}%`,height:`${100/zoom}%`,transform:`scale(${zoom})`}}
-        src={blobUrl}/>:<div className="webpage-loading">這個網址目前抓不到內容，可能是對方網站不公開或太大。請按上方「另開分頁」直接開啟，或編輯這筆內容改上傳 .html 檔。</div>}
+        src="/imported-viewer.html"/>:<div className="webpage-loading">這個網址目前抓不到內容，可能是對方網站不公開或太大。請按上方「另開分頁」直接開啟，或編輯這筆內容改上傳 .html 檔。</div>}
     </div>
     {youtubeEmbed?<>
       <p className="muted tiny">這是 YouTube 影片，直接在系統裡播放（可按上方「全螢幕」放大看）。影片沒有存進系統，開啟時連到 YouTube 播放；影片在 YouTube 被下架或改成私人，這裡也會看不到。</p>

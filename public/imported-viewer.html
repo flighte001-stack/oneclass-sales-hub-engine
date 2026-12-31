@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>匯入網頁</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#fff}
+  #frame{border:0;width:100%;height:100%;display:block}
+  #waiting{font-family:"Noto Sans TC",system-ui,sans-serif;color:#475569;padding:24px;font-size:15px}
+</style>
+</head>
+<body>
+<div id="waiting">正在載入匯入網頁…</div>
+<script>
+// 匯入網頁專用隔離檢視頁（2026-12-31）
+// 為什麼需要這一頁：匯入的 .html 若直接用 Blob URL 塞進主站畫面，會繼承主站
+// 嚴格的安全政策（script-src 'self' 等），AI 產生的網頁常用的外部樣式/程式
+// （Tailwind CDN、Google Fonts、FontAwesome）與頁內互動程式全被擋下，變成
+// 無樣式純文字。這一頁在 _headers 有自己一組政策，放行外部 https 樣式、
+// 字型、程式與頁內程式；主站政策完全不變。
+// 隔離方式：主站把匯入內容用 postMessage 傳進來，這裡再用 Blob URL 加
+// sandbox（不給 allow-same-origin、不給 allow-top-navigation）呈現，
+// 匯入網頁在隔離來源執行，讀不到主站登入狀態、碰不到主站畫面、
+// 也不能把主頁面跳轉走。錨點 href="#段落" 在 Blob 文件裡原生跳轉。
+(function(){
+  var accepted=false;
+  function isHost(source){
+    return source&&(source===window.parent||(window.opener&&source===window.opener));
+  }
+  window.addEventListener("message",function(event){
+    if(accepted)return;
+    if(!isHost(event.source))return;
+    var data=event.data;
+    if(!data||data.type!=="oneclass-imported-html"||typeof data.html!=="string")return;
+    accepted=true;
+    var url=URL.createObjectURL(new Blob([data.html],{type:"text/html;charset=utf-8"}));
+    var frame=document.createElement("iframe");
+    frame.id="frame";
+    frame.title="匯入網頁內容";
+    frame.setAttribute("sandbox","allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads");
+    frame.setAttribute("referrerpolicy","no-referrer");
+    frame.setAttribute("allowfullscreen","");
+    frame.src=url;
+    document.body.innerHTML="";
+    document.body.appendChild(frame);
+  });
+  var host=window.parent!==window?window.parent:window.opener;
+  if(host)host.postMessage({type:"oneclass-imported-ready"},"*");
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=(), fullscreen=(self)
-  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src blob: https://www.canva.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://drive.google.com; media-src 'self' https: blob: data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self' blob: https://www.canva.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://drive.google.com; media-src 'self' https: blob: data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 /version.json
   Cache-Control: no-store
@@ -18,4 +18,15 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /boot-check.js
+  Cache-Control: no-cache
+
+# 匯入網頁專用隔離檢視頁：只有這一頁放行外部 https 樣式/字型/程式與頁內程式，
+# 讓 AI 產生的 .html（Tailwind CDN、Google Fonts、FontAwesome 等）樣式與互動正常。
+# 主站政策不變；匯入內容在這一頁裡再用 sandbox 隔離，讀不到登入狀態。
+# 注意：窄規則必須放在 /* 之後，先 detach 繼承的主站政策再設定自己的。
+/imported-viewer.html
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: default-src https: data: blob:; script-src https: 'unsafe-inline' 'unsafe-eval' data: blob:; style-src https: 'unsafe-inline' data:; img-src https: data: blob:; font-src https: data:; connect-src https: wss: data: blob:; media-src https: data: blob:; frame-src https: data: blob:; worker-src https: data: blob:; object-src https: data: blob:; form-action https:; base-uri https: data: blob:; frame-ancestors 'self'
   Cache-Control: no-cache

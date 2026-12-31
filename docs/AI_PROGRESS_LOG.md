@@ -734,3 +734,8 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 一般型的「連結網址」「標籤」一併改收起式，已填自動展開標「已填」。區塊內重複標題拿掉（積木/匯入/影片/上傳改 hideTitle），只留收起格標題。公告會議型表單不變。
 - [x] 本機 build（tsc+vite）通過，buildId f46a91e4fb3c7e15。瀏覽器實際點選需使用者重新整理確認：一般區域新增內容應只看到五個收起格，點標題才展開；編輯已填內容對應區塊應自動展開標「已填」，拖曳把手仍可調順序。
 - [x] Build／Cloudflare 部署確認：commit 018fc27，已推 GitHub main，線上站 200、version.json buildId f46a91e4fb3c7e15 與本機一致，線上 bundle 含「先收起來，點標題才展開」。實際點選需使用者重新整理（或等更新提醒按立即重新整理）確認。
+
+## 2026-12-31｜匯入網頁樣式消失修復（外部 Tailwind/字型/圖示被主站政策擋下）
+- [x] 使用者回報：同一份 .html（8___________20261222.html，家教個人課請假新制速查手冊）電腦直接開有完整樣式，匯入系統變無樣式純文字，問是檔案問題還是系統問題。查明是系統問題：檔案靠外部 Tailwind CDN（cdn.tailwindcss.com）、Google Fonts、FontAwesome 呈現樣式，頁內互動也是內嵌程式；舊呈現方式把匯入內容用 Blob URL 塞進主站畫面，Blob 文件繼承主站嚴格安全政策（script-src 'self'、style-src 'self'、font-src 'self'），外部樣式/字型/程式與頁內程式全被擋下。檔案本身沒壞。
+- [x] 修法：新增專用隔離檢視頁 public/imported-viewer.html，_headers 只給這一頁一組政策（先 detach 繼承的主站政策，再放行外部 https 樣式/字型/程式與頁內程式、frame-ancestors 'self'），主站政策不變（僅 frame-src 補 'self' 讓主站能框檢視頁）。WebpageViewer 改把內容 postMessage 傳入檢視頁，檢視頁內再以 Blob URL 加 sandbox（不給 allow-same-origin、不給 allow-top-navigation）呈現：讀不到主站登入狀態、碰不到主站畫面、不能跳轉主頁面，錨點原生跳轉。「另開分頁」也走檢視頁握手傳內容，新分頁裡一樣 sandbox 隔離。Canva/YouTube 官方內嵌不變；已匯入內容不用重匯，開啟即套用。
+- [x] 驗證：本機 build（tsc+vite）通過；以使用者實際檔案查核外部資源（cdn.tailwindcss.com、fonts.googleapis.com、fonts.gstatic.com、cdnjs.cloudflare.com）皆在檢視頁政策放行範圍；程式化驗證檢視頁握手（只接受主站傳入、只接受一次、偽造來源忽略）與 sandbox 隔離屬性、_headers detach 順序與主站政策維持嚴格。老實說本機無頭瀏覽器受環境限制未能實際渲染截圖（下載瀏覽器批准逾時未執行），實際畫面需使用者重新整理後點開該筆內容確認：應看到藍紫漸層標題、彩色分頁按鈕與雙視角模擬器，點分頁可切換。
