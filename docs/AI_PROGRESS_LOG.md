@@ -759,4 +759,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 ## 2027-01-01｜首次登入預設白底
 - [x] 使用者回報同事第一次登入是黑色底色，要求預設白色。查明根源：資料庫 user_preferences.theme 預設本來就是 light，但前端 dark 狀態初始值寫死 true，沒有個人偏好紀錄時永遠黑底；登入/載入畫面與 :root 底色也寫死深色。
 - [x] 修法：dark 初始改 false；載入偏好時無紀錄明確 setDark(false)，有紀錄照紀錄（已自己選黑底者不變、不洗掉）；登入/載入畫面與 :root、theme-color 改淺色，避免首次開啟閃黑。
-- [ ] Build／部署查核見後續紀錄；實際畫面待使用者以新同事帳號或無痕視窗登入確認白底，已選黑底帳號確認維持黑底。
+- [x] 本機 build（tsc+vite）通過，buildId 9332b9844cdae35c。Build／Cloudflare 部署確認：commit 9b099a2，已推 GitHub main，線上站 200、version.json buildId 與本機一致。實際畫面待使用者以新同事帳號或無痕視窗登入確認白底，已選黑底帳號確認維持黑底。
