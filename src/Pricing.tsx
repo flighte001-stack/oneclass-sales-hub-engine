@@ -200,13 +200,13 @@ export default function Pricing({ isManager, profileId, setNotice }: { isManager
                 <strong>{plan.auth > 0 ? (q.authDiscount > 0 ? `-${fmt(q.authDiscount)}` : "$0") : "無業權"}</strong></div>
               {plan.auth > 0 && <div className="pricing-grid3">{Array.from({ length: maxAuth + 1 }, (_, i) => i).map(i => <button key={i} className={`pricing-opt${effAuthCount === i ? " active amber" : ""}`} onClick={() => setAuthCount(i)}>{i === 0 ? "不給" : `${i} 筆（${i}倍）`}<span>{i === 0 ? "$0" : `-${fmt(plan.auth * i)}`}</span></button>)}</div>}
               <h3>活動優惠（{promoEval.filter(x => x.canUse).length} 筆可用）</h3>
-              {settings.promos.length === 0 ? <p className="muted">主管尚未新增任何活動優惠</p> : promoEval.map(({ p, canUse, reasons }) =>
+              {settings.promos.length === 0 ? <p className="muted">主管尚未新增任何活動優惠</p> : <div className="pricing-promos">{promoEval.map(({ p, canUse, reasons }) =>
                 <label key={p.id} className={`pricing-promo${canUse ? "" : " disabled"}${canUse && selected.has(p.id) ? " checked" : ""}`}>
                   <input type="checkbox" disabled={!canUse} checked={canUse && selected.has(p.id)} onChange={() => setSelected(prev => { const n = new Set(prev); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} />
                   <span className="pricing-promo-main"><strong>{p.name}</strong><span className="pricing-tag">{promoScope(p)}</span>
                     <small>{p.startDate} ~ {p.endDate}</small>{!canUse && <small className="pricing-reason">不可用：{reasons.join("、")}</small>}</span>
                   <strong className="pricing-off">-{fmt(p.amount)}</strong>
-                </label>)}
+                </label>)}</div>}
             </section>
           </div>
           <aside className="pricing-result">
