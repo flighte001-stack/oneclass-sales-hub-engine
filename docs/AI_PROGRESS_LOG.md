@@ -755,3 +755,8 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 活動優惠改緊湊卡片並排（auto-fit 最小 270px）：勾選框、名稱、適用範圍標籤、日期、金額精簡排版，高度大幅縮小；勾選中藍框淡底，不可用淡化並標原因。計算邏輯與權限未動。
 - [x] 本機 build（tsc+vite）通過，buildId bbcd3d7c93509b05。瀏覽器實際畫面需使用者重新整理確認：右邊結果應占約 1/3、活動優惠應變小卡片並排。
 - [x] Build／Cloudflare 部署確認：commit 12a0897，已推 GitHub main，線上站 200、version.json buildId bbcd3d7c93509b05 與本機一致。實際畫面待使用者重新整理點測。
+
+## 2027-01-01｜首次登入預設白底
+- [x] 使用者回報同事第一次登入是黑色底色，要求預設白色。查明根源：資料庫 user_preferences.theme 預設本來就是 light，但前端 dark 狀態初始值寫死 true，沒有個人偏好紀錄時永遠黑底；登入/載入畫面與 :root 底色也寫死深色。
+- [x] 修法：dark 初始改 false；載入偏好時無紀錄明確 setDark(false)，有紀錄照紀錄（已自己選黑底者不變、不洗掉）；登入/載入畫面與 :root、theme-color 改淺色，避免首次開啟閃黑。
+- [ ] Build／部署查核見後續紀錄；實際畫面待使用者以新同事帳號或無痕視窗登入確認白底，已選黑底帳號確認維持黑底。

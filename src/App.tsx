@@ -253,7 +253,7 @@ export default function App(){
   const [profile,setProfile]=useState<Profile|null>(null);
   const [loading,setLoading]=useState(true);
   const [tab,setTab]=useState<Tab>("dashboard");
-  const [dark,setDark]=useState(true);
+  const [dark,setDark]=useState(false);
   const [fontScale,setFontScale]=useState(1);
   const [grid,setGrid]=useState("3x3");
   const [rows,setRows]=useState<Content[]>([]);
@@ -338,7 +338,7 @@ export default function App(){
     if(!data||data.deleted_at){setProfile(null);setNotice("此帳號尚未建立公司資料，請聯絡主管。");await supabase.auth.signOut();return;}if(data.status!=="active"){setProfile(null);setNotice("此帳號已停用，請聯絡主管。");await supabase.auth.signOut();return;}
     setProfile(data as Profile);if(deptViewInitRef.current!==data.id){deptViewInitRef.current=data.id;setFilterDepartment(data.department_id??"dept_k");}
     const {data:prefs}=await supabase.from("user_preferences").select("*").eq("user_id",data.id).maybeSingle();
-    if(prefs){setDark(prefs.theme==="dark");setFontScale(Number(prefs.font_scale));setGrid(prefs.card_grid);}
+    if(prefs){setDark(prefs.theme==="dark");setFontScale(Number(prefs.font_scale));setGrid(prefs.card_grid);}else{setDark(false);}
     const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     if(prefs?.last_summary_date!==today)setShowSummary(true);
   },[]);
