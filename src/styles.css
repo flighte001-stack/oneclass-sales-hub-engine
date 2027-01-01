@@ -426,3 +426,47 @@ button.signature-chip.mine:hover{background:color-mix(in srgb,var(--accent) 14%,
 .content-card.drop-after{box-shadow:0 4px 0 var(--accent)}
 tr.drop-before td{box-shadow:inset 0 3px 0 var(--accent)}
 tr.drop-after td{box-shadow:inset 0 -3px 0 var(--accent)}
+
+/* 報價試算（2027-01-01 整合 OneClass.html） */
+.pricing-mode{display:flex;gap:8px;flex-wrap:wrap}
+.pricing-banner{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:linear-gradient(90deg,#4f46e5,#0d9488);color:#fff;border-radius:14px;padding:14px 18px;margin-bottom:16px}
+.pricing-tag{display:inline-flex;gap:4px;align-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);border-radius:999px;padding:2px 9px;font-size:.72rem;font-weight:700}
+.pricing-banner .pricing-tag{background:rgba(255,255,255,.2);color:#fff}
+.pricing-layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media(max-width:1000px){.pricing-layout{grid-template-columns:1fr}}
+.pricing-steps{display:grid;gap:14px;min-width:0}
+.pricing-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px}
+.pricing-steps .pricing-card{margin-bottom:0}
+.pricing-card h2{margin:0 0 12px;font-size:1.02rem}.pricing-card h3{margin:16px 0 8px;font-size:.92rem}
+.pricing-grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pricing-grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pricing-opt{position:relative;display:grid;gap:2px;justify-items:center;padding:12px 8px;border:2px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);cursor:pointer;font:inherit;font-weight:700}
+.pricing-opt span{font-size:.72rem;color:var(--muted);font-weight:600}
+.pricing-opt.active{border-color:#4f46e5;background:#4f46e5;color:#fff}.pricing-opt.active span{color:#e0e7ff}
+.pricing-opt.active.amber{border-color:#f59e0b;background:#f59e0b}
+.pricing-badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#fbbf24!important;color:#111827!important;border-radius:999px;padding:1px 8px}
+.pricing-auth{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:10px}
+.pricing-promo{display:flex;gap:12px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:10px;cursor:pointer;background:var(--surface2)}
+.pricing-promo.checked{border-color:#4f46e5}.pricing-promo.disabled{opacity:.55;cursor:not-allowed}
+.pricing-promo-main{flex:1;display:grid;gap:2px;min-width:0}.pricing-promo-main small{color:var(--muted)}
+.pricing-reason{color:#e11d48!important;font-weight:700}.pricing-off{color:#059669;white-space:nowrap}
+.pricing-result{position:sticky;top:16px;background:#0f172a;color:#e2e8f0;border-radius:16px;padding:20px}
+.pricing-result h2{color:#fff;margin:10px 0 4px}.pricing-tags{display:flex;gap:6px;flex-wrap:wrap}
+.pricing-tags span{background:#1e293b;border:1px solid #334155;border-radius:6px;padding:2px 8px;font-size:.72rem;font-weight:700}
+.pricing-save{display:inline-block;background:rgba(16,185,129,.18);color:#6ee7b7;border-radius:999px;padding:3px 10px;font-weight:800;font-size:.8rem;margin:8px 0}
+.pricing-total{display:grid;gap:2px;border-top:1px solid #334155;border-bottom:1px solid #334155;padding:12px 0;margin:8px 0}
+.pricing-total strong{font-size:2rem;color:#fff}
+.pricing-rows{display:grid;gap:10px}.pricing-rows>div{display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.pricing-rows small{grid-column:1/-1;color:#94a3b8}
+.pricing-breakdown{display:grid;gap:6px;border-top:1px solid #334155;margin-top:14px;padding-top:12px}
+.pricing-breakdown>div{display:flex;justify-content:space-between;gap:10px}
+.pricing-breakdown .green{color:#34d399}.pricing-breakdown .amber{color:#fbbf24}.pricing-breakdown .indigo{color:#a5b4fc}
+.pricing-breakdown .final{border-top:1px solid #334155;padding-top:8px;font-weight:900;color:#fff}
+.pricing-copy{width:100%;margin-top:16px;justify-content:center}
+.pricing-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.pricing-form label,.pricing-card label{display:grid;gap:6px;font-size:.85rem;font-weight:700}
+.pricing-form input,.pricing-form select,.pricing-card select,.pricing-num{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 10px;font:inherit}
+.pricing-checks{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.pricing-checks label{display:inline-flex;gap:5px;align-items:center}
+.pricing-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pricing-error{color:#e11d48;font-weight:700}.pricing-num{width:130px}
