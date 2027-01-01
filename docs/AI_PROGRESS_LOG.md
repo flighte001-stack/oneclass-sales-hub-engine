@@ -754,3 +754,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 版面改左 2/3 選項、右 1/3 結果（2fr:1fr，結果最小 340px），1100px 以下自動上下排、結果不再 sticky 不撐破；結果總價字放大。
 - [x] 活動優惠改緊湊卡片並排（auto-fit 最小 270px）：勾選框、名稱、適用範圍標籤、日期、金額精簡排版，高度大幅縮小；勾選中藍框淡底，不可用淡化並標原因。計算邏輯與權限未動。
 - [x] 本機 build（tsc+vite）通過，buildId bbcd3d7c93509b05。瀏覽器實際畫面需使用者重新整理確認：右邊結果應占約 1/3、活動優惠應變小卡片並排。
+- [x] Build／Cloudflare 部署確認：commit 12a0897，已推 GitHub main，線上站 200、version.json buildId bbcd3d7c93509b05 與本機一致。實際畫面待使用者重新整理點測。
