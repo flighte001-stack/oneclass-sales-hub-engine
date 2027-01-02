@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 
 // 報價試算：移植自使用者 OneClass.html（2026Q1）。價格/優惠/業權上限存雲端 pricing_settings，
 // 只有處長/經理能改（RLS 把關），業務/SDR 只能試算。原前端密碼鎖已移除。
-export type Promo = { id: string; name: string; startDate: string; endDate: string; amount: number; target: "both" | "new" | "renew"; grades: string[]; classes: number[]; enabled: boolean };
+export type Promo = { id: string; name: string; startDate: string; endDate: string; amount: number; target: "both" | "new" | "renew"; grades: string[]; classes: number[]; enabled: boolean; reminder?: boolean; reminderText?: string };
 export type Plan = { id: string; classes: number; label: string; subLabel: string; listPrice: number; basePrice: number; auth: number; term: string; newInst: number[]; renewInst: number[]; renewOnly?: boolean };
 export type GradeInfo = { name: string; shortName: string; plans: Plan[] };
 export type PricingSettings = { priceBook: Record<string, GradeInfo>; promos: Promo[]; authMax: { new: number; renew: number } };
@@ -104,6 +104,7 @@ export default function Pricing({ isManager, profileId, setNotice }: { isManager
   const [authCount, setAuthCount] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [pendingReminder, setPendingReminder] = useState<Promo | null>(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("pricing_settings").select("settings").eq("id", 1).maybeSingle();
@@ -152,6 +153,13 @@ export default function Pricing({ isManager, profileId, setNotice }: { isManager
     setBusy(false);
     if (error) { setNotice("儲存失敗（只有處長／經理能改後台設定）：" + error.message); load(); return false; }
     setSettings(next); setNotice(msg); return true;
+  };
+
+  const togglePromo = (p: Promo, canUse: boolean) => {
+    if (!canUse) return;
+    if (selected.has(p.id)) { setSelected(prev => { const n = new Set(prev); n.delete(p.id); return n; }); return; }
+    if (p.reminder && p.reminderText?.trim()) { setPendingReminder(p); return; }
+    setSelected(prev => new Set(prev).add(p.id));
   };
 
   const quoteText = useMemo(() => [
@@ -203,8 +211,8 @@ export default function Pricing({ isManager, profileId, setNotice }: { isManager
               <h3>活動優惠（{promoEval.filter(x => x.canUse).length} 筆可用）</h3>
               {settings.promos.length === 0 ? <p className="muted">主管尚未新增任何活動優惠</p> : <div className="pricing-promos">{promoEval.map(({ p, canUse, reasons }) =>
                 <label key={p.id} className={`pricing-promo${canUse ? "" : " disabled"}${canUse && selected.has(p.id) ? " checked" : ""}`}>
-                  <input type="checkbox" disabled={!canUse} checked={canUse && selected.has(p.id)} onChange={() => setSelected(prev => { const n = new Set(prev); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} />
-                  <span className="pricing-promo-main"><strong>{p.name}</strong><span className="pricing-tag">{promoScope(p)}</span>
+                  <input type="checkbox" disabled={!canUse} checked={canUse && selected.has(p.id)} onChange={() => togglePromo(p, canUse)} />
+                  <span className="pricing-promo-main"><strong>{p.name}</strong>{p.reminder && <span className="pricing-tag pricing-reminder-tag">提醒優惠</span>}<span className="pricing-tag">{promoScope(p)}</span>
                     <small>{p.startDate} ~ {p.endDate}</small>{!canUse && <small className="pricing-reason">不可用：{reasons.join("、")}</small>}</span>
                   <strong className="pricing-off">-{fmt(p.amount)}</strong>
                 </label>)}</div>}
@@ -239,6 +247,17 @@ export default function Pricing({ isManager, profileId, setNotice }: { isManager
             <button className="primary pricing-copy" onClick={async () => { try { await navigator.clipboard.writeText(quoteText); setNotice("已複製報價明細，可直接貼到 LINE！"); } catch { setNotice("複製失敗，請手動選取"); } }}>複製報價明細</button>
           </aside>
         </div>
+        {pendingReminder && <div className="pricing-modal-backdrop" role="presentation" onClick={() => setPendingReminder(null)}>
+          <div className="pricing-modal" role="alertdialog" aria-modal="true" aria-label="提醒優惠" onClick={e => e.stopPropagation()}>
+            <h2>提醒優惠</h2>
+            <p className="pricing-modal-promo">{pendingReminder.name}（-{fmt(pendingReminder.amount)}）</p>
+            <p className="pricing-modal-text">{pendingReminder.reminderText}</p>
+            <div className="pricing-actions">
+              <button className="primary" autoFocus onClick={() => { setSelected(prev => new Set(prev).add(pendingReminder.id)); setPendingReminder(null); }}>確定</button>
+              <button className="ghost" onClick={() => setPendingReminder(null)}>取消</button>
+            </div>
+          </div>
+        </div>}
       </>}
   </div>;
 }
@@ -246,7 +265,7 @@ export default function Pricing({ isManager, profileId, setNotice }: { isManager
 function PricingAdmin({ settings, busy, save }: { settings: PricingSettings; busy: boolean; save: (s: PricingSettings, m: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState<PricingSettings>(() => structuredClone(settings));
   const [editingId, setEditingId] = useState<string>("");
-  const [form, setForm] = useState({ name: "", startDate: "", endDate: "", amount: "", target: "both" as Promo["target"], grades: [...ALL_GRADES], classes: [...ALL_CLASSES] });
+  const [form, setForm] = useState({ name: "", startDate: "", endDate: "", amount: "", target: "both" as Promo["target"], grades: [...ALL_GRADES], classes: [...ALL_CLASSES], reminder: false, reminderText: "" });
   const [error, setError] = useState("");
   useEffect(() => { setDraft(structuredClone(settings)); }, [settings]);
 
@@ -258,12 +277,13 @@ function PricingAdmin({ settings, busy, save }: { settings: PricingSettings; bus
     if (!amount || amount <= 0) return setError("折抵金額必須大於 0！");
     if (!form.grades.length) return setError("請至少勾選 1 個適用學制！");
     if (!form.classes.length) return setError("請至少勾選 1 個適用堂數！");
+    if (form.reminder && !form.reminderText.trim()) return setError("勾了「提醒優惠」，請填寫提醒內容！");
     setError("");
     const promos = editingId
-      ? draft.promos.map(p => p.id === editingId ? { ...p, name: form.name.trim(), startDate: form.startDate, endDate: form.endDate, amount, target: form.target, grades: form.grades, classes: form.classes } : p)
-      : [{ id: "promo_" + Date.now(), name: form.name.trim(), startDate: form.startDate, endDate: form.endDate, amount, target: form.target, grades: form.grades, classes: form.classes, enabled: true }, ...draft.promos];
+      ? draft.promos.map(p => p.id === editingId ? { ...p, name: form.name.trim(), startDate: form.startDate, endDate: form.endDate, amount, target: form.target, grades: form.grades, classes: form.classes, reminder: form.reminder, reminderText: form.reminder ? form.reminderText.trim() : "" } : p)
+      : [{ id: "promo_" + Date.now(), name: form.name.trim(), startDate: form.startDate, endDate: form.endDate, amount, target: form.target, grades: form.grades, classes: form.classes, enabled: true, reminder: form.reminder, reminderText: form.reminder ? form.reminderText.trim() : "" }, ...draft.promos];
     if (await save({ ...draft, promos }, editingId ? "已更新活動優惠，全員同步最新設定。" : "已新增活動優惠，全員同步最新設定。")) {
-      setEditingId(""); setForm({ name: "", startDate: "", endDate: "", amount: "", target: "both", grades: [...ALL_GRADES], classes: [...ALL_CLASSES] });
+      setEditingId(""); setForm({ name: "", startDate: "", endDate: "", amount: "", target: "both", grades: [...ALL_GRADES], classes: [...ALL_CLASSES], reminder: false, reminderText: "" });
     }
   };
   const toggleIn = (list: string[], v: string) => list.includes(v) ? list.filter(x => x !== v) : [...list, v];
@@ -286,6 +306,9 @@ function PricingAdmin({ settings, busy, save }: { settings: PricingSettings; bus
         <label>結束日期<input type="date" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })} /></label>
         <label>適用合約<select value={form.target} onChange={e => setForm({ ...form, target: e.target.value as Promo["target"] })}><option value="both">全合約</option><option value="new">新約限定</option><option value="renew">續約限定</option></select></label>
       </div>
+      <div className="pricing-checks"><label><input type="checkbox" checked={form.reminder} onChange={e => setForm({ ...form, reminder: e.target.checked })} />提醒優惠</label></div>
+      {form.reminder && <label className="pricing-reminder-input">提醒內容（同仁勾選此優惠時跳出，按確定才套用）
+        <textarea rows={3} value={form.reminderText} onChange={e => setForm({ ...form, reminderText: e.target.value })} placeholder="例如：此優惠需確認家長符合資格，並完成指定流程後才可給予。" /></label>}
       <div className="pricing-checks"><strong>適用學制</strong>{ALL_GRADES.map(g => <label key={g}><input type="checkbox" checked={form.grades.includes(g)} onChange={() => setForm({ ...form, grades: toggleIn(form.grades, g) })} />{GRADE_SHORT[g]}</label>)}
         <button className="ghost" onClick={() => setForm({ ...form, grades: [...ALL_GRADES] })}>全選</button></div>
       <div className="pricing-checks"><strong>適用堂數</strong>{ALL_CLASSES.map(c => <label key={c}><input type="checkbox" checked={form.classes.includes(c)} onChange={() => setForm({ ...form, classes: toggleClass(form.classes, c) })} />{c} 堂</label>)}
@@ -294,7 +317,7 @@ function PricingAdmin({ settings, busy, save }: { settings: PricingSettings; bus
         <button className="ghost" onClick={() => setForm({ ...form, classes: ALL_CLASSES.filter(c => c >= 144) })}>144 以上</button>
         <button className="ghost" onClick={() => setForm({ ...form, classes: [] })}>清除</button></div>
       <div className="pricing-actions"><button className="primary" disabled={busy} onClick={submitPromo}>{busy ? "儲存中…" : editingId ? "更新" : "儲存"}</button>
-        {editingId && <button className="ghost" onClick={() => { setEditingId(""); setForm({ name: "", startDate: "", endDate: "", amount: "", target: "both", grades: [...ALL_GRADES], classes: [...ALL_CLASSES] }); }}>取消編輯</button>}
+        {editingId && <button className="ghost" onClick={() => { setEditingId(""); setForm({ name: "", startDate: "", endDate: "", amount: "", target: "both", grades: [...ALL_GRADES], classes: [...ALL_CLASSES], reminder: false, reminderText: "" }); }}>取消編輯</button>}
         <button className="ghost" disabled={busy} onClick={async () => { if (confirm("恢復原檔預設優惠與業權上限？價格表也會恢復原檔預設。")) await save(defaultSettings(), "已恢復預設設定，全員同步。"); }}>恢復預設</button></div>
     </section>
     <section className="pricing-card"><h2>活動優惠清單</h2>
@@ -302,9 +325,9 @@ function PricingAdmin({ settings, busy, save }: { settings: PricingSettings; bus
       <div className="table-wrap"><table><thead><tr><th>啟用</th><th>名稱</th><th>期間</th><th>狀態</th><th>折抵</th><th>合約</th><th>範圍</th><th>操作</th></tr></thead>
         <tbody>{draft.promos.map(p => <tr key={p.id}>
           <td><input type="checkbox" checked={p.enabled} disabled={busy} onChange={() => save({ ...draft, promos: draft.promos.map(x => x.id === p.id ? { ...x, enabled: !x.enabled } : x) }, p.enabled ? `已停用「${p.name}」，全員同步。` : `已啟用「${p.name}」，全員同步。`)} /></td>
-          <td><strong>{p.name}</strong></td><td>{p.startDate} ~ {p.endDate}</td><td>{promoStatus(p).label}</td>
+          <td><strong>{p.name}</strong>{p.reminder && <span className="pricing-tag pricing-reminder-tag">提醒優惠</span>}</td><td>{p.startDate} ~ {p.endDate}</td><td>{promoStatus(p).label}</td>
           <td>-{fmt(p.amount)}</td><td>{targetLabel(p.target)}</td><td>{promoScope(p)}</td>
-          <td><button className="ghost" onClick={() => { setEditingId(p.id); setForm({ name: p.name, startDate: p.startDate, endDate: p.endDate, amount: String(p.amount), target: p.target, grades: p.grades?.length ? p.grades : [...ALL_GRADES], classes: p.classes?.length ? p.classes : [...ALL_CLASSES] }); }}>編輯</button>
+          <td><button className="ghost" onClick={() => { setEditingId(p.id); setForm({ name: p.name, startDate: p.startDate, endDate: p.endDate, amount: String(p.amount), target: p.target, grades: p.grades?.length ? p.grades : [...ALL_GRADES], classes: p.classes?.length ? p.classes : [...ALL_CLASSES], reminder: !!p.reminder, reminderText: p.reminderText ?? "" }); }}>編輯</button>
           <button className="danger-text" disabled={busy} onClick={() => { if (confirm(`確定刪除「${p.name}」？`)) save({ ...draft, promos: draft.promos.filter(x => x.id !== p.id) }, "已刪除該筆活動優惠，全員同步。"); }}>刪除</button></td>
         </tr>)}</tbody></table></div>}
     </section>

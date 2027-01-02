@@ -484,3 +484,12 @@ tr.drop-after td{box-shadow:inset 0 -3px 0 var(--accent)}
 
 /* 首次登入預設白底：登入/載入畫面固定淺色，登入後依個人偏好 */
 .login-card label{color:#65758b}.login-card input{color:#182538;border-color:#dbe3ed}.login-card .notice{color:#b7791f!important}
+.pricing-reminder-tag{background:color-mix(in srgb,#f59e0b 22%,transparent);color:#d97706;margin-left:6px}
+.pricing-reminder-input{display:grid;gap:6px;font-size:.85rem;font-weight:700;margin-top:12px}
+.pricing-reminder-input textarea{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 10px;font:inherit;resize:vertical}
+.pricing-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;z-index:1000;padding:16px}
+.pricing-modal{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:440px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.pricing-modal h2{margin:0 0 6px;font-size:1.1rem}
+.pricing-modal-promo{margin:0;color:var(--muted);font-weight:700}
+.pricing-modal-text{white-space:pre-wrap;line-height:1.7;margin:14px 0 4px}
+.pricing-modal .pricing-actions{justify-content:flex-end}
