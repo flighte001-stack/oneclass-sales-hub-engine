@@ -773,3 +773,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 後台新增/編輯活動優惠多「提醒優惠」勾選與提醒內容文字格（勾了沒填內容擋下白話提示）；存雲端 pricing_settings 設定 JSON，舊活動無此欄位預設不提醒；清單與試算卡片有「提醒優惠」小標籤。權限不變，只有處長/經理能改（RLS）。
 - [x] 試算勾選有提醒的可用優惠先跳窗（顯示活動名、折抵與提醒內容），確定才勾選套用金額，取消或點窗外不勾、金額不變；取消勾選已套用優惠不跳提醒，不可用優惠不跳。
 - [x] 本機 build（tsc+vite）通過。瀏覽器實際點選待使用者點測：編輯 MGM_薦者有禮勾提醒打內容儲存，試算勾它跳窗，確定套用/取消不勾。
+- [x] Build／Cloudflare 部署確認：commit e8548e1，已推 GitHub main，線上站 200、version.json buildId 5901f0db6a436895 與本機一致。實際跳窗待使用者重新整理點測。
