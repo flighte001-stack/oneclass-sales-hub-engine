@@ -779,3 +779,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 使用者 iPhone（LINE 內建瀏覽器）截圖回報登入卡只有帳號密碼、沒有登入按鈕可點。查明根源：登入/載入畫面在 .app 外，--accent2 等顏色變數只定義在 .app 上，.primary 按鈕背景變透明、白字落在白卡上看不見（改預設白底後才暴露）；必填標示因 label grid 另占一行，卡片被撐高。
 - [x] 修法：登入/載入畫面補齊淺色變數（登入、登出按鈕與輸入框邊框/焦點色都正常）；必填與欄位名稱同一行；畫面改 100dvh＋可捲動＋安全區邊距，卡片 margin auto 置中、內容比畫面高也能捲到按鈕；手機間距/標題/圖示縮小適配，輸入字體 16px 防 iOS 自動放大，按鈕最小高度 48px 好點。桌面版維持原樣好看。
 - [x] 本機 build（tsc+vite）通過，buildId 4b30d8ad9c9c2948。手機實際畫面待使用者重新整理點測：登入按鈕應明顯可見可點。
+- [x] Build／Cloudflare 部署確認：commit cdb74dd，已推 GitHub main，線上站 200、version.json buildId 4b30d8ad9c9c2948 與本機一致。手機實際登入按鈕待使用者重新整理點測。
