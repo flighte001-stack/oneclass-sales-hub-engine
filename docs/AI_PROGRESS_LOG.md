@@ -766,3 +766,4 @@ README.md → docs/SPEC.md → docs/HANDOFF_RULES.md → docs/CHANGELOG_LOG.md �
 - [x] 結果區改兩區：灰藍「原始價格」含原始總價、原始每月費用（每期，含首期餘數說明）、原始單堂價格；綠色「優惠後價格」含優惠後總價（字最大）、優惠後每月費用、優惠後單堂價格。定價參考/合約期限/每月上限、共省下、基準售價明細、複製按鈕保留。
 - [x] 單堂價格改精確除法顯示一位小數（fmtUnit），畫面與複製報價明細同步（例 82740/144=$574.6）；總價/每期金額計算不變。
 - [x] 本機 build（tsc+vite）通過，buildId dc86370f8783c515，bundle 含新分區標題。瀏覽器實際畫面待使用者重新整理點測。
+- [x] Build／Cloudflare 部署確認：commit 73f2547，已推 GitHub main，線上站 200、version.json buildId dc86370f8783c515 與本機一致。實際畫面待使用者重新整理點測：原始/優惠後兩區顏色、單堂一位小數。
