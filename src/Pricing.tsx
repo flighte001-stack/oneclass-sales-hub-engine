@@ -61,6 +61,7 @@ export function defaultPromos(): Promo[] {
 export const defaultSettings = (): PricingSettings => ({ priceBook: structuredClone(DEFAULT_PRICE_BOOK), promos: defaultPromos(), authMax: { new: 1, renew: 1 } });
 
 export const fmt = (n: number) => "$" + Number(n).toLocaleString("zh-TW");
+export const fmtUnit = (n: number) => "$" + Number(n).toLocaleString("zh-TW", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export function getDiscountRate(classes: number, inst: number) {
   if (classes >= 144) { if (inst === 1) return 0.93; if (inst === 3) return 0.95; if (inst === 6) return 0.97; }
   return 1;
@@ -82,7 +83,7 @@ export function calculateQuote(plan: Plan, inst: number, authCount: number, prom
   const origBase = Math.floor(plan.basePrice / inst); const origRem = plan.basePrice - origBase * inst;
   return { rate, rateDiscount, authDiscount, promoDiscount, finalTotal, savedTotal: plan.basePrice - finalTotal,
     monthly: { base, rem, first: base + rem }, origMonthly: { base: origBase, rem: origRem, first: origBase + origRem },
-    origUnit: Math.round(plan.basePrice / plan.classes), finalUnit: Math.round(finalTotal / plan.classes),
+    origUnit: plan.basePrice / plan.classes, finalUnit: finalTotal / plan.classes,
     monthlyLimit: Math.round((plan.classes / inst) * 10) / 10 };
 }
 function promoScope(p: Promo) {
@@ -160,12 +161,12 @@ export default function Pricing({ isManager, profileId, setNotice }: { isManager
     `・合約期限：${plan.term}（每月排課上限 ${q.monthlyLimit} 堂）`,
     `・繳費方式：${inst === 1 ? "一次付清" : `分 ${inst} 期`}`,
     `・定價參考：${fmt(plan.listPrice)}`, "--------------------",
-    `・原始總價：${fmt(plan.basePrice)}（單堂 ${fmt(q.origUnit)}）`,
+    `・原始總價：${fmt(plan.basePrice)}（單堂 ${fmtUnit(q.origUnit)}）`,
     q.rate < 1 ? `・期數優惠（${Math.round(q.rate * 100)}折）：-${fmt(q.rateDiscount)}` : null,
     q.authDiscount > 0 ? `・專屬折抵（業權 ${effAuthCount} 筆）：-${fmt(q.authDiscount)}` : null,
     ...applied.map(p => `・${p.name}：-${fmt(p.amount)}`), "--------------------",
     `✨ 優惠後總價：${fmt(q.finalTotal)}（共省下 ${fmt(q.savedTotal)}）`,
-    `✨ 優惠後單價：${fmt(q.finalUnit)}／堂`,
+    `✨ 優惠後單價：${fmtUnit(q.finalUnit)}／堂`,
     inst === 1 ? `✨ 一次付清金額：${fmt(q.finalTotal)}` : q.monthly.rem > 0 ? `✨ 每期應繳：第 1 期 ${fmt(q.monthly.first)}，第 2～${inst} 期 ${fmt(q.monthly.base)}` : `✨ 每期應繳：${fmt(q.monthly.base)} × ${inst} 期`,
   ].filter(Boolean).join("\n"), [contract, gradeInfo, plan, inst, q, effAuthCount, applied]);
 
@@ -214,11 +215,19 @@ export default function Pricing({ isManager, profileId, setNotice }: { isManager
             <h2>{gradeInfo.shortName} {plan.label}{plan.subLabel ? `（${plan.subLabel}）` : ""}</h2>
             <p>定價參考 {fmt(plan.listPrice)}｜合約期限 {plan.term}｜每月上限 {q.monthlyLimit} 堂/月</p>
             <div className="pricing-save">{q.savedTotal > 0 ? `共省下 ${fmt(q.savedTotal)}` : "無套用折抵"}</div>
-            <div className="pricing-total"><span>原始總價 {fmt(plan.basePrice)}</span><strong>{fmt(q.finalTotal)}</strong><span>優惠後總價</span></div>
-            <div className="pricing-rows">
-              <div><span>原始每期</span><b>{inst === 1 ? fmt(plan.basePrice) : fmt(q.origMonthly.base)}</b><small>{inst === 1 ? "一次繳清" : q.origMonthly.rem > 0 ? `第 1 期 ${fmt(q.origMonthly.first)}，第 2~${inst} 期 ${fmt(q.origMonthly.base)}` : `共 ${inst} 期`}</small></div>
-              <div><span>優惠後每期</span><b>{inst === 1 ? fmt(q.finalTotal) : fmt(q.monthly.base)}</b><small>{inst === 1 ? "一次繳清" : q.monthly.rem > 0 ? `第 1 期 ${fmt(q.monthly.first)}（含餘數 $${q.monthly.rem}），第 2~${inst} 期 ${fmt(q.monthly.base)}` : `共 ${inst} 期`}</small></div>
-              <div><span>單堂價格</span><b>{fmt(q.origUnit)} → {fmt(q.finalUnit)}</b><small>原始 → 優惠後</small></div>
+            <div className="pricing-zone orig">
+              <h3>原始價格</h3>
+              <div className="pricing-zone-row total"><span>原始總價</span><b>{fmt(plan.basePrice)}</b></div>
+              <div className="pricing-zone-row"><span>原始每月費用{inst > 1 ? "（每期）" : ""}</span><b>{inst === 1 ? fmt(plan.basePrice) : fmt(q.origMonthly.base)}</b>
+                <small>{inst === 1 ? "一次繳清" : q.origMonthly.rem > 0 ? `第 1 期 ${fmt(q.origMonthly.first)}，第 2~${inst} 期 ${fmt(q.origMonthly.base)}` : `共 ${inst} 期`}</small></div>
+              <div className="pricing-zone-row"><span>原始單堂價格</span><b>{fmtUnit(q.origUnit)}</b></div>
+            </div>
+            <div className="pricing-zone final">
+              <h3>優惠後價格</h3>
+              <div className="pricing-zone-row total"><span>優惠後總價</span><b>{fmt(q.finalTotal)}</b></div>
+              <div className="pricing-zone-row"><span>優惠後每月費用{inst > 1 ? "（每期）" : ""}</span><b>{inst === 1 ? fmt(q.finalTotal) : fmt(q.monthly.base)}</b>
+                <small>{inst === 1 ? "一次繳清" : q.monthly.rem > 0 ? `第 1 期 ${fmt(q.monthly.first)}（含餘數 $${q.monthly.rem}），第 2~${inst} 期 ${fmt(q.monthly.base)}` : `共 ${inst} 期`}</small></div>
+              <div className="pricing-zone-row"><span>優惠後單堂價格</span><b>{fmtUnit(q.finalUnit)}</b></div>
             </div>
             <div className="pricing-breakdown">
               <div><span>基準售價（不含優惠）</span><span>{fmt(plan.basePrice)}</span></div>
